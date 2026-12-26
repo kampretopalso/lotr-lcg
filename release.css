@@ -48,3 +48,22 @@ button{scroll-margin:10px}
  .effectBar .effectLine{text-align:left}
  .slot8 .cap{font-size:11px}
 }
+
+/* The solo wizard grid cannot contain the five co-op navigation actions. */
+@media(max-width:900px){
+ .dlobby .setupbar.duoNav{display:flex;flex-wrap:wrap;height:auto;gap:6px 14px;padding:8px 12px;justify-content:center}
+ .duoNav .brand{width:auto}
+ .duoNav .miniTools{flex-wrap:wrap;justify-content:center;gap:4px 10px}
+}
+@media(max-width:560px){
+ .duoNav .miniTools{width:100%;gap:4px;justify-content:space-between}
+ .duoNav .miniTools .quiet{min-height:38px;padding:4px 2px;font-size:14px;text-align:center}
+ .duoNav .miniTools .quiet .ico{display:none}
+}
+
+@media(max-width:580px){
+ .setupbar:not(.duoNav) .brand{display:none}
+ .setupbar .toptools{grid-column:1/-1;justify-content:space-between;gap:5px}
+ .setupbar .toptools .util{flex:none;width:32px;height:32px}
+ .setupbar .toptools .coEntry{min-height:32px}
+}

@@ -1,14 +1,18 @@
-# The Lord of the Rings · The Card Game · v0.9
+# The Lord of the Rings · The Card Game · v1.0
 
-Prototipe privat berbahasa Indonesia untuk 1–4 pemain di satu perangkat. Tersedia mode solo, kooperatif bergantian, tiga skenario, kampanye, penyusun dek, dan latihan satu ronde.
+Permainan kartu berbahasa Indonesia untuk 1–4 pemain di satu perangkat. Tersedia mode solo, kooperatif bergantian, tiga skenario, kampanye, penyusun dek, dan latihan satu ronde.
 
 ## Mulai
 
-Unduh [HTML siap main](dist/LOTR-v0.9.html) dan buka di browser. Gambar, font, logika, dan efek audio sudah disematkan. Gunakan **Pengaturan → Uji efek** untuk pratinjau, atau ikuti [panduan latihan](PANDUAN.md). Data permainan tersimpan di browser pada alamat yang dipakai. Mengganti port atau membuka berkas HTML lain dapat membuat simpanan lama tidak terlihat.
+Unduh [HTML siap main](dist/LOTR-v1.0.html) dan buka di browser. Gambar, font, logika, dan efek audio sudah disematkan. Gunakan **Pengaturan → Uji efek** untuk pratinjau, atau ikuti [panduan latihan](PANDUAN.md). Data permainan tersimpan di browser pada alamat yang dipakai. Mengganti port atau membuka berkas HTML lain dapat membuat simpanan lama tidak terlihat.
 
-## Uji rilis v0.9
+## Versi 1.0
 
-Dialog menang dan kalah ditampilkan sebelum penataan baris kartu solo. Bilah hasil tetap terlihat saat dialog ditutup. Navigasi keyboard, label statistik, penanda perubahan dan pemisahan slot latihan ada di `release.js` dan `release.css`. Lihat [panduan](PANDUAN.md) untuk pintasan dan cara membuka simpanan v0.8.1.
+Pilih **Mulai Permainan** untuk masuk ke latihan, permainan mandiri atau kampanye. Pilih **Simpan / Muat** untuk melanjutkan v0.9 dari profil dan alamat yang sama. Simpanan browser dan berkas JSON kampanye solo didukung.
+
+- [Panduan singkat dan cara melanjutkan v0.9](PANDUAN-SINGKAT.md)
+- [Latihan satu ronde dan pintasan](PANDUAN.md)
+- [Catatan rilis, hasil uji dan batasan](CATATAN-RILIS.md)
 
 ## Pengembangan
 
@@ -32,12 +36,15 @@ Buka [server lokal](http://127.0.0.1:5197/). Jalankan kembali perintah build set
 node check.cjs
 node test8.cjs
 node test9.cjs
+node test-release.cjs
 node test-scenes.cjs
 node test-ui.cjs 2
 node test-ui.cjs 3
 node test-ui.cjs 4
 node random.cjs 40
 ```
+
+Biarkan kedua HTML v0.9 dan v1.0 tersedia di folder `dist`. Skrip `test-release.cjs` menjalankan kedua versi dengan penyimpanan simulasi terpisah dan membandingkan keadaan permainan setelah dimuat.
 
 Pengujian meliputi aturan, urutan aksi, privasi tangan, simpan dan muat, perpindahan ronde, adegan dan kampanye. Periksa juga animasi serta keluaran suara di browser dengan **Uji efek**.
 

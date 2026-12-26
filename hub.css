@@ -104,3 +104,12 @@ html:not(.optmotion) *,html:not(.optmotion) *:before,html:not(.optmotion) *:afte
 .coRight:has(.advice8) .decision h2{font-size:18px}
 .coRight:has(.advice8) .decision{padding:9px}
 }
+
+.modeList{display:grid;gap:12px;margin-bottom:18px}
+.modeChoice{display:grid;align-items:center;grid-template-columns:44px 1fr 18px;gap:14px;text-align:left;padding:18px 16px;border:1px solid #a58a566e;border-radius:7px;background:linear-gradient(110deg,#30484491,#0d202a)}
+.modeChoice:hover,.modeChoice:focus-visible{border-color:var(--gold);background:linear-gradient(110deg,#57492b,#17282a)}
+.modeChoice strong{font:700 23px/1.1 var(--serif);display:block;color:#fff0ce}
+.modeChoice small{font:400 16px/1.3 var(--ui);display:block;margin-top:6px;color:#cedcd9}
+.modeChoice>.ico{color:var(--gold);width:100%;height:auto}
+.modeChoice>.ico:first-child{padding:8px;border:1px solid #c5a97885;border-radius:50%}
+@media(max-width:450px){.modeChoice{grid-template-columns:32px 1fr 14px;gap:8px;padding:14px 10px}.modeChoice>.ico:first-child{padding:5px}.modeChoice strong{font-size:20px}.modeChoice small{font-size:15px}}

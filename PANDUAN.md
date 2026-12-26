@@ -1,5 +1,6 @@
-# The Lord of the Rings · v0.9
-## Yang berubah di v0.9
+# The Lord of the Rings · Panduan bermain v1.0
+
+Di **Mulai Permainan**, pilih **Latihan satu ronde**, **Permainan mandiri**, atau **Kampanye**. Ketiganya mendukung 1–4 pemain. Buka **Panduan singkat** di bawah daftar mode untuk membaca petunjuk selama persiapan.
 
 ### Menang dan kalah
 
@@ -9,7 +10,7 @@ Dialog hasil menampilkan alasan, ronde, ancaman dan pilihan berikutnya. Setelah 
 
 Buka **Simpan / Muat** pada browser dan alamat yang dipakai sebelumnya. Server pengembangan memakai port 5197 seperti v0.8.1. Berkas offline, port lain dan profil browser lain dapat memakai penyimpanan yang berbeda. Simpanan lama berisi urutan pilihan yang dimainkan ulang untuk memulihkan keadaan. Riwayat teks yang disalin dari layar saja tidak memuat seluruh pilihan dan susunan dek.
 
-Slot latihan 1, 3 dan 4 pemain terpisah dari permainan biasa. Latihan yang diteruskan dalam mode bebas tetap di slot latihan. Memulai latihan baru dengan jumlah pemain yang sama menggantikan latihan sebelumnya. Gunakan **Simpan salinan** untuk mempertahankan beberapa titik kembali. Layar pergantian pemain kembali terkunci saat permainan kooperatif dimuat.
+Slot latihan 1, 2, 3 dan 4 pemain terpisah dari permainan biasa. Latihan yang diteruskan dalam mode bebas tetap di slot latihan. Memulai latihan baru dengan jumlah pemain yang sama menggantikan latihan sebelumnya. Gunakan **Simpan salinan** untuk mempertahankan beberapa titik kembali. Layar pergantian pemain kembali terkunci saat permainan kooperatif dimuat.
 
 ### Kartu dan keyboard
 
@@ -32,7 +33,7 @@ Untuk bermain sendiri, pilih **Latihan satu ronde → Latihan solo**. Tekan **A*
 
 ## Latihan kooperatif satu ronde di Mirkwood
 
-Di menu utama, pilih **Latihan satu ronde** lalu **Latihan 3 pemain** atau **Latihan 4 pemain**. Untuk pertama kali, coba bertiga. Ikuti tombol emas bertuliskan **Ikuti**. Bila memilih aksi berbeda, kamu bisa kembali ke petunjuk atau meninggalkan panduan untuk bermain bebas. Latihan memakai urutan kartu yang tetap di mode Mudah. Permainan biasa memakai kocokan baru.
+Di menu utama, pilih **Latihan satu ronde** lalu jumlah pemain. Untuk pertama kali, coba berdua. Ikuti tombol emas bertuliskan **Ikuti**. Bila memilih aksi berbeda, kamu bisa kembali ke petunjuk atau meninggalkan panduan untuk bermain bebas. Latihan memakai urutan kartu yang tetap di mode Mudah. Permainan biasa memakai kocokan baru.
 
 ### Kapan harus menyerahkan perangkat?
 
@@ -41,7 +42,17 @@ Di menu utama, pilih **Latihan satu ronde** lalu **Latihan 3 pemain** atau **Lat
 - **Saat giliran tiba-tiba kembali ke rekan**, biasanya ada respons atau bantuan. Pemain yang diminta memutuskan sendiri. Sesudahnya permainan melanjutkan serangan atau fase sebelumnya. Bendera menandai pemain pertama, bukan orang yang harus selalu memegang perangkat.
 - Bila perlu berhenti, gunakan ikon mata untuk menutup tangan. Lewat di satu kesempatan tidak berarti melewati seluruh ronde.
 
-### Kenali tim
+### Berdua dalam 33 langkah
+
+P1 memakai Aragorn, Théodred, dan Éowyn. P2 memakai Beravor, Gimli, dan Legolas. Ikuti nama pemain di layar setiap kali tangan terkunci.
+
+1. Simpan tangan awal. P1 memainkan Snowbourn Scout dan memberi Old Forest Road 1 kemajuan. P2 memakai Beravor agar P1 menarik dua kartu.
+2. P1 mengirim ketiga pahlawan ke misi. Siapkan kembali Aragorn dengan membayar 1 bekal. P2 menyimpan Gimli dan Legolas untuk bertempur. Tekad 7 melawan ancaman area 6 memberi 1 kemajuan misi.
+3. Pilih Old Forest Road yang sudah memiliki 1/3 kemajuan. Siapkan Éowyn. P2 menghadapi Forest Spider lalu memberi P1 kesempatan membela dengan Aragorn. Aragorn menerima 1 luka.
+4. P2 menyerang dengan Gimli dan Legolas. Keduanya milik P2, jadi tidak perlu bantuan Ranged. Gunakan respons Legolas untuk menuntaskan lokasi.
+5. Pada akhir ronde, periksa kemajuan misi 1/8 dan ancaman 30 serta 31. Bendera pindah ke P2. Pilih **Lanjut ke ronde 2** untuk bermain bebas.
+
+### Bertiga atau berempat
 
 | Pemain | Hero | Tugas dalam latihan |
 | --- | --- | --- |
@@ -83,7 +94,7 @@ Koin di kiri atas hero menunjukkan bekal saat bermain. Di tampilan pemilihan her
 
 ### Menu dan penyimpanan
 
-- **Mulai Permainan** membuka mode solo dan meja untuk dua hingga empat pemain. Tekan nama pemain untuk mengatur hero serta dek. Tekan hero rekan saat memilih pengganti untuk bertukar sebelum permainan dimulai.
+- **Mulai Permainan** membuka daftar mode. Pilih mode, lalu jumlah pemain. Tekan nama pemain untuk mengatur hero serta dek. Tekan hero rekan saat memilih pengganti untuk bertukar sebelum permainan dimulai.
 - **Simpan / Muat** menyatukan sesi solo, kooperatif, dan kampanye pada versi ini. Pilihan tersimpan otomatis. Di tengah permainan buka ikon menu dan pilih **Simpan salinan** untuk membuat titik kembali. Muat dari alamat dan browser yang sama. Simpanan v0.7.1, versi server dan berkas offline berada di penyimpanan terpisah.
 - **Pengaturan** menyediakan suara, musik instrumental, volume, animasi, kontras tinggi, dan kartu besar untuk kooperatif. Musik bawaan dimatikan. Browser memerlukan interaksi untuk memulai audio.
 - **Keluar** mengakhiri sesi layar. Jika browser membatasi penutupan tab, muncul layar perpisahan dan tab dapat ditutup manual.
