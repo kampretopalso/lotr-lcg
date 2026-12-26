@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
-const html=fs.readFileSync('dist/LOTR-v1.1.html','utf8');
+const html=fs.readFileSync('dist/LOTR-v1.2.html','utf8');
 const bank=JSON.parse(html.split('<script id="soundBank" type="application/json">')[1].split('</script>')[0]);
 const js=html.split('<script>')[1].split('</script>')[0];
 assert.equal(Object.keys(bank).length,32);

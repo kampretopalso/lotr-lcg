@@ -1,0 +1,75 @@
+.dplaying .passScreen.handoff12{padding:clamp(10px,2.2vh,28px) 14px;background:radial-gradient(ellipse at 50% 42%,transparent 4%,#03111775 70%,#020b10cb);justify-content:safe center}
+.relay12{width:min(100%,550px);position:relative;isolation:isolate;padding:22px 28px 16px;color:#f5e9ce;background:radial-gradient(ellipse at 50% 5%,color-mix(in srgb,var(--wash) 67%,transparent),transparent 52%),linear-gradient(160deg,#132932ef,#06151af7 70%);border:1px solid #bea370;box-shadow:inset 0 0 0 4px #0d1b20,inset 0 0 0 5px #a789514a,0 18px 80px #000b;border-radius:15px}
+.relayTop12,.relayBottom12,.seats12,.public12,.public12>span,.privacy12,.purpose12,.assist12 b{display:flex;align-items:center;gap:8px}
+.relay12 .relayTop12,.relay12 .relayBottom12,.public12{justify-content:space-between;flex-wrap:wrap}
+.relay12 .cap{font-size:12px;letter-spacing:.1em;margin:0}
+.relay12 svg,.assist12 svg{width:1.1em;height:1.1em;flex:none;vertical-align:middle}
+.seats12{gap:5px}
+.seats12 span{border:1px solid #ffffff2e;color:#b5c6cb;min-width:32px;line-height:26px;padding:0 6px;font-weight:650;font-size:14px;border-radius:5px}
+.seats12 .current12{background:var(--wash);border-color:var(--seat);color:var(--seat)}
+.seats12 .out12{font-size:12px;text-decoration:line-through}
+.seats12 svg{margin-right:4px;color:#efca85}
+.dplaying .relay12 .passFaces{position:relative;margin:17px auto 14px;gap:9px}
+.dplaying .relay12 .passFaces:before,.dplaying .relay12 .passFaces:after{content:'';height:1px;flex:1;background:linear-gradient(to right,transparent,#eac380ab)}
+.dplaying .relay12 .passFaces:after{transform:rotate(180deg)}
+.dplaying .relay12 .crest{width:clamp(62px,10.4vh,92px);margin:0}
+.relay12 h1{font-size:clamp(31px,5vh,43px);margin:4px auto;outline:none}
+.relay12 p{margin:0;line-height:1.3}
+.relay12 .party12{color:var(--seat);font:600 18px/1.24 Alegreya,serif}
+.relay12 .route12,.relay12 .privacy12{font-size:15px;color:#c6d8d5;justify-content:center}
+.purpose12{gap:14px;padding:14px 16px;margin:18px 0 0;border:1px solid #c3a76c78;border-radius:8px 8px 0 0;background:#07151a99;text-align:left}
+.purpose12>svg{width:31px;height:31px;color:var(--seat)}
+.purpose12 h2{font:600 23px/1.2 Alegreya,serif;color:#ffe0a7;margin:0 0 4px}
+.purpose12 p{font-size:16px;color:#e0ece9}
+.public12{padding:9px 14px;border-radius:0 0 8px 8px;border:1px solid #c3a76c78;border-top:none;font-size:14px;color:#c8dddb;background:#17343aa6;gap:4px 10px}
+.public12 span{gap:5px}
+.public12 span:first-child svg{color:#f1ce93}
+.public12 span:last-child svg{color:#f4a189}
+.relay12 .privacy12{margin:16px auto 0}
+.passScreen .relay12 .primary{max-width:100%;width:100%;display:flex;justify-content:center;align-items:center;gap:10px;font-size:17px}
+.relayBottom12{margin-top:9px}
+.relayBottom12 small,.relayBottom12 button{font-size:14px}
+.relayBottom12 button{padding:6px 0 6px 10px;color:#ffdfa4}
+.assist12{padding:11px 12px;border-radius:5px;border-left:2px solid var(--seat);background:#08191fbd;text-align:left}
+.assist12 b{color:var(--seat);font-size:16px}
+.assist12 .roster12{margin-top:7px;color:#ffe0ab;font-weight:600;font-size:15px}
+.decision .assist12 p{margin:5px 0 0;color:#dfedee;line-height:1.28}
+.decision .assist12 .then12{color:#b9d9d5}
+.decision:has(.assist12){gap:6px}
+.decision:has(.assist12) .strip12,.decision:has(.assist12) .tipButton12{margin:2px 0}
+.decision:has(.assist12) .coChoices button{white-space:normal}
+@media(max-width:570px),(max-height:650px){
+ .relay12{padding:16px}
+ .relay12 .cap{font-size:11px}.seats12{gap:3px}.seats12 span{min-width:26px;font-size:12px;padding:0 4px}
+ .dplaying .relay12 .passFaces{margin:12px auto 10px}
+ .relay12 .route12,.relay12 .privacy12,.relayBottom12 small,.relayBottom12 button{font-size:13px}
+ .relay12 .privacy12{margin-top:12px;gap:5px}
+ .relay12 .party12{font-size:16px}
+ .purpose12{margin-top:13px;gap:10px;padding:11px}
+ .purpose12>svg{width:23px;height:23px}
+ .purpose12 h2{font-size:21px}
+ .purpose12 p{font-size:15px}
+ .public12{font-size:13px;padding:8px 10px}
+ .relayBottom12{margin-top:5px}
+ .relay12 .primary{margin-top:7px;min-height:45px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .handoff12 .relay12{width:min(100%,780px);display:grid;grid-template-columns:2fr 3fr;gap:4px 16px;align-items:center}
+ .relayTop12,.relayBottom12{grid-column:1/-1}
+ .relay12 .passFaces,.route12,.relay12 h1,.party12{grid-column:1}
+ .relay12 .passFaces{grid-row:2/4;width:100%}
+ .dplaying .relay12 .crest{width:clamp(42px,8vw,68px)}
+ .relay12 .route12{grid-row:4}.relay12 h1{grid-row:5}.relay12 .party12{grid-row:6}
+ .relay12 .purpose12,.relay12 .public12,.relay12 .privacy12,.relay12 .primary{grid-column:2;margin:0}
+ .relay12 .purpose12{grid-row:2/4}.relay12 .public12{grid-row:4}.relay12 .privacy12{grid-row:5}.relay12 .primary{grid-row:6}
+ .relay12 .purpose12>svg{display:none}
+}
+
+.dplaying .relay12 .passFaces .crest{display:grid}
+@media(max-width:570px){.dplaying .relay12 .passFaces .crest{width:clamp(48px,8vh,68px)}}
+@media(max-width:365px){.relay12 .cap{letter-spacing:0}.relayTop12{gap:4px}}
+.decision:has(.assist12) .strip12 .mid12 b{white-space:normal;font-size:16px}
+.decision:has(.assist12) .strip12 .tail12{max-width:36%}
+.decision:has(.assist12) .strip12{gap:6px}
+.decision:has(.assist12) .strip12 .face12{width:28px;height:37px}
+.decision:has(.assist12) .strip12>svg:last-child{display:none}

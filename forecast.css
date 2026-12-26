@@ -1,0 +1,69 @@
+/* Read-only combat panel, kept inside the current decision at all sizes. */
+.strip12,.compare12,.duel12,.vital12,.fighters12>div,.buttons12{display:flex;align-items:center;gap:10px}
+.strip12,.compare12{position:relative;flex:none;text-align:left;width:100%;min-width:0;line-height:1.15;padding:7px 9px;color:#fff0ce;border:1px solid #a2844f;border-radius:6px;background:radial-gradient(ellipse at 10% 0%,#204347,transparent 72%),#08191f;box-shadow:inset 0 0 0 2px #091517}
+.strip12:hover,.compare12:hover{border-color:#ffd480;background-color:#183239}
+.strip12:focus-visible,.compare12:focus-visible{outline:2px solid #ffda82;outline-offset:2px}
+html:not(.optforecast) .strip12{display:none}
+.face12{display:grid;place-items:center;background:#21292b var(--pic,none) center 25% / cover;width:38px;height:44px;flex:none;box-shadow:0 0 0 1px #f1cc86a3,0 2px 6px #0009;border-radius:48% 48% 5px 5px}
+.strip12 .mid12,.compare12>span:first-of-type{flex:1;min-width:0}
+.mid12 b,.compare12 small,.tail12 small{display:block}
+.mid12 b{font:600 17px/1.2 Alegreya,serif;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.strip12 .mid12>span,.compare12 small,.tail12 small{font-size:13px;font-weight:500;color:#b8dbd7}
+.tail12{text-align:right}
+.strip12>svg:last-child{width:13px;flex:none;color:#edcb87}
+.math12,.hp12{display:inline-flex;gap:4px;align-items:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.math12>span,.fighters12 b{display:inline-flex;align-items:center;gap:3px}
+.math12>span:first-child{color:#ffb091}.math12>span:nth-child(2){color:#9ed7ff}
+.math12 strong{color:#ffedc4}.hp12{font-weight:700;color:#93e4c3;font-size:15px}
+.hp12.fatal12{color:#ffa08c}
+.strip12 svg,.forecastDialog12 svg{height:1em;width:1em;vertical-align:middle}
+.decision .strip12{margin:8px 0}
+.command .strip12{gap:6px;padding:5px 7px}
+.command .face12{width:31px;height:37px}
+.command .strip12>svg:last-child{display:none}
+.optforecast .atTable .command:has(.strip12){padding:7px 12px;gap:4px}
+.optforecast .command:has(.strip12:not(.plan12),.quest12,.pay12,.result12,.manual12):not(.lesson)>p{display:none}
+.optforecast .command:has(.strip12) .cmds{margin-top:1px}
+.optforecast .command:has(.strip12) .cap{font-size:10px}
+dialog.forecastDialog12{width:min(94vw,475px);max-height:91dvh}
+.forecastDialog12 .body{padding:16px 20px 20px}
+.forecastDialog12 .body>p,.forecastDialog12 .notes12 p{font-size:16px;line-height:1.32;margin:7px 0;color:#dbe5de}
+.duel12{padding:12px;gap:16px;background:linear-gradient(115deg,#243e3f,#07171c);border-radius:7px;border:1px solid #a7864f}
+.duel12 .face12{width:70px;height:90px}
+.duel12 h3{margin:2px 0 6px;font:600 24px/1.1 Alegreya,serif;color:#ffe1a2}
+.duel12 small{font-size:13px;letter-spacing:.06em;color:#a7e2d5}
+.duel12 .math12{gap:7px;font-size:18px}
+.vital12{justify-content:space-between;margin:15px 0 6px;font-size:17px;color:#fff2d6}
+.vital12 .hp12{font-size:17px}
+.meter12{height:7px;margin-bottom:12px;border-radius:4px;background:linear-gradient(to right,#6bd1ae var(--left),#d57c5a var(--left) var(--before),#030b10 var(--before))}
+.fighters12>div{border-bottom:1px solid #d4b57838;padding:8px 0}
+.fighters12 span{flex:1}.fighters12 b{color:#ffdfa5}.fighters12 .face12{height:34px;width:29px}
+.notes12{margin:12px 0}
+.forecastDialog12 .cap{margin:13px 0 8px}
+.forecastDialog12 .compare12{margin-bottom:7px;font-size:16px}
+.buttons12{flex-wrap:wrap;margin-top:16px}.buttons12 .primary{flex:1 1 185px;white-space:normal}
+@media(max-width:420px),(max-height:720px){
+ .strip12{gap:6px}.strip12 .face12{width:28px;height:35px}.strip12 .mid12>span,.strip12 .tail12 small{font-size:12px}
+ .strip12 .hp12{font-size:13px}
+ .optforecast .command:has(.strip12) .cap{display:none}
+ .forecastDialog12 .body{padding:12px}
+ .forecastDialog12 .modalhead{padding:10px 14px}.forecastDialog12 .modalhead h2{font-size:18px}
+ .duel12 .math12{font-size:16px;gap:4px}.duel12 .face12{width:51px;height:70px}
+ .duel12{gap:10px;padding:8px}.duel12 h3{font-size:21px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .optforecast .command:has(.strip12) h2{font-size:16px}
+ .optforecast .command:has(.strip12) .strip12{padding:3px 6px}
+ .buttons12{position:sticky;bottom:0;background:#10252a;padding:5px}
+}
+
+.optforecast .atTable .command:has(.strip12) .cmds{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px}
+.optforecast .atTable .command:has(.strip12) .cmds button{flex:1 1 auto;width:auto;padding-inline:7px;min-height:36px;line-height:1.1}
+.optforecast .atTable .command.lesson:has(.strip12) .cap{display:none}
+.optforecast .atTable .command.lesson:has(.strip12){gap:3px}
+.optforecast .atTable .command.lesson:has(.strip12) p{font-size:14px;line-height:1.15}
+.optforecast .command:has(.strip12) .strip12{min-height:44px}
+@media(min-width:900px) and (max-height:800px){
+ .optforecast .atTable .command.lesson:has(.strip12) h2{font-size:19px}
+ .optforecast .command.lesson .strip12 .tail12 small{max-width:72px}
+}

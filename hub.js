@@ -6,7 +6,7 @@ settings8:'M3 6h10m4 0h4M3 12h3m4 0h11M3 18h9m4 0h5M13 6l2-2 2 2-2 2ZM6 12l2-2 2
 exit8:'M13 4H4v16h9M9 12h13m-5-5 5 5-5 5',
 });
 const read8=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
-const defaults8={sfx:true,sound:true,volume:45,motion:true,contrast:false,big:false,music:true,ambience:true,depth:true};
+const defaults8={sfx:true,sound:true,volume:45,motion:true,contrast:false,big:false,music:true,ambience:true,depth:true,forecast:true};
 let prefs={...defaults8,...read8('lotr08-options')},saveRows=[],inHub=false;
 const hasImage=c=>painted.includes(c.i);
 function portrait(c){return '<i class="illustration '+(hasImage(c)?'inked':'future')+'" aria-hidden="true"></i>'}
@@ -25,7 +25,7 @@ function inspect(c,text){
 }
 function applyPrefs(){
  sound=prefs.sound;
- for(const k of ['motion','contrast','big','depth'])document.documentElement.classList.toggle('opt'+k,prefs[k]);
+ for(const k of ['motion','contrast','big','depth','forecast'])document.documentElement.classList.toggle('opt'+k,prefs[k]);
  try{localStorage.setItem('lotr08-options',JSON.stringify(prefs))}catch{}
  syncSound()
 }
@@ -33,6 +33,7 @@ function settings8(){
  let toggle=(k,t,d)=>`<button class="toggle8" data-act="v8-set-${k}" aria-pressed="${prefs[k]}"><span>${t}<small>${d}</small></span><i></i></button>`;
  popup('Pengaturan',`<div class="cap">Audio</div>${toggle('sound','Suara utama','Bunyi tombol, efek dan musik')}${toggle('sfx','Efek suara','Serangan, perisai, perjalanan, dan efek kartu')}${toggle('music','Musik latar','Menu, skenario, dan pertempuran')}${toggle('ambience','Suara lingkungan','Hutan, sungai, atau benteng sesuai skenario')}
  <label class="slider8">Volume <input type="range" min="0" max="100" value="${prefs.volume}" id="volume8"><output id="out8">${prefs.volume}%</output></label>
+ <div class="cap">Bantuan bermain</div>${toggle('forecast','Pratinjau keputusan','Periksa dampak misi, pembayaran bekal, perlengkapan, dan pertempuran.')}
  <div class="cap">Grafis dan aksesibilitas</div>${toggle('depth','Meja 3D','Perspektif, tumpukan dek, dan kedalaman kartu')}${toggle('motion','Animasi','Gerak kartu, adegan tempur, dan perjalanan')}${toggle('contrast','Kontras tinggi','Perjelas angka dan batas kartu')}${toggle('big','Kartu besar','Perbesar kartu di meja kooperatif')}
  <div class="tools8">${btn('keys9','Keyboard','quiet')+btn('v8-preview','Uji efek','quiet')+btn('v8-reset','Pulihkan bawaan','quiet')+btn('close','Selesai','dbGold')}</div>`,'setup8')
 }
@@ -41,7 +42,7 @@ document.addEventListener('input',e=>{if(e.target.id==='volume8'){
  try{localStorage.setItem('lotr08-options',JSON.stringify(prefs))}catch{}
 }});
 document.addEventListener('change',e=>{if(e.target.id==='volume8'){ding()}});
-function hubControls(){return btn('keys9','Kontrol keyboard · ?','choice')+btn('v8-snapshot',icon('save8')+' Simpan salinan','choice')+btn('v8-files','Simpan / Muat','choice')+btn('v8-prefs','Pengaturan','choice')+btn('v8-home',icon('home8')+' Menu utama','choice')}
+function hubControls(){return coachSwitch12()+btn('keys9','Kontrol keyboard · ?','choice')+btn('v8-snapshot',icon('save8')+' Simpan salinan','choice')+btn('v8-files','Simpan / Muat','choice')+btn('v8-prefs','Pengaturan','choice')+btn('v8-home',icon('home8')+' Menu utama','choice')}
 function archive8(note=''){
  saveRows=archiveRows();
  popup('Simpan / Muat',`<p>${note||'Pilihanmu tersimpan otomatis di browser ini. Latihan dan permainan tersimpan terpisah. Buat salinan sebelum memulai sesi baru di slot yang sama.'}</p>
@@ -133,28 +134,23 @@ function nextLesson(){
  if(!coConfig?.lesson8||coConfig.unguided||!P)return;
  const s=lessonData[coConfig.seats.length].steps[coHist.length];return s?.p===P.p&&s.t===P.title?s:null
 }
-function handoff8(p){
- const next=P.title,help=next.includes('Bantu dengan');
- const msg=P.mode==='graduated'?'Bendera berpindah ke P2. Buka ringkasan ronde pertama.':help?next+' · Rekan membutuhkan bantuanmu.':S.setting?'Periksa enam kartu awalmu.':S.phase===1?'Persiapan · Gunakan bekalmu sendiri.':S.phase===2?'Misi · Tekad kalian dijumlahkan.':S.phase===5?'Pertempuran · Periksa bantuan yang tersedia.':phases[S.phase]+' · Giliranmu mengambil keputusan.';
- return '<div class="handoff8">'+icon(help?'shield':'flag')+msg+'</div>'
-}
 function coach8(){
  const a=nextLesson();if(!a)return '';
  const opt=P.opts[a.k],n=lessonData[coConfig.seats.length].steps.length;
  return `<section class="advice8"><div class="cap">${icon('book')} Latihan · ${coHist.length+1} / ${n}</div>
  <progress value="${coHist.length+1}" max="${n}"></progress>
- <p>${a.tip}</p>${btn('co-do-'+a.k,'Ikuti · '+attr(opt.label)+(P.title==='Pilih lokasi'?' · 1/3':'')+icon('next'),'dbGold')}</section>`
+ <p>${a.tip}</p>${btn('co-do-'+a.k,'Ikuti · '+attr(coLabel12(opt))+(P.title==='Pilih lokasi'?' · 1/3':'')+icon('next'),'dbGold')}</section>`
 }
 function highlight8(){
  const a=nextLesson();if(!a)return;let c=P.opts[a.k].c;
  if(c)app.querySelector('[data-u="'+c.u+'"]')?.classList.add('tutor8')
 }
 function report8(){
- if(coConfig.unguided)return '<h2>Ronde pertama selesai</h2><p>Bendera berpindah ke Pemain '+(S.first+1)+'. Kemajuan misi '+S.progress+' / '+goal()+'.</p>'+btn('co-do-0','Lanjut ke ronde 2','primary')+btn('v8-home','Menu utama','choice');
+ if(coConfig.unguided)return '<h2>Ronde pertama selesai</h2><p>Bendera berpindah ke Pemain '+(S.first+1)+'. Kemajuan misi '+S.progress+' / '+goal()+'.</p>'+lessonChoices12()+btn('v8-home','Menu utama','choice');
  return `<div class="cap">Latihan selesai · 7 fase</div><h2>Bendera beralih ke P2</h2>
  <p>Beravor memberi ${coConfig.seats.length===2?"P1":"P3"} dua kartu. Aragorn memakai Sentinel, menahan 2 dari 3 serangan dan menerima 1 luka. Gimli dan Legolas mengalahkan Forest Spider bersama.</p>
  <p>Scout dan Legolas menyelesaikan Old Forest Road. Kemajuan misi kini ${S.progress} / 8. Semua karakter kembali siap. Ancaman tiap pemain naik 1.</p>
- ${btn('co-do-0','Lanjut ke ronde 2','primary')+btn('v8-train','Ulangi latihan','choice')+btn('v8-home','Menu utama','choice')}`
+ ${lessonChoices12()+btn('v8-train','Ulangi latihan','choice')+btn('v8-home','Menu utama','choice')}`
 }
 function hubAction(op){
  const [a,b]=op.split('-');
@@ -170,6 +166,12 @@ function hubAction(op){
  case 'party':return openParty(+b,false);
  case 'camp':return openParty(+b,true);
  case 'train':return train8();
+ case 'continue':return setCoach12(b==='on',true);
+ case 'tips':return setCoach12(b==='on');
+ case 'tip':return advise();
+ case 'round':return roundPage12(+b);
+ case 'backtable':if(!duoPlaying&&summaryAccess12()){modal.close();paint(false)}return;
+ case 'follow':return followCoach12(+b);
  case 'practice':clear8();return start(training);
  case 'lesson':return lesson8(+b);
  case 'free':coConfig.unguided=true;return duoAction('do-'+b);
@@ -196,6 +198,6 @@ function main8(){
  <nav>${entries.map(([a,i,t])=>btn('v8-'+a,icon(i)+'<span>'+t+'</span>'+icon('next'),'mainItem8')).join('')}</nav>
  <div class="homeExtras">${btn('v8-train',icon('book')+' Latihan satu ronde','practice8')+btn('v8-gallery',icon('cards')+' Koleksi kartu','practice8')}</div>
  </section>
- <footer><span>Revised Core Set</span><span>V1.1 &nbsp; · &nbsp; 1–4 pemain</span></footer>
+ <footer><span>Revised Core Set</span><span>V1.2 &nbsp; · &nbsp; 1–4 pemain</span></footer>
  </main>`
 }

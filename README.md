@@ -1,10 +1,28 @@
-# The Lord of the Rings · The Card Game · v1.1
+# The Lord of the Rings · The Card Game · v1.2 RC1
 
 Permainan kartu berbahasa Indonesia untuk 1–4 pemain di satu perangkat. Tersedia mode solo, kooperatif bergantian, tiga skenario, kampanye, penyusun dek, dan latihan satu ronde.
 
 ## Mulai
 
-Unduh [HTML siap main](dist/LOTR-v1.1.html) dan buka di browser. Gambar, font, logika, dan efek audio sudah disematkan. Gunakan **Pengaturan → Uji efek** untuk pratinjau, atau ikuti [panduan latihan](PANDUAN.md). Data permainan tersimpan di browser pada alamat yang dipakai. Mengganti port atau membuka berkas HTML lain dapat membuat simpanan lama tidak terlihat.
+Unduh [HTML siap main](dist/LOTR-v1.2.html) dan buka di browser. Gambar, font, logika, dan efek audio sudah disematkan. Gunakan **Pengaturan → Uji efek** untuk pratinjau, atau ikuti [panduan latihan](PANDUAN.md). Data permainan tersimpan di browser pada alamat yang dipakai. Mengganti port atau membuka berkas HTML lain dapat membuat simpanan lama tidak terlihat.
+
+## Versi 1.2 · Tahap 4 dan 5
+
+Buka **Riwayat → Ringkasan per ronde** untuk menelusuri perubahan ancaman, bekal, luka, dan kemajuan. Saat memuat simpanan, periksa fase dan keputusan tertunda. Di meja kooperatif rincian muncul setelah pemilik giliran membuka tangan.
+
+[Panduan singkat](PANDUAN-1.2.md) · [Catatan kandidat rilis](CATATAN-RILIS-1.2.md) · [Lembar uji lima pemula](UJI-PEMULA-1.2.md). Penerimaan pemain masih menunggu uji langsung.
+
+## Versi 1.2 · Tahap 3
+
+Layar pergantian menjelaskan giliran siapa, alasannya, dan situasi tim. Coba **Latihan 3 pemain** untuk menahan serangan lewat **Sentinel** dan menyerang bersama lewat **Ranged**. [Panduan kooperatif](KOOPERATIF-1.2.md) menjelaskan kapan menyerahkan perangkat, mengonfirmasi bantuan, atau melewatinya.
+
+## Pendamping setelah latihan
+
+Setelah **Latihan satu ronde**, pilih **Lanjut dengan petunjuk** atau **Main mandiri**. Keduanya meneruskan meja yang sama. Ketuk **Saran langkah** untuk melihat satu pilihan yang sah, alasan, dan dampaknya. Tekan **Pilih sendiri** untuk kembali tanpa menjalankan saran. [Contoh ronde kedua](PETUNJUK-1.2.md) menjelaskan cara mencoba jalur berbeda.
+
+## Pratinjau keputusan
+
+Lihat [panduan pratinjau keputusan](PRATINJAU-1.2.md) untuk membandingkan peserta misi, sumber bekal, sasaran perlengkapan, pembela, dan penyerang. Buka **Pengaturan → Bantuan bermain → Pratinjau keputusan** untuk mengaktifkan atau mematikan semua pratinjau. [Roadmap](ROADMAP-1.2.md) dan [kajian paket tambahan](KAJIAN-EKSPANSI.md) menjelaskan rencana selanjutnya. Ekspansi belum aktif.
 
 ## Versi 1.1
 
@@ -13,7 +31,7 @@ Lihat [hasil audit 17 temuan](AUDIT-1.1.md). Skenario yang sedang berjalan dari 
 Seluruh 138 kartu memiliki ilustrasi. Buka **Koleksi kartu** dari menu awal atau lihat [panduan meja 3D, latar skenario dan audio](TAMPILAN-1.1.md).
 
 
-Pilih **Mulai Permainan** untuk masuk ke latihan, permainan mandiri atau kampanye. Pilih **Simpan / Muat** untuk melanjutkan v0.9 atau v1.0 dari profil dan alamat yang sama. Simpanan browser dan berkas JSON kampanye solo didukung.
+Pilih **Mulai Permainan** untuk masuk ke latihan, permainan mandiri atau kampanye. Pilih **Simpan / Muat** untuk melanjutkan v0.9, v1.0, atau v1.1 dari profil dan alamat yang sama. Simpanan browser dan berkas JSON kampanye solo didukung.
 
 - [Panduan singkat dan cara melanjutkan v0.9](PANDUAN-SINGKAT.md)
 - [Latihan satu ronde dan pintasan](PANDUAN.md)
@@ -31,6 +49,9 @@ node live.cjs
 Buka [server lokal](http://127.0.0.1:5197/). Jalankan kembali perintah build setelah mengubah sumber, lalu muat ulang halaman.
 
 - `engine.js` menjalankan aturan dan mengirim hasil aksi ke tampilan. `cards.json` memuat data kartu.
+- `cooperation.js` dan `cooperation.css` mengatur serah perangkat dan penjelasan bantuan. Daftar calon penolong berasal dari `coop.supporters` di `engine.js`.
+- `coach.js` dan `coach.css` mengatur bantuan sesuai keadaan meja. Pilihan petunjuk tersimpan dalam konfigurasi sesi. Saran memakai indeks pilihan yang sudah tersedia di mesin permainan.
+- `forecast.js` dan `forecast.css` mengatur pratinjau pertempuran serta cara membuka dan mengonfirmasi pilihan. `planning.js` dan `planning.css` menangani misi, pembayaran, dan perlengkapan. Melihat perbandingan tidak menambahkan keputusan ke riwayat.
 - `ui.js`, `table.js` dan `hub.js` menangani permainan solo, kooperatif, dan menu.
 - `scenes.js` dan `scenes.css` mengatur adegan dan putar ulang. Efek memakai salinan informasi publik selama satu aksi. Menarik kartu hanya mengirim jumlahnya.
 - `realm.js` dan `realm.css` mengatur tampilan CSS 3D, galeri, dan pemutaran Web Audio dari MP3 di `assets/audio`.
@@ -40,10 +61,17 @@ Buka [server lokal](http://127.0.0.1:5197/). Jalankan kembali perintah build set
 
 ```sh
 node check.cjs
+node test-forecast.cjs
+node test-coach.cjs
+node test-team.cjs
+node test-history.cjs
+node test-expansions.cjs
 node test8.cjs
 node test9.cjs
 node test-release.cjs
 node test-release.cjs 0.9
+node test-release.cjs 1.1
+node test-release.cjs 1.2
 node test-media.cjs
 node test-scenes.cjs
 node test-ui.cjs 2
@@ -52,7 +80,7 @@ node test-ui.cjs 4
 node random.cjs 40
 ```
 
-Biarkan HTML v0.9, v1.0 dan v1.1 tersedia di folder `dist`. Skrip `test-release.cjs` menjalankan kedua versi dengan penyimpanan simulasi terpisah dan membandingkan keadaan permainan setelah dimuat.
+Biarkan HTML v0.9, v1.0, v1.1, dan v1.2 tersedia di folder `dist`. Skrip `test-release.cjs` menjalankan kedua versi dengan penyimpanan simulasi terpisah dan membandingkan keadaan permainan setelah dimuat.
 
 Pengujian meliputi aturan, urutan aksi, privasi tangan, simpan dan muat, perpindahan ronde, adegan dan kampanye. Periksa juga animasi serta keluaran suara di browser dengan **Uji efek**.
 

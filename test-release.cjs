@@ -107,7 +107,7 @@ function build(version) {
 
 const previous = process.argv[2] || '1.0';
 const oldGame = build(previous);
-const newGame = build('1.1');
+const newGame = build('1.2');
 let restored = 0;
 function compare(before, after, label) {
   // Driven by Shadow had a spurious printed Surge keyword. Compare every other field.
@@ -136,7 +136,12 @@ function loadOld(original, label, copy = false) {
 }
 
 function testCampaign(players) {
-  const routes = require('./routes'+players+'.json');
+  const routes = structuredClone(require('./routes'+players+'.json'));
+  if(['1.1','1.2'].includes(previous)&&players===3)routes[1].seq.splice(436,0,0);
+  if(['1.1','1.2'].includes(previous)&&players===4){
+    const {seed,seq}=require('./routes11.json').fourPlayerFinale;
+    routes[2].config.seed=seed;routes[2].seq=seq
+  }
   const original = oldGame();
   if (players===1) original.soloCampaign(routes[0].seed);
   else original.startDuo(structuredClone(routes[0].config));
@@ -257,7 +262,7 @@ function testCopiesAndSettings() {
   old.choose(0);
   old.action('v8-snapshot');
   const current = loadOld(old,'Custom deck copy',true);
-  assert.deepEqual(current.settings,{...old.settings,ambience:true,depth:true});
+  assert.deepEqual(current.settings,{...old.settings,ambience:true,depth:true,forecast:true});
   assert.deepEqual(current.dbRead(),old.dbRead());
   const savedCopy = current.localStorage.snapshot().find(([key])=>key.startsWith('lotr08-copy-'));
   current.choose(0);
@@ -357,7 +362,7 @@ function testCurrentJournal(fromOld) {
     assert.equal(game.state.end?.win,true);
     game.action('jr-next');
     const data = JSON.parse(JSON.stringify(game.exportSolo()));
-    assert.equal(data.chapters.at(-1).rules,fromOld&&!chapter?undefined:11);
+    assert.equal(data.chapters.at(-1).rules,fromOld&&!['1.1','1.2'].includes(previous)&&!chapter?undefined:11);
     game=newGame();
     game.importSolo(data);
     assert.deepEqual(game.exportSolo(),data)
@@ -381,4 +386,4 @@ for (const players of [1,2,3,4]) {
     }
   }
 }
-console.log('v'+previous+' → v1.1',restored,'restores passed');
+console.log('v'+previous+' → v1.2',restored,'restores passed');

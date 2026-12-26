@@ -76,6 +76,10 @@ function checkRestoredGame(file){
  if(between&&(!S.end?.win||between.sc!==S.sc+1)){
   throw Error('Progres kampanye tidak cocok dengan bab yang dimenangkan.')
  }
+ if(Array.isArray(file.hist)){
+  resumed12.add(S);
+  if(P&&!S.end)resumed12.add(P)
+ }
 }
 function replayChoices(iterator,prompt,history){
  if(!Array.isArray(history))throw Error('Riwayat pilihan tidak lengkap.');
@@ -138,7 +142,7 @@ function focus9(el){
  if(!el)return;
  el.focus({preventScroll:true});el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
 }
-const actionTarget9='.advice8 button,.passScreen .primary,.decision button,.command .cmds button';
+const actionTarget9='.advice8 button,.passScreen .primary,.decision button:not(.strip12),.command .cmds button';
 document.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
  if(e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();return}

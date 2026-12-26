@@ -19,7 +19,7 @@ function resolveWithScenes(run){
  try{
   clearScene();
   const chosen=selectScenes(events);
-  if(chosen.length){lastScenes=chosen;presentScenes(chosen)}
+  if(chosen.length){lastScenes=chosen;if(!duoPlaying||seenBy!==null||S.end)presentScenes(chosen)}
   actionSound(events,prior,chosen[0])
  }catch(error){console.warn('Efek dilewati',error)}
 }

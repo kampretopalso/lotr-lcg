@@ -1,0 +1,1540 @@
+{
+  "MEC102": {
+    "product": "The Dark of Mirkwood",
+    "cards": [
+      {
+        "id": "MEC102-001",
+        "title": "After the Raid",
+        "type": "Quest",
+        "unique": false,
+        "quantity": 1,
+        "pool": "quest",
+        "set": "The Oath"
+      },
+      {
+        "id": "MEC102-002",
+        "title": "Mirkwood Forest",
+        "type": "Quest",
+        "unique": false,
+        "quantity": 1,
+        "pool": "quest",
+        "set": "The Oath"
+      },
+      {
+        "id": "MEC102-003",
+        "title": "The Rearguard",
+        "type": "Quest",
+        "unique": false,
+        "quantity": 1,
+        "pool": "quest",
+        "set": "The Oath"
+      },
+      {
+        "id": "MEC102-004",
+        "title": "The Dark of Nibin-Dûm",
+        "type": "Quest",
+        "unique": false,
+        "quantity": 1,
+        "pool": "quest",
+        "set": "The Caves of Nibin-Dûm"
+      },
+      {
+        "id": "MEC102-005",
+        "title": "Surprise Attack",
+        "type": "Quest",
+        "unique": false,
+        "quantity": 1,
+        "pool": "quest",
+        "set": "The Caves of Nibin-Dûm"
+      },
+      {
+        "id": "MEC102-006",
+        "title": "The Chasm",
+        "type": "Quest",
+        "unique": false,
+        "quantity": 1,
+        "pool": "quest",
+        "set": "The Caves of Nibin-Dûm"
+      },
+      {
+        "id": "MEC102-007",
+        "title": "Oathkeepers",
+        "type": "Quest",
+        "unique": false,
+        "quantity": 1,
+        "pool": "quest",
+        "set": "The Caves of Nibin-Dûm"
+      },
+      {
+        "id": "MEC102-008",
+        "title": "Spiders of Mirkwood",
+        "type": "Enemy",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Oath",
+        "easy": 0
+      },
+      {
+        "id": "MEC102-009",
+        "title": "Great Spider",
+        "type": "Enemy",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Oath",
+        "easy": 2
+      },
+      {
+        "id": "MEC102-010",
+        "title": "The Eaves of Mirkwood",
+        "type": "Location",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Oath",
+        "easy": 2
+      },
+      {
+        "id": "MEC102-011",
+        "title": "Tangled Grove",
+        "type": "Location",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Oath",
+        "easy": 0
+      },
+      {
+        "id": "MEC102-012",
+        "title": "Forest Gate",
+        "type": "Location",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Oath",
+        "easy": 2
+      },
+      {
+        "id": "MEC102-013",
+        "title": "Spider Den",
+        "type": "Location",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Oath",
+        "easy": 2
+      },
+      {
+        "id": "MEC102-014",
+        "title": "Goblin Trail",
+        "type": "Location",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Oath",
+        "easy": 2
+      },
+      {
+        "id": "MEC102-015",
+        "title": "Abandoned Camp",
+        "type": "Location",
+        "unique": false,
+        "quantity": 1,
+        "pool": "encounter",
+        "set": "The Oath",
+        "easy": 1
+      },
+      {
+        "id": "MEC102-016",
+        "title": "Driven by Shadow",
+        "type": "Treachery",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Oath",
+        "easy": 2
+      },
+      {
+        "id": "MEC102-017",
+        "title": "Surprising Speed",
+        "type": "Treachery",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Oath",
+        "easy": 2
+      },
+      {
+        "id": "MEC102-018",
+        "title": "Caught in a Web",
+        "type": "Treachery",
+        "unique": false,
+        "quantity": 1,
+        "pool": "encounter",
+        "set": "The Oath",
+        "easy": 0
+      },
+      {
+        "id": "MEC102-019",
+        "title": "Goblin Troop",
+        "type": "Enemy",
+        "unique": false,
+        "quantity": 1,
+        "pool": "encounter",
+        "set": "The Goblins",
+        "easy": 1
+      },
+      {
+        "id": "MEC102-020",
+        "title": "Goblin Sniper",
+        "type": "Enemy",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Goblins",
+        "easy": 2
+      },
+      {
+        "id": "MEC102-021",
+        "title": "Goblin Runners",
+        "type": "Enemy",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Goblins",
+        "easy": 0
+      },
+      {
+        "id": "MEC102-022",
+        "title": "Goblintown Scavengers",
+        "type": "Enemy",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Goblins",
+        "easy": 2
+      },
+      {
+        "id": "MEC102-023",
+        "title": "Wild Wargs",
+        "type": "Enemy",
+        "unique": false,
+        "quantity": 1,
+        "pool": "encounter",
+        "set": "The Goblins",
+        "easy": 1
+      },
+      {
+        "id": "MEC102-024",
+        "title": "Goblins are Upon You!",
+        "type": "Treachery",
+        "unique": false,
+        "quantity": 1,
+        "pool": "encounter",
+        "set": "The Goblins",
+        "easy": 0
+      },
+      {
+        "id": "MEC102-025",
+        "title": "Eyes in the Dark",
+        "type": "Treachery",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Goblins",
+        "easy": 2
+      },
+      {
+        "id": "MEC102-026",
+        "title": "Obsidian Arrows",
+        "type": "Treachery",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Goblins",
+        "easy": 2
+      },
+      {
+        "id": "MEC102-027",
+        "title": "Goblin Chieftain",
+        "type": "Enemy",
+        "unique": true,
+        "quantity": 1,
+        "pool": "encounter",
+        "set": "The Caves of Nibin-Dûm",
+        "easy": 1
+      },
+      {
+        "id": "MEC102-028",
+        "title": "Cracked Pillar",
+        "type": "Location",
+        "unique": true,
+        "quantity": 1,
+        "pool": "encounter",
+        "set": "The Caves of Nibin-Dûm",
+        "easy": 1
+      },
+      {
+        "id": "MEC102-029",
+        "title": "Cave Torch",
+        "type": "Objective",
+        "unique": false,
+        "quantity": 1,
+        "pool": "encounter",
+        "set": "The Caves of Nibin-Dûm",
+        "easy": 1
+      },
+      {
+        "id": "MEC102-030",
+        "title": "Great Cave-troll",
+        "type": "Enemy",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Caves of Nibin-Dûm",
+        "easy": 0
+      },
+      {
+        "id": "MEC102-031",
+        "title": "Cavern Warg",
+        "type": "Enemy",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Caves of Nibin-Dûm",
+        "easy": 2
+      },
+      {
+        "id": "MEC102-032",
+        "title": "Goblin Tunnels",
+        "type": "Location",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Caves of Nibin-Dûm",
+        "easy": 2
+      },
+      {
+        "id": "MEC102-033",
+        "title": "Lightless Passage",
+        "type": "Location",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Caves of Nibin-Dûm",
+        "easy": 2
+      },
+      {
+        "id": "MEC102-034",
+        "title": "Branching Paths",
+        "type": "Location",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Caves of Nibin-Dûm",
+        "easy": 0
+      },
+      {
+        "id": "MEC102-035",
+        "title": "Collapsed Mine",
+        "type": "Location",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Caves of Nibin-Dûm",
+        "easy": 2
+      },
+      {
+        "id": "MEC102-036",
+        "title": "Goblin Dungeon",
+        "type": "Location",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Caves of Nibin-Dûm",
+        "easy": 2
+      },
+      {
+        "id": "MEC102-037",
+        "title": "Crumbling Stairs",
+        "type": "Location",
+        "unique": false,
+        "quantity": 1,
+        "pool": "encounter",
+        "set": "The Caves of Nibin-Dûm",
+        "easy": 1
+      },
+      {
+        "id": "MEC102-038",
+        "title": "Crumbling Ruin",
+        "type": "Treachery",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Caves of Nibin-Dûm",
+        "easy": 2
+      },
+      {
+        "id": "MEC102-039",
+        "title": "Lost in the Dark",
+        "type": "Treachery",
+        "unique": false,
+        "quantity": 2,
+        "pool": "encounter",
+        "set": "The Caves of Nibin-Dûm",
+        "easy": 2
+      },
+      {
+        "id": "MEC102-040",
+        "title": "Watchful Eyes",
+        "type": "Treachery",
+        "unique": false,
+        "quantity": 1,
+        "pool": "encounter",
+        "set": "The Caves of Nibin-Dûm",
+        "easy": 0
+      },
+      {
+        "id": "MEC102-041",
+        "title": "Stalking Goblin",
+        "type": "Enemy",
+        "unique": false,
+        "quantity": 1,
+        "pool": "campaign"
+      },
+      {
+        "id": "MEC102-042",
+        "title": "Shiny Distraction",
+        "type": "Treachery",
+        "unique": false,
+        "quantity": 1,
+        "pool": "campaign"
+      },
+      {
+        "id": "MEC102-043",
+        "title": "Guilty Conscience",
+        "type": "Treachery",
+        "unique": false,
+        "quantity": 1,
+        "pool": "campaign"
+      },
+      {
+        "id": "MEC102-044",
+        "title": "The Fervor of Lore",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 1,
+        "pool": "campaign"
+      },
+      {
+        "id": "MEC102-045",
+        "title": "The Might of Tactics",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 1,
+        "pool": "campaign"
+      },
+      {
+        "id": "MEC102-046",
+        "title": "The Power of Spirit",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 1,
+        "pool": "campaign"
+      },
+      {
+        "id": "MEC102-047",
+        "title": "The Secret of Leadership",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 1,
+        "pool": "campaign"
+      },
+      {
+        "id": "MEC102-048",
+        "title": "No Time to Waste!",
+        "type": "Event",
+        "unique": false,
+        "quantity": 4,
+        "pool": "campaign"
+      },
+      {
+        "id": "MEC102-049",
+        "title": "Ranger Sense",
+        "type": "Event",
+        "unique": false,
+        "quantity": 4,
+        "pool": "campaign"
+      },
+      {
+        "id": "MEC102-050",
+        "title": "The Oath",
+        "type": "Campaign",
+        "unique": false,
+        "quantity": 1,
+        "review": true,
+        "pool": "campaign"
+      },
+      {
+        "id": "MEC102-051",
+        "title": "The Caves of Nibin-Dûm",
+        "type": "Campaign",
+        "unique": false,
+        "quantity": 1,
+        "pool": "campaign"
+      }
+    ]
+  },
+  "MEC103": {
+    "product": "Dwarves of Durin",
+    "cards": [
+      {
+        "id": "MEC103-001",
+        "title": "Dáin Ironfoot",
+        "type": "Hero",
+        "unique": true,
+        "quantity": 1,
+        "review": true,
+        "starter": 1
+      },
+      {
+        "id": "MEC103-002",
+        "title": "Ori",
+        "type": "Hero",
+        "unique": true,
+        "quantity": 1,
+        "starter": 1
+      },
+      {
+        "id": "MEC103-003",
+        "title": "Bifur",
+        "type": "Hero",
+        "unique": true,
+        "quantity": 1,
+        "starter": 1
+      },
+      {
+        "id": "MEC103-004",
+        "title": "Bombur",
+        "type": "Ally",
+        "unique": true,
+        "quantity": 3,
+        "starter": 1
+      },
+      {
+        "id": "MEC103-005",
+        "title": "Dori",
+        "type": "Ally",
+        "unique": true,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC103-006",
+        "title": "Erebor Hammersmith",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC103-007",
+        "title": "Erebor Record Keeper",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC103-008",
+        "title": "Ered Luin Miner",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "review": true,
+        "starter": 3
+      },
+      {
+        "id": "MEC103-009",
+        "title": "Ered Nimrais Prospector",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC103-010",
+        "title": "Gandalf",
+        "type": "Ally",
+        "unique": true,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC103-011",
+        "title": "Glóin",
+        "type": "Ally",
+        "unique": true,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC103-012",
+        "title": "Longbeard Elder",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC103-013",
+        "title": "Miner of the Iron Hills",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 2,
+        "starter": 2
+      },
+      {
+        "id": "MEC103-014",
+        "title": "Cram",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC103-015",
+        "title": "Healing Herbs",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 3,
+        "review": true,
+        "starter": 2
+      },
+      {
+        "id": "MEC103-016",
+        "title": "King Under the Mountain",
+        "type": "Attachment",
+        "unique": true,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC103-017",
+        "title": "Legacy of Durin",
+        "type": "Attachment",
+        "unique": true,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC103-018",
+        "title": "Narvi's Belt",
+        "type": "Attachment",
+        "unique": true,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC103-019",
+        "title": "Thrór's Map",
+        "type": "Attachment",
+        "unique": true,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC103-020",
+        "title": "A Very Good Tale",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC103-021",
+        "title": "Hidden Cache",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC103-022",
+        "title": "Lure of Moria",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC103-023",
+        "title": "We Are Not Idle",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC103-024",
+        "title": "Durin's Song",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC103-025",
+        "title": "Nori",
+        "type": "Hero",
+        "unique": true,
+        "quantity": 1,
+        "review": true,
+        "starter": 0
+      },
+      {
+        "id": "MEC103-026",
+        "title": "Kili",
+        "type": "Ally",
+        "unique": true,
+        "quantity": 3,
+        "starter": 0
+      },
+      {
+        "id": "MEC103-027",
+        "title": "Fili",
+        "type": "Ally",
+        "unique": true,
+        "quantity": 3,
+        "starter": 0
+      },
+      {
+        "id": "MEC103-028",
+        "title": "Zigil Miner",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 0
+      },
+      {
+        "id": "MEC103-029",
+        "title": "Erebor Guard",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 0
+      },
+      {
+        "id": "MEC103-030",
+        "title": "Dwarf Pipe",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 3,
+        "review": true,
+        "starter": 0
+      },
+      {
+        "id": "MEC103-031",
+        "title": "Magic Ring",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 1,
+        "starter": 0
+      }
+    ]
+  },
+  "MEC104": {
+    "product": "Elves of Lórien",
+    "cards": [
+      {
+        "id": "MEC104-001",
+        "title": "Celeborn",
+        "type": "Hero",
+        "unique": true,
+        "quantity": 1,
+        "starter": 1
+      },
+      {
+        "id": "MEC104-002",
+        "title": "Galadriel",
+        "type": "Hero",
+        "unique": true,
+        "quantity": 1,
+        "starter": 1
+      },
+      {
+        "id": "MEC104-003",
+        "title": "Haldir of Lórien",
+        "type": "Hero",
+        "unique": true,
+        "quantity": 1,
+        "starter": 1
+      },
+      {
+        "id": "MEC104-004",
+        "title": "Defender of the Naith",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC104-005",
+        "title": "Galadhrim Minstrel",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC104-006",
+        "title": "Galadriel's Handmaiden",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC104-007",
+        "title": "Gandalf",
+        "type": "Ally",
+        "unique": true,
+        "quantity": 2,
+        "starter": 2
+      },
+      {
+        "id": "MEC104-008",
+        "title": "Greenwood Archer",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC104-009",
+        "title": "Henamarth Riversong",
+        "type": "Ally",
+        "unique": true,
+        "quantity": 2,
+        "starter": 2
+      },
+      {
+        "id": "MEC104-010",
+        "title": "Mirkwood Runner",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC104-011",
+        "title": "Naith Guide",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC104-012",
+        "title": "Orophin",
+        "type": "Ally",
+        "unique": true,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC104-013",
+        "title": "Silvan Refugee",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "review": true,
+        "starter": 2
+      },
+      {
+        "id": "MEC104-014",
+        "title": "Silvan Tracker",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC104-015",
+        "title": "Lembas",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC104-016",
+        "title": "Nenya",
+        "type": "Attachment",
+        "unique": true,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC104-017",
+        "title": "O Lórien!",
+        "type": "Attachment",
+        "unique": true,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC104-018",
+        "title": "Wingfoot",
+        "type": "Attachment",
+        "unique": true,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC104-019",
+        "title": "A Test of Will",
+        "type": "Event",
+        "unique": false,
+        "quantity": 2,
+        "starter": 2
+      },
+      {
+        "id": "MEC104-020",
+        "title": "Daeron's Runes",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC104-021",
+        "title": "Elrond's Counsel",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC104-022",
+        "title": "Feigned Voices",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC104-023",
+        "title": "Host of Galadhrim",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC104-024",
+        "title": "The Tree People",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC104-025",
+        "title": "Galadhon Archer",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 0
+      },
+      {
+        "id": "MEC104-026",
+        "title": "Rúmil",
+        "type": "Ally",
+        "unique": true,
+        "quantity": 3,
+        "starter": 0
+      },
+      {
+        "id": "MEC104-027",
+        "title": "Bow of the Galadhrim",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 3,
+        "starter": 0
+      },
+      {
+        "id": "MEC104-028",
+        "title": "Hands Upon the Bow",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 0
+      },
+      {
+        "id": "MEC104-029",
+        "title": "Pursuing the Enemy",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 0
+      },
+      {
+        "id": "MEC104-030",
+        "title": "Vilya",
+        "type": "Attachment",
+        "unique": true,
+        "quantity": 3,
+        "starter": 0
+      },
+      {
+        "id": "MEC104-031",
+        "title": "Elrond",
+        "type": "Hero",
+        "unique": true,
+        "quantity": 1,
+        "starter": 0
+      }
+    ]
+  },
+  "MEC105": {
+    "product": "Defenders of Gondor",
+    "cards": [
+      {
+        "id": "MEC105-001",
+        "title": "Boromir",
+        "type": "Hero",
+        "unique": true,
+        "quantity": 1,
+        "starter": 1
+      },
+      {
+        "id": "MEC105-002",
+        "title": "Prince Imrahil",
+        "type": "Hero",
+        "unique": true,
+        "quantity": 1,
+        "starter": 1
+      },
+      {
+        "id": "MEC105-003",
+        "title": "Mablung",
+        "type": "Hero",
+        "unique": true,
+        "quantity": 1,
+        "starter": 1
+      },
+      {
+        "id": "MEC105-004",
+        "title": "Angbor the Fearless",
+        "type": "Ally",
+        "unique": true,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC105-005",
+        "title": "Soldier of Gondor",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC105-006",
+        "title": "Citadel Custodian",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC105-007",
+        "title": "Defender of Rammas",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC105-008",
+        "title": "Pelargir Ship Captain",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC105-009",
+        "title": "Errand-rider",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC105-010",
+        "title": "Faramir",
+        "type": "Ally",
+        "unique": true,
+        "quantity": 2,
+        "starter": 2
+      },
+      {
+        "id": "MEC105-011",
+        "title": "Gandalf",
+        "type": "Ally",
+        "unique": true,
+        "quantity": 2,
+        "starter": 2
+      },
+      {
+        "id": "MEC105-012",
+        "title": "Gondorian Spearman",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 2,
+        "starter": 2
+      },
+      {
+        "id": "MEC105-013",
+        "title": "Envoy of Pelargir",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC105-014",
+        "title": "Squire of the Citadel",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC105-015",
+        "title": "Captain of Gondor",
+        "type": "Attachment",
+        "unique": true,
+        "quantity": 3,
+        "starter": 1
+      },
+      {
+        "id": "MEC105-016",
+        "title": "Gondorian Shield",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC105-017",
+        "title": "Heir of Mardil",
+        "type": "Attachment",
+        "unique": true,
+        "quantity": 3,
+        "starter": 1
+      },
+      {
+        "id": "MEC105-018",
+        "title": "Steward of Gondor",
+        "type": "Attachment",
+        "unique": true,
+        "quantity": 2,
+        "starter": 2
+      },
+      {
+        "id": "MEC105-019",
+        "title": "Valiant Sword",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC105-020",
+        "title": "Visionary Leadership",
+        "type": "Attachment",
+        "unique": true,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC105-021",
+        "title": "Behind Strong Walls",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC105-022",
+        "title": "Feint",
+        "type": "Event",
+        "unique": false,
+        "quantity": 2,
+        "starter": 2
+      },
+      {
+        "id": "MEC105-023",
+        "title": "Need Drives Them",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC105-024",
+        "title": "Pillars of the Kings",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC105-025",
+        "title": "Valiant Sacrifice",
+        "type": "Event",
+        "unique": false,
+        "quantity": 2,
+        "starter": 2
+      },
+      {
+        "id": "MEC105-026",
+        "title": "Foe-hammer",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC105-027",
+        "title": "Beregond",
+        "type": "Hero",
+        "unique": true,
+        "quantity": 1,
+        "starter": 0
+      },
+      {
+        "id": "MEC105-028",
+        "title": "Faramir",
+        "type": "Hero",
+        "unique": true,
+        "quantity": 1,
+        "starter": 0
+      },
+      {
+        "id": "MEC105-029",
+        "title": "Emyn Arnen Ranger",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 0
+      },
+      {
+        "id": "MEC105-030",
+        "title": "Ranger Spikes",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 3,
+        "starter": 0
+      },
+      {
+        "id": "MEC105-031",
+        "title": "Ithilien Pit",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 3,
+        "starter": 0
+      },
+      {
+        "id": "MEC105-032",
+        "title": "Coney in a Trap",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 0
+      },
+      {
+        "id": "MEC105-033",
+        "title": "Helm of Secrecy",
+        "type": "Event",
+        "unique": false,
+        "quantity": 1,
+        "review": true,
+        "starter": 0
+      },
+      {
+        "id": "MEC105-034",
+        "title": "Path of Need",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 1,
+        "starter": 0
+      }
+    ]
+  },
+  "MEC106": {
+    "product": "Riders of Rohan",
+    "cards": [
+      {
+        "id": "MEC106-001",
+        "title": "Éomer",
+        "type": "Hero",
+        "unique": true,
+        "quantity": 1,
+        "starter": 1
+      },
+      {
+        "id": "MEC106-002",
+        "title": "Hirgon",
+        "type": "Hero",
+        "unique": true,
+        "quantity": 1,
+        "starter": 1
+      },
+      {
+        "id": "MEC106-003",
+        "title": "Lothíriel",
+        "type": "Hero",
+        "unique": true,
+        "quantity": 1,
+        "starter": 1
+      },
+      {
+        "id": "MEC106-004",
+        "title": "Éomund",
+        "type": "Ally",
+        "unique": true,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC106-005",
+        "title": "Escort from Edoras",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC106-006",
+        "title": "Gandalf",
+        "type": "Ally",
+        "unique": true,
+        "quantity": 2,
+        "starter": 2
+      },
+      {
+        "id": "MEC106-007",
+        "title": "Guthlaf",
+        "type": "Ally",
+        "unique": true,
+        "quantity": 3,
+        "starter": 1
+      },
+      {
+        "id": "MEC106-008",
+        "title": "Horseback Archer",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 2,
+        "starter": 2
+      },
+      {
+        "id": "MEC106-009",
+        "title": "Riddermark Knight",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC106-010",
+        "title": "West Road Traveller",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC106-011",
+        "title": "Westfold Horse-Breaker",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC106-012",
+        "title": "Westfold Horse-breeder",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC106-013",
+        "title": "Westfold Lancer",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC106-014",
+        "title": "Westfold Outrider",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 3
+      },
+      {
+        "id": "MEC106-015",
+        "title": "Ancient Mathom",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC106-016",
+        "title": "Firefoot",
+        "type": "Attachment",
+        "unique": true,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC106-017",
+        "title": "Horn of the Mark",
+        "type": "Attachment",
+        "unique": true,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC106-018",
+        "title": "The Red Arrow",
+        "type": "Attachment",
+        "unique": true,
+        "quantity": 1,
+        "starter": 1
+      },
+      {
+        "id": "MEC106-019",
+        "title": "War Axe",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC106-020",
+        "title": "A Test of Will",
+        "type": "Event",
+        "unique": false,
+        "quantity": 2,
+        "starter": 2
+      },
+      {
+        "id": "MEC106-021",
+        "title": "Astonishing Speed",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC106-022",
+        "title": "Feint",
+        "type": "Event",
+        "unique": false,
+        "quantity": 2,
+        "starter": 2
+      },
+      {
+        "id": "MEC106-023",
+        "title": "Forth Eorlingas!",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC106-024",
+        "title": "Oath of Eorl",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC106-025",
+        "title": "The Muster of Rohan",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC106-026",
+        "title": "Wait no Longer",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 2
+      },
+      {
+        "id": "MEC106-027",
+        "title": "Fastred",
+        "type": "Hero",
+        "unique": true,
+        "quantity": 1,
+        "starter": 0
+      },
+      {
+        "id": "MEC106-028",
+        "title": "The Riddermark's Finest",
+        "type": "Ally",
+        "unique": false,
+        "quantity": 3,
+        "starter": 0
+      },
+      {
+        "id": "MEC106-029",
+        "title": "Spear of the Mark",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 3,
+        "starter": 0
+      },
+      {
+        "id": "MEC106-030",
+        "title": "Steed of the Mark",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 3,
+        "starter": 0
+      },
+      {
+        "id": "MEC106-031",
+        "title": "Rohan Warhorse",
+        "type": "Attachment",
+        "unique": false,
+        "quantity": 3,
+        "starter": 0
+      },
+      {
+        "id": "MEC106-032",
+        "title": "Charge of the Rohirrim",
+        "type": "Event",
+        "unique": false,
+        "quantity": 3,
+        "starter": 0
+      }
+    ]
+  }
+}

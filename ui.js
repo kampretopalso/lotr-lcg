@@ -79,7 +79,7 @@ function activeMods(c,key){
 
 
 function header(){
- return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.1</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
+ return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.2</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
 }
 function stats(c){
  let stat=(i,v,t)=>stat9(c,i,v,t),v='';
@@ -148,7 +148,7 @@ function controls(){
  }
  let last=S.log.findLast(l=>l.p===S.phase&&l.r===S.round&&(l.msg.startsWith('Terungkap')||l.msg.startsWith('Bayangan')));
  if(last&&['Hasil misi','Serangan musuh'].includes(title))extra=btn('recent',last.msg.split(' · ').slice(0,2).join(' · ')+icon('info'),'recent');
- return `<section class="command">${frame}<div class="cap">Ronde ${S.round} &nbsp; ◆ &nbsp; ${P.mode==='start'?'Pembukaan':P.title===phases[S.phase]?'Fase '+(S.phase+1)+' / 7':phases[S.phase]}</div><h2>${title}</h2><p>${plain(desc)}</p>${extra}<div class="cmds">${actions}</div></section>`
+ return `<section class="command">${frame}<div class="cap">Ronde ${S.round} &nbsp; ◆ &nbsp; ${P.mode==='start'?'Pembukaan':P.title===phases[S.phase]?'Fase '+(S.phase+1)+' / 7':phases[S.phase]}</div><h2>${title}</h2><p>${plain(desc)}</p>${strip12()}${extra}<div class="cmds">${actions}</div></section>`
 }
 function paint(animate=true){
  setRealm(S.sc,true);
@@ -160,7 +160,7 @@ function paint(animate=true){
  <div class="lane upper">${questBox()}<div class="zone">${heading('Area ancaman','eye',danger())}${f.length?row(f):'<div class="empty">Area aman</div>'}</div>${pile(true)}</div>
  <div class="divider"><i></i>◆<i></i></div>
  <div class="lane lower">${dial()}<div class="zone">${heading('Persekutuan','coin',total())}${row(S.team)}</div>${pile(false)}</div></main>
- <footer><div class="grip"><div class="handtop"><div>${icon('cards')} Kartu tangan <b>${n}</b></div><span>${deckTitle(cfg)} &nbsp; · &nbsp; ${S.easy?'Mudah':'Standar'}</span>${S.end?btn('end','Hasil permainan','undobtn'):btn('advise',icon('star')+'Saran langkah','coachbtn')}${hist.length?btn('undo',icon('undo')+'Urungkan','undobtn'):''}</div>
+ <footer><div class="grip"><div class="handtop"><div>${icon('cards')} Kartu tangan <b>${n}</b></div><span>${deckTitle(cfg)} &nbsp; · &nbsp; ${S.easy?'Mudah':'Standar'}</span>${S.end?btn('end','Hasil permainan','undobtn'):tutorialActive()?btn('advise',icon('book')+' Alur ronde','coachbtn'):coachButton12()}${hist.length?btn('undo',icon('undo')+'Urungkan','undobtn'):''}</div>
  ${n?row(S.hand,true):'<div class="empty">Tangan kosong</div>'}</div>${S.end?resultPanel():controls()}</footer>`;
  $$('.rail').forEach(el=>{el.scrollLeft=old[el.id]||0;let a=el.querySelector('.lit');if(a&&a.getBoundingClientRect().left>el.getBoundingClientRect().right-10)el.scrollLeft=a.offsetLeft-el.offsetLeft-16});
  if(S.end)endPage();
@@ -314,7 +314,7 @@ function showRest(persist=true){
  app.innerHTML=`<header class="dbHead">${btn('jr-home',icon('undo')+'Beranda','quiet')}<h1>Kampanye Mirkwood</h1>
  ${btn('jr-book',icon('book')+'Jurnal','quiet')+btn('jr-save',icon('check')+'Simpan','quiet')}</header>
  <div class="journey">
- ${journeyMap(r.sc)}
+ ${restoredBetween12()}${journeyMap(r.sc)}
  <div class="journeyTitle"><div><div class="cap">${scenarios[last.sc]} selesai · Skor ${last.points}</div><h1>${final?'Kampanye selesai':'Siapkan rombongan'}</h1></div>
  <span class="${saved?'dbOK':'dbWarn'}">${saved?'Progres tersimpan di browser':'Gagal menyimpan. Periksa ruang browser.'}</span></div>
  ${final?`<div class="deckGrid"><section class="deckPane"><div class="cap">Tiga kemenangan · Skor total ${sum(c.log,x=>x.points)}</div>${journalRows(c)}</section>
@@ -396,7 +396,7 @@ function start(config,history=[],bookmark=null){forgetScenes();duoPlaying=false;
  dismissSetup();cfg={...config,explain:true};markSession(cfg,bookmark);hist=history;it=game(cfg);P=it.next().value;
  P=replayChoices(it,P,hist);
  checkRestoredGame(bookmark);
- save();paint(!history.length)
+ save();paint(!history.length);if(bookmark?.hist&&!S.end)showRecovery12()
 }
 function popup(title,content,cls=''){
  hideTip();modal.className=cls;modal.innerHTML=`<div class="modalhead"><h2>${title}</h2>${util('close','close','Tutup')}</div><div class="body">${content}</div>`;
@@ -408,7 +408,7 @@ function popup(title,content,cls=''){
  modal.scrollTop=0
 }
 function optionsPage(){
- popup(P.title,'<p>'+plain(P.desc)+'</p>'+P.opts.map((o,i)=>btn('o'+i,`<span>${o.label}</span><small>${o.sub||''}</small>${icon('next')}`,'choice')).join(''))
+ popup(P.title,'<p>'+plain(P.desc)+'</p>'+coachButton12()+P.opts.map((o,i)=>btn('o'+i,`<span>${o.label}</span><small>${o.sub||''}</small>${icon('next')}`,'choice')).join(''))
 }
 function combo(c){
  if(c.i===55&&heroes().some(h=>trait(h,'Dwarf')))return 'Dwarf mendapat +2 serangan. Pilih '+heroes().filter(h=>trait(h,'Dwarf')).map(h=>h.name).join(' atau ')+'.';
@@ -443,7 +443,7 @@ function detailPage(c){
  if(k>=0)actions=btn('o'+k,(P.mode==='window'?(hand?'Mainkan · '+c.cost+' bekal':'Gunakan kemampuan'):'Pilih kartu')+icon('next'),'primary');
  else if(hand&&P?.mode==='window')actions='<p>'+reason(c)+'</p>';
  if(P?.ab)for(let a of c.a)if(P.ab.includes(a))actions+=btn('o'+optionFor(a),'Gunakan '+a.name,'primary');
- popup(c.name,inspect(c,details(c,true)+actions),"inspect8")
+ popup(c.name,inspect(c,details(c,true)+costOnCard12(c)+actions),"inspect8")
 }
 function hideTip(){clearTimeout(delay);tip.hidden=true}
 function hover(el,x,y){
@@ -477,7 +477,8 @@ function guide(){
  <div class="legend">${['star','sword','shield','heart','eye','coin'].map((i,j)=>`<span class="${i}">${icon(i)} ${['Tekad','Serang','Pertahanan','Sisa nyawa','Ancaman','Bekal'][j]}</span>`).join('')}</div>
  <p>Angka kiri atas pada pahlawan adalah bekalnya. Pada kartu tangan, angka itu biaya. Pada musuh, itu ambang pertemuan. Kartu lelah tidak dapat dikirim atau dipakai bertarung sampai siap lagi.</p>
  <h3>Tujuh fase ronde</h3>${steps.map((t,i)=>`<p><b>${i+1}. ${phases[i]}</b> &nbsp;${t}</p>`).join('')}
- <h3>Langkah pertama</h3><p>Di sesi latihan, mainkan Steward of Gondor pada Aragorn. Klik Aragorn untuk memakai kemampuan itu dan menambah 2 bekal. Simpan Sneak Attack untuk memanggil Gandalf saat perlu. Coba kirim Aragorn dan Théodred bersama.</p>
+ <h3>Langkah pertama</h3><p>Di latihan solo, pasang Celebrían’s Stone pada Aragorn. Rekrut Faramir dan gunakan aksinya sebelum mengirim Aragorn dan Théodred ke misi. Sisakan Glóin untuk membela.</p>
+ <p>Ketuk panel pratinjau untuk membandingkan sasaran perlengkapan, sumber bekal, peserta misi, atau pilihan pertempuran. Kamu bisa menutupnya tanpa mengubah pilihan. Atur fitur ini di Pengaturan → Bantuan bermain → Pratinjau keputusan.</p>
  <p>Aksi tersedia lewat kartu berpendar dan tombol Kemampuan. Respons muncul saat terpicu. Beberapa manfaat langsung, seperti bekal Glóin dan kemajuan Legolas, diterapkan otomatis. Urungkan mengembalikan pilihan terakhir, termasuk kartu yang sudah terbuka.</p>
  <p>Permainan solo berdasarkan panduan dan ringkasan kartu yang kamu berikan. Beberapa kesempatan aksi antarlangkah digabung. Kampanye menyimpan progres setiap selesai memilih. Ganti pahlawan gugur dan sunting dek di antara bab. Setiap penggantian, termasuk satu pertukaran sukarela per jeda, menambah 1 ancaman awal untuk sisa kampanye.</p>`)
 }
@@ -524,7 +525,7 @@ function action(a){if(a==='replay-scene')return replayScene();if(a.startsWith("v
  case 'abilities':popup('Kemampuan',P.ab.map(c=>btn('c'+storeCard(c),c.name+icon('next'),'choice')).join(''));break;
  case 'sound':sound=!sound;prefs.sound=sound;applyPrefs();save();ding();if(modal.open)menu();else paint(false);break;
  case 'undo':if(hist.length)start(cfg,hist.slice(0,-1),priorRules()?{}:null);break;
- case 'log':popup('Riwayat permainan',(S.end?btn('end','Kembali ke hasil permainan','primary'):'')+btn('traceAll','Lihat jejak efek dan perubahan angka','choice')+S.log.slice().reverse().map(l=>`<div class="entry"><small>${l.r} · ${phases[l.p]}</small>${l.msg}</div>`).join(''));break;
+ case 'log':popup('Riwayat permainan',(S.end?btn('end','Kembali ke hasil permainan','primary'):'')+summaryLink12()+btn('traceAll','Lihat jejak efek dan perubahan angka','choice')+S.log.slice().reverse().map(l=>`<div class="entry"><small>${l.r} · ${phases[l.p]}</small>${l.msg}</div>`).join(''));break;
  case 'menu':menu();break;
  case 'new':configPage();break;
  case 'training':start(training);break;
@@ -544,7 +545,7 @@ function action(a){if(a==='replay-scene')return replayScene();if(a.startsWith("v
  case 'threat':popup('Ancaman '+S.threat+' / 50','<p>Kamu kalah saat ancaman mencapai 50. Ancaman naik 1 setiap pemulihan, juga saat tekadmu kurang pada fase misi.</p><p>Musuh di area ancaman yang ambang pertemuannya sampai dengan '+S.threat+' biasanya akan mendekat otomatis. Angka mata di atas meja hanya menghitung ancaman yang melawan tekad saat misi.</p>');break
  }
 }
-document.addEventListener('click',ev=>{let b=ev.target.closest('[data-act]');if(b)action(b.dataset.act);else if(ev.target===modal&&ev.clientX<modal.getBoundingClientRect().left)modal.close()});
+document.addEventListener('click',ev=>{let b=ev.target.closest('[data-act]');if(b)input12(b.dataset.act);else if(ev.target===modal&&ev.clientX<modal.getBoundingClientRect().left)modal.close()});
 document.addEventListener('contextmenu',ev=>{let b=ev.target.closest('.card');if(b){ev.preventDefault();const c=cache.get(+b.dataset.u);if(c)(duoPlaying?coRead:detailPage)(c)}});
 app.addEventListener('pointerover',ev=>{if(duoPlaying||ev.pointerType==='touch')return;let el=ev.target.closest('.card');if(el&&!el.contains(ev.relatedTarget))hover(el)});
 app.addEventListener('pointerout',ev=>{let el=ev.target.closest('.card');if(el&&!el.contains(ev.relatedTarget)){hideTip();$$('.linked').forEach(t=>t.classList.remove('linked'))}});
@@ -582,12 +583,12 @@ const teaching=[
 const freeControls=controls,regularPlay=play,normalAction=action,normalPaint=paint;
 const tutorialActive=()=>!S?.end&&cfg?.lesson&&!cfg.unguided&&hist.length<moves.length&&hist.every((v,i)=>moves[i]===v);
 function endLesson(){
- popup('Satu ronde selesai',`<div class="cap">Mirkwood &nbsp; ◆ &nbsp; Ronde 2</div><h3>Dua kemajuan, satu musuh kalah</h3><p>Ancamanmu <b>30/50</b>. Misi <b>Flies and Spiders</b> sudah 2/8. Tiga kemajuan berikutnya masuk ke Old Forest Road lebih dulu.</p><p>Glóin masih punya 2 luka. Bekal barunya sudah masuk, jadi ia kini punya 3 bekal. Aragorn dan Théodred masing-masing punya 1. Kartu baru di tanganmu adalah Valiant Sacrifice.</p><div class="hint">Prinsip utamanya adalah membagi tugas. Kirim cukup tekad untuk maju, lalu sisakan pembela dan penyerang. Untuk ronde ini, coba pasang Steward of Gondor.</div>${btn('close','Main sendiri dari ronde 2','primary')+btn('redoLesson','Ulangi latihan','choice')}`)
+ popup('Satu ronde selesai',`<div class="cap">Mirkwood &nbsp; ◆ &nbsp; Ronde 2</div><h3>Dua kemajuan, satu musuh kalah</h3><p>Ancamanmu <b>30/50</b>. Misi <b>Flies and Spiders</b> sudah 2/8. Tiga kemajuan berikutnya masuk ke Old Forest Road lebih dulu.</p><p>Glóin masih punya 2 luka. Bekal barunya sudah masuk, jadi ia kini punya 3 bekal. Aragorn dan Théodred masing-masing punya 1. Kartu baru di tanganmu adalah Valiant Sacrifice.</p>${lessonChoices12()+btn('redoLesson','Ulangi latihan','choice')}`)
 }
 controls=function(){
  if(!tutorialActive())return freeControls();
  let i=hist.length,[title,explain,cta]=teaching[i];
- return `<section class="command lesson" aria-live="polite">${frame}<div class="cap">Latihan ${i+1}/25 &nbsp; ◆ &nbsp; ${i?phases[S.phase]:'Pembukaan'}</div><h2>${title}</h2><p>${explain}</p><div class="cmds">${btn('doLesson',cta+icon('next'),'primary')+btn('quitLesson','Main bebas','secondary')}</div></section>`
+ return `<section class="command lesson" aria-live="polite">${frame}<div class="cap">Latihan ${i+1}/25 &nbsp; ◆ &nbsp; ${i?phases[S.phase]:'Pembukaan'}</div><h2>${title}</h2><p>${explain}</p>${strip12()}<div class="cmds">${btn('doLesson',cta+icon('next'),'primary')+btn('quitLesson','Main bebas','secondary')}</div></section>`
 };
 paint=function(animate=true){
  normalPaint(animate);
@@ -662,7 +663,7 @@ function dismissSetup(){
 function caps(n,label){return `<span class="num">${n}</span> ${label}`}
 function setupNav(){
  let {step,ids}=buildState;
- return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.1</small></div></div>
+ return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.2</small></div></div>
  <div class="trail" aria-label="Tahap persiapan">${['Pahlawan','Skenario','Dek'].map((s,i)=>`<button data-act="step${i}" class="${i===step?'active':i<step?'finished':''}" ${ids.length<3&&i?'disabled':''} ${i===step?'aria-current="step"':''}>${caps(i<step?icon('check'):i+1,s)}</button>`).join('<i></i>')}</div>
  <div class="toptools">${util("v8-home","home8","Menu utama")}${btn("co-home",icon("swap")+"Kooperatif · 2–4 pemain","dbGold coEntry")}${cfg?btn('returnTable',icon('undo')+'Lanjutkan','quiet','Kembali ke permainan yang sedang berlangsung'):btn('trainIntro',icon('book')+'Latihan','quiet','Latihan satu ronde')}${util('setupHelp','info','Cara bermain')}</div></div>`
 }

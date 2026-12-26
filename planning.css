@@ -1,0 +1,37 @@
+.planHead12,.balance12,.change12{display:flex;align-items:center;gap:10px}
+.planHead12,.balance12{padding:10px 12px;background:linear-gradient(110deg,#204044,#0b1d24);border:1px solid #a7864f;border-radius:6px;margin-bottom:8px;color:#ffe3af}
+.planHead12 b{font:600 22px/1.15 Alegreya,serif}
+.balance12{justify-content:center;font-size:17px;font-weight:600;gap:8px}
+.balance12 span:first-child,.quest12 .mid12 svg:first-child{color:#94e4ce}
+.balance12 span:last-child,.quest12 .mid12 svg:last-child{color:#ffb79e}
+.change12{justify-content:space-between;border-bottom:1px solid #d4b57838;padding:7px 0;color:#d9e9e5;font-size:15px;line-height:1.26}
+.change12 b,.plan12 strong{text-align:right;font-variant-numeric:tabular-nums;color:#ffdfa5}
+.change12 b{flex-shrink:0;max-width:58%}
+.payBox12{padding:8px 12px;margin:12px 0;background:#07171e8f;border-inline-start:2px solid #d9b065}
+.payBox12 .cap{margin:0 0 4px}
+.payBox12 .note12,.planning12 .body>p.note12{color:#b7d1cd;font-size:15px;line-height:1.35;margin:8px 0}
+.plan12 .tail12 strong{display:block;font-size:15px}
+.plan12 .mid12{overflow-wrap:anywhere}
+.plan12 .tail12{max-width:47%}
+.plan12 .crest12{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:50%;border:1px solid #bca067;color:#ffdb9a}
+.planning12 .warn12,.plan12 .warn12{color:#ffa995}
+.planning12 .gain12,.plan12 .gain12{color:#96e6c6}
+.planning12 .spent12,.payBox12 .spent12{color:#ffc486}
+.planning12 .compare12 span{overflow-wrap:anywhere}
+.planning12 .compare12 small{margin-top:3px}
+.planning12 .compare12>svg{flex:none}
+@media(max-width:420px),(max-height:740px){
+ .plan12 .tail12 strong{font-size:13px}
+ .plan12 .crest12{display:none}
+ .balance12{font-size:15px;gap:6px;padding-inline:4px}
+ .optforecast .command:has(.plan12) h2{font-size:18px}
+ .optforecast .command:has(.plan12)>p{font-size:14px;line-height:1.15}
+}
+
+@media(max-height:800px) and (min-width:600px){
+ .planning12 .change12{padding-block:5px}
+ .planning12 .planHead12{padding:6px 10px}
+ .planning12 .buttons12{margin-top:10px}
+ .planning12 .body>p.note12{font-size:14px;line-height:1.26}
+}
+.planning12 .buttons12 .secondary{flex:0 1 auto;width:auto}

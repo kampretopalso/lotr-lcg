@@ -1,0 +1,17 @@
+.continue12{margin:12px 0 6px;border-top:1px solid #bd985b66}
+.continue12 .primary,.continue12 .choice{width:100%;justify-content:center;display:flex;gap:8px;align-items:center;margin:7px 0}
+.continue12 .primary svg,.tipButton12 svg,.tipHead12>svg{width:1.15em;height:1.15em}
+.continue12 p{font-size:16px;line-height:1.4;color:#d9e8e4}
+.decision .tipButton12,dialog .coachbtn{display:flex;align-items:center;justify-content:center;gap:7px;color:#a4efda;background:#0f3438;border:1px solid #528b83;border-radius:6px;width:100%;padding:8px;margin:9px 0;font-weight:600}
+.decision .tipButton12:hover,dialog .coachbtn:hover{background:#1c4847;border-color:#e5c179}
+.mentor12 .tipHead12{display:flex;align-items:center;gap:13px;padding:12px 14px;background:linear-gradient(125deg,#224447,#0c1e25);border:1px solid #b49458;border-radius:7px;color:#ffda92}
+.tipHead12 .face12{width:53px;height:66px}
+.tipHead12 small{color:#abdcd6;font-size:14px}
+.mentor12 .tipHead12 h3{font:600 23px/1.12 Alegreya,serif;margin:4px 0 0;color:#ffdfa7}
+.mentor12 .buttons12 .primary{display:flex;justify-content:center;gap:8px;align-items:center;min-height:43px}
+.mentor12 .buttons12 .secondary{width:auto}
+.mentor12 .body>.textAction{display:block;margin:10px auto 0;color:#bbd3ce}
+.mentor12 .cap{margin:14px 0 4px}
+.mentor12 .body>p{margin:4px 0;line-height:1.42}
+.mentor12 .change12{font-size:14px}
+@media(max-width:520px){.mentor12 .buttons12 .secondary{width:100%}.mentor12 .tipHead12 h3{font-size:21px}}

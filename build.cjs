@@ -18,7 +18,7 @@ for (const folder of ['ambience','music','sfx']) {
   tracks[key]=fs.readFileSync(dir+'/'+name).toString('base64')
  }
 }
-let html=`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Lord of the Rings · Solo & Kooperatif 1.1</title><style>${fonts}:root{--grain:url(data:image/svg+xml;base64,${grain})}${['base.css','table.css','hub.css','scenes.css','release.css','realm.css'].map(read).join('\n')}
+let html=`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Lord of the Rings · Solo & Kooperatif 1.2</title><style>${fonts}:root{--grain:url(data:image/svg+xml;base64,${grain})}${['base.css','table.css','hub.css','scenes.css','release.css','realm.css','forecast.css','planning.css','coach.css','cooperation.css','history.css'].map(read).join('\n')}
 ${pictures.css}</style></head>
 <body><div id="realm" aria-hidden="true"><div class="engraving"></div></div><div id="app"></div><dialog id="modal"></dialog><aside hidden id="tip"></aside>
 <script id="soundBank" type="application/json">${JSON.stringify(tracks)}</script>
@@ -33,8 +33,12 @@ ${read('hub.js')}
 ${read('realm.js')}
 ${read('scenes.js')}
 ${read('release.js')}
+${read('forecast.js')}
+${read('planning.js')}
+${read('cooperation.js')}
+${read('history.js')}
 main8()
 </script><!--
 ${license.replaceAll('--','- -')}
 --></body></html>`;
-fs.writeFileSync('dist/LOTR-v1.1.html',html)
+fs.writeFileSync('dist/LOTR-v1.2.html',html)

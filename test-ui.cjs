@@ -10,8 +10,8 @@ if(routes[0].config.seats.length===4){
 let mem=new Map,localStorage={getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k),key:i=>[...mem.keys()][i],get length(){return mem.size}};
 let stub=()=>({value:'',style:{setProperty(){}},setAttribute(){},classList:{add(){},remove(){},toggle(){}},addEventListener(){},close(){this.open=false},showModal(){this.open=true},toDataURL(){return ''},querySelectorAll(){return []},querySelector(){return stub()}});
 let nodes={},document={body:stub(),documentElement:stub(),querySelector:k=>nodes[k]??=stub(),createElement:stub,querySelectorAll(){return []},addEventListener(){}},window={scrollTo(){},addEventListener(){}},addEventListener=()=>{};
-let file=fs.readFileSync('dist/LOTR-v1.1.html','utf8'),script=file.split('<script>')[1].split('</script>')[0];
-new Function('assert','routes','localStorage','document','window',script.replace("landscape($('#world'))","void 0").replace("landscape(mini,true)","void 0")+`
+let file=fs.readFileSync('dist/LOTR-v1.2.html','utf8'),script=file.split('<script>')[1].split('</script>')[0];
+new Function('assert','routes','localStorage','document','window','mem',script.replace("landscape($('#world'))","void 0").replace("landscape(mini,true)","void 0")+`
 function go(a){action('co-'+a);assert(!modal.open||!modal.innerHTML.includes('Periksa permainan'),modal.innerHTML)}
 assert(app.innerHTML.includes('Mulai Permainan'));action('v8-play');action('v8-party-3');let n=0,w=0;
 assert.equal(lobby.seats.length,3);go('size-2');assert.equal(lobby.seats.length,4);
@@ -36,6 +36,25 @@ for(let [sc,r] of routes.entries()){
  }
  let p=P.p;assert.equal(seenBy,p);for(let c of coop.seat(p).hand)assert(cache.has(c.u));
  for(let c of S.players.filter((s,j)=>p!==j).flatMap(s=>s.hand))assert(!cache.has(c.u));
+ const unchanged=JSON.stringify([S,P,coHist,Array.from(mem)]);
+ const hint=advice();
+ assert(hint&&P.opts[hint.k]&&hint.why&&hint.impact,P.title);
+ input12('v8-tip');assert(modal.open&&modal.innerHTML.includes('v8-follow-'+hint.k));
+ assert(!/undefined|NaN|object Object/.test(modal.innerHTML),modal.innerHTML);
+ input12('close');assert(unchanged===JSON.stringify([S,P,coHist,Array.from(mem)]));
+ const ctx=planPrompts.get(P);
+ if(ctx){
+  const before=JSON.stringify([S,P,coHist,Array.from(mem)]);
+  input12('plan12');assert(modal.open);assert(!modal.innerHTML.includes('undefined'));
+  input12('close');
+  for(const [j,o] of P.opts.entries()){
+   assert(!planSummary12(ctx,j).includes('undefined'));
+   if(!expenseOption12(ctx,o)||['fixed','result','response'].includes(ctx.panel))continue;
+   input12('planChoice-'+j);assert(modal.open);assert(!modal.innerHTML.includes('undefined'));
+   assert(modal.innerHTML.includes('commit12-'+j));input12('close')
+  }
+  assert(before===JSON.stringify([S,P,coHist,Array.from(mem)]))
+ }
  go('do-'+k);n++
  }
  assert(S.end?.win);go('journal');assert(modal.innerHTML.includes('Jurnal kampanye'));go('close');
@@ -59,4 +78,4 @@ if(gift){assert(modal.innerHTML.includes('Mulai tanpa bantuan'));go('legacy-0')}
 assert.equal(S.players[0].deck.length,44);assert(!coConfig.camp.legacyFrom);
 if(gift){go('home');go('scenario-3');go('start');go('legacy-1');assert.equal(S.players[0].deck.length,45);assert.equal(coConfig.camp.legacyFrom,gift);assert(!modal.open)}
 S.end={win:true,msg:'Uji'};S.campaign=false;S.cfg.camp=null;showDuo();assert(app.innerHTML.includes('Skor tim'));assert(app.innerHTML.includes('Poin kemenangan'));
-`)(assert,routes,localStorage,document,window)
+`)(assert,routes,localStorage,document,window,mem)
