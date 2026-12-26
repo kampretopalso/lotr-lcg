@@ -105,11 +105,13 @@ function build(version) {
   };
 }
 
-const oldGame = build('0.9');
-const newGame = build('1.0');
+const previous = process.argv[2] || '1.0';
+const oldGame = build(previous);
+const newGame = build('1.1');
 let restored = 0;
 function compare(before, after, label) {
-  const original = before.position();
+  // Driven by Shadow had a spurious printed Surge keyword. Compare every other field.
+  const original = before.position().replaceAll('"name":"Driven by Shadow","number":92,"keywords":"Surge."','"name":"Driven by Shadow","number":92,"keywords":""');
   const current = after.position();
   if (original !== current) {
     let i = 0;
@@ -182,7 +184,7 @@ function testLessons(players) {
   original.action(players===1?'v8-practice':'v8-lesson-'+players);
   for (let i=0;i<7;i++) original.lessonStep();
   const current = loadOld(original,'Practice '+players);
-  const total = {1:25,3:45,4:54}[players];
+  const total = {1:25,2:33,3:45,4:54}[players];
   for (let i=7;i<total;i++) {
     original.lessonStep();
     current.lessonStep()
@@ -255,7 +257,7 @@ function testCopiesAndSettings() {
   old.choose(0);
   old.action('v8-snapshot');
   const current = loadOld(old,'Custom deck copy',true);
-  assert.deepEqual(current.settings,old.settings);
+  assert.deepEqual(current.settings,{...old.settings,ambience:true,depth:true});
   assert.deepEqual(current.dbRead(),old.dbRead());
   const savedCopy = current.localStorage.snapshot().find(([key])=>key.startsWith('lotr08-copy-'));
   current.choose(0);
@@ -343,6 +345,26 @@ function testDeckOptions() {
   console.log('Auto decks',total,'presets',6)
 }
 
+// Current solo campaign exports should preserve both the rules version
+// and the exact decision history, including a transition from an old save.
+function testCurrentJournal(fromOld) {
+  const routes = require('./routes1.json');
+  let game = fromOld ? oldGame() : newGame();
+  game.soloCampaign(routes[0].seed);
+  for (const [chapter,route] of routes.entries()) {
+    if(chapter)game.nextChapter(route.seed);
+    for(const k of route.seq)game.choose(k);
+    assert.equal(game.state.end?.win,true);
+    game.action('jr-next');
+    const data = JSON.parse(JSON.stringify(game.exportSolo()));
+    assert.equal(data.chapters.at(-1).rules,fromOld&&!chapter?undefined:11);
+    game=newGame();
+    game.importSolo(data);
+    assert.deepEqual(game.exportSolo(),data)
+  }
+}
+testCurrentJournal(false);
+testCurrentJournal(true);
 testCopiesAndSettings();
 testResultAndInvalidSave();
 testCoopProtection();
@@ -351,7 +373,7 @@ testDeckOptions();
 for (const players of [1,2,3,4]) {
   testMenu(players,false);
   testMenu(players,true);
-  if (players!==2) testLessons(players);
+  if (players!==2 || previous!=='0.9') testLessons(players);
   testCampaign(players);
   for (const scenario of [0,1,2,3]) {
     for (const easy of [true,false]) {
@@ -359,4 +381,4 @@ for (const players of [1,2,3,4]) {
     }
   }
 }
-console.log('v0.9 → v1.0',restored,'restores passed');
+console.log('v'+previous+' → v1.1',restored,'restores passed');

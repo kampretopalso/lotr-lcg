@@ -43,12 +43,14 @@ function archiveGroup(lesson){
   const config=file.config||file.cfg;
   const mode=lesson?'Latihan':config.camp?'Kampanye':'Mandiri';
   const players=config.seats?.length||1;
-  const meta=mode+' · '+players+' pemain'+(file.copy?' · Salinan':'');
+  const oldSession=file.rules!==11&&!file.rest&&!file.prep&&file.win==null;
+  const meta=mode+' · '+players+' pemain'+(file.copy?' · Salinan':'')+(oldSession?' · Aturan lama sampai skenario selesai atau diulang':'');
   const between=file.prep||file.rest;
-  const chapter=between?.sc??config.sc;
+  const completed=file.win===true&&config.seats&&config.camp&&config.sc===2;
+  const chapter=completed?3:(between?.sc??config.sc);
   const title=scenarios[chapter]||(chapter===3?'Kampanye selesai':'Sesi tidak dikenali');
   let state='Ronde '+(file.round||1);
-  if(between)state=chapter===3?'Tamat':'Persiapan bab '+(chapter+1);
+  if(completed||between)state=chapter===3?'Tamat':'Persiapan bab '+(chapter+1);
   else if(file.win===true||file.outcome==='won')state='Menang';
   else if(file.win===false||file.outcome==='lost')state='Kalah';
   else if(phases[file.phase])state+=' · '+phases[file.phase];

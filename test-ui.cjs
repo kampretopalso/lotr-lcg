@@ -1,14 +1,24 @@
 const fs=require('fs'),assert=require('node:assert/strict'),data=require('./cards.json'),routes=require('./routes'+(process.argv[2]||3)+'.json');
+// Original recordings remain unchanged for test-release.cjs. In fresh games,
+// the Rider now attacks before the final counterattack, and Eleanor's
+// replacement actually guards the objective, changing the 4P finale.
+if(routes[0].config.seats.length===3)routes[1].seq.splice(436,0,0);
+if(routes[0].config.seats.length===4){
+ const {seed,seq}=require('./routes11.json').fourPlayerFinale;
+ routes[2].config.seed=seed;routes[2].seq=seq
+}
 let mem=new Map,localStorage={getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k),key:i=>[...mem.keys()][i],get length(){return mem.size}};
 let stub=()=>({value:'',style:{setProperty(){}},setAttribute(){},classList:{add(){},remove(){},toggle(){}},addEventListener(){},close(){this.open=false},showModal(){this.open=true},toDataURL(){return ''},querySelectorAll(){return []},querySelector(){return stub()}});
 let nodes={},document={body:stub(),documentElement:stub(),querySelector:k=>nodes[k]??=stub(),createElement:stub,querySelectorAll(){return []},addEventListener(){}},window={scrollTo(){},addEventListener(){}},addEventListener=()=>{};
-let file=fs.readFileSync('dist/LOTR-v1.0.html','utf8'),script=file.split('<script>')[1].split('</script>')[0];
+let file=fs.readFileSync('dist/LOTR-v1.1.html','utf8'),script=file.split('<script>')[1].split('</script>')[0];
 new Function('assert','routes','localStorage','document','window',script.replace("landscape($('#world'))","void 0").replace("landscape(mini,true)","void 0")+`
 function go(a){action('co-'+a);assert(!modal.open||!modal.innerHTML.includes('Periksa permainan'),modal.innerHTML)}
 assert(app.innerHTML.includes('Mulai Permainan'));action('v8-play');action('v8-party-3');let n=0,w=0;
 assert.equal(lobby.seats.length,3);go('size-2');assert.equal(lobby.seats.length,4);
 go('focus-3');go('first-3');assert.equal(lobby.first,3);
 go('pick-3-0-0');assert.equal(lobby.seats[3].ids[0],0);assert.equal(lobby.seats[0].ids[0],2);
+go('edit-3');action('db-back');assert(lobby.seats[3].auto);
+go('edit-3');action('db-minus72');action('db-discard');assert(lobby.seats[3].auto);
 assert(lobbyValid());go('start');assert.equal(P.p,3);go('open');assert(cache.has(coop.seat(3).hand[0].u));
 go('do-0');assert.equal(P.p,0);assert.equal(seenBy,null);assert.equal(cache.size,0);
 go('home');go('size-0');assert.equal(lobby.seats.length,2);go('size-1');assert(lobbyValid());
@@ -37,8 +47,16 @@ for(let [sc,r] of routes.entries()){
  go('pick-0-0-0');assert.equal(penalty2(),0)}else{lobby.camp.fallen=[2];lobby.seats[3].ids[0]=null;renderLobby();assert(lobbyValid());assert.equal(lobby.camp.personal[3],1);assert.equal(penalty2(),0);assert.equal(lobby.camp.fallen.length,0);duoLoad(saved)}
  }
  go('start');assert.equal(S.sc,sc+1);assert.equal(duoList().length,1)
- }else assert(app.innerHTML.includes('Kampanye selesai'))
+ }else {
+ assert(app.innerHTML.includes('Kampanye selesai'));assert(app.innerHTML.includes('Skor tim'));assert(app.innerHTML.includes('Lihat akhir kampanye'));
+ assert.equal(duoList()[0].completed.log.length,3);go('archive');assert(modal.innerHTML.includes('Tamat'));go('close')
+ }
 }
 assert.equal(routes.length,3); console.log({steps:n,closedHands:w,wins:routes.length,reward:duoList()[0].reward});
-go('home');go('scenario-3');go('start');assert.equal(S.players[0].deck.length,duoList().some(f=>f.reward)?45:44);
+const gift=duoList().find(f=>f.reward)?.config.id;
+go('home');go('scenario-3');go('start');
+if(gift){assert(modal.innerHTML.includes('Mulai tanpa bantuan'));go('legacy-0')}
+assert.equal(S.players[0].deck.length,44);assert(!coConfig.camp.legacyFrom);
+if(gift){go('home');go('scenario-3');go('start');go('legacy-1');assert.equal(S.players[0].deck.length,45);assert.equal(coConfig.camp.legacyFrom,gift);assert(!modal.open)}
+S.end={win:true,msg:'Uji'};S.campaign=false;S.cfg.camp=null;showDuo();assert(app.innerHTML.includes('Skor tim'));assert(app.innerHTML.includes('Poin kemenangan'));
 `)(assert,routes,localStorage,document,window)

@@ -6,8 +6,8 @@ settings8:'M3 6h10m4 0h4M3 12h3m4 0h11M3 18h9m4 0h5M13 6l2-2 2 2-2 2ZM6 12l2-2 2
 exit8:'M13 4H4v16h9M9 12h13m-5-5 5 5-5 5',
 });
 const read8=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
-const defaults8={sfx:true,sound:true,volume:45,motion:true,contrast:false,big:false,music:false};
-let prefs={...defaults8,...read8('lotr08-options')},musicTimer,musicBus,saveRows=[],inHub=false;
+const defaults8={sfx:true,sound:true,volume:45,motion:true,contrast:false,big:false,music:true,ambience:true,depth:true};
+let prefs={...defaults8,...read8('lotr08-options')},saveRows=[],inHub=false;
 const hasImage=c=>painted.includes(c.i);
 function portrait(c){return '<i class="illustration '+(hasImage(c)?'inked':'future')+'" aria-hidden="true"></i>'}
 function delta8(c,i,v){
@@ -17,48 +17,30 @@ function delta8(c,i,v){
 function inspect(c,text){
  const marks=[c.q?'Ikut misi':'',c.u&&['Hero','Ally'].includes(c.type)?c.t?'Lelah':'Siap':'',c.d?c.d+' luka':'',c.guard?'Dijaga':'',c.used?'Sudah dipakai':'',c.sh?.length?c.sh.length+' bayangan':''].filter(Boolean);
  let amount=c.type==='Hero'?(c.u?icon('coin')+c.r:icon('eye')+c.threat_cost):c.cost??c.engagement_cost;
- return `<div class="inspection"><section class="showcase8 artNo${c.i} ${colour(c)} ${c.t?'tapped8':''}">${portrait(c)}${frame}
+ return `<div class="inspection"><section class="showcase8 ${c.i>=118&&c.i<=130?'wideArt':''} artNo${c.i} ${colour(c)} ${c.t?'tapped8':''}">${edgeMesh}${portrait(c)}${frame}
  ${!hasImage(c)?icon(trait(c,'Spider')?'spider':emblem(c.type),'vacant8'):''}
  ${amount!=null?'<div class="medal8">'+amount+'</div>':''}
  <div class="showTitle">${marks.length?'<small>'+marks.join(' · ')+'</small>':''}<b>${c.name}</b>${stats(c)||'<div class="sphere">'+label(c)+'</div>'}</div></section>
  <section class="read8">${text}</section></div>`
 }
-function music8(){
- clearInterval(musicTimer);musicTimer=null;
- if(musicBus){try{musicBus.disconnect()}catch{}musicBus=null}
- if(!prefs.music||!sound||!prefs.volume||document.hidden)return;
- try{
- audioCtx??=new AudioContext();let ac=audioCtx;if(ac.state!=='running')return;
- let bus=musicBus=ac.createGain();bus.connect(ac.destination);bus.gain.value=prefs.volume*.00024;
- let j=0;function phrase(){
- const seq=[[146.83,220,293.66,349.23,440],[116.54,174.61,293.66,349.23,392],[130.81,196,261.63,329.63,392],[110,164.81,220,293.66,329.63]][j++%4];
- seq.forEach((hz,i)=>{let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.54;o.frequency.value=hz;o.connect(g);g.connect(bus);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(i<2?.8:.48,t+.24);g.gain.exponentialRampToValueAtTime(.0001,t+5.5);o.start(t);o.stop(t+5.6)})
- }phrase();musicTimer=setInterval(phrase,5000)
- }catch{}
-}
 function applyPrefs(){
- sound=prefs.sound;for(let k of ['motion','contrast','big'])document.documentElement.classList.toggle('opt'+k,prefs[k]);
+ sound=prefs.sound;
+ for(const k of ['motion','contrast','big','depth'])document.documentElement.classList.toggle('opt'+k,prefs[k]);
  try{localStorage.setItem('lotr08-options',JSON.stringify(prefs))}catch{}
- music8()
+ syncSound()
 }
-document.addEventListener('visibilitychange',music8);
-document.addEventListener('click',e=>{
- let b=e.target.closest('[data-act]');if(!b||!sound)return;
- try{audioCtx??=new AudioContext();if(audioCtx.state==='suspended')audioCtx.resume().then(()=>{if(!musicTimer)music8()});else if(!musicTimer&&prefs.music)music8()}catch{}
- let a=b.dataset.act;if((a.startsWith('co-')&&!a.startsWith('co-do-'))||(a.startsWith('v8-')&&a!=='v8-preview'))ding(a==='co-open'?523:a==='v8-play'?392:294,.043,.2)
-},true);
 function settings8(){
  let toggle=(k,t,d)=>`<button class="toggle8" data-act="v8-set-${k}" aria-pressed="${prefs[k]}"><span>${t}<small>${d}</small></span><i></i></button>`;
- popup('Pengaturan',`<div class="cap">Audio</div>${toggle('sound','Suara utama','Bunyi tombol, efek dan musik')}${toggle('sfx','Efek suara','Serangan, perisai, perjalanan, dan efek kartu')}${toggle('music','Musik latar','Melodi instrumental lembut saat suara aktif')}
+ popup('Pengaturan',`<div class="cap">Audio</div>${toggle('sound','Suara utama','Bunyi tombol, efek dan musik')}${toggle('sfx','Efek suara','Serangan, perisai, perjalanan, dan efek kartu')}${toggle('music','Musik latar','Menu, skenario, dan pertempuran')}${toggle('ambience','Suara lingkungan','Hutan, sungai, atau benteng sesuai skenario')}
  <label class="slider8">Volume <input type="range" min="0" max="100" value="${prefs.volume}" id="volume8"><output id="out8">${prefs.volume}%</output></label>
- <div class="cap">Grafis dan aksesibilitas</div>${toggle('motion','Animasi','Gerak kartu, adegan tempur, dan perjalanan')}${toggle('contrast','Kontras tinggi','Perjelas angka dan batas kartu')}${toggle('big','Kartu besar','Perbesar kartu di meja kooperatif')}
+ <div class="cap">Grafis dan aksesibilitas</div>${toggle('depth','Meja 3D','Perspektif, tumpukan dek, dan kedalaman kartu')}${toggle('motion','Animasi','Gerak kartu, adegan tempur, dan perjalanan')}${toggle('contrast','Kontras tinggi','Perjelas angka dan batas kartu')}${toggle('big','Kartu besar','Perbesar kartu di meja kooperatif')}
  <div class="tools8">${btn('keys9','Keyboard','quiet')+btn('v8-preview','Uji efek','quiet')+btn('v8-reset','Pulihkan bawaan','quiet')+btn('close','Selesai','dbGold')}</div>`,'setup8')
 }
 document.addEventListener('input',e=>{if(e.target.id==='volume8'){
- prefs.volume=+e.target.value;$('#out8').textContent=prefs.volume+'%';if(musicBus)musicBus.gain.value=prefs.volume*.00024;
+ prefs.volume=+e.target.value;$('#out8').textContent=prefs.volume+'%';syncSound();
  try{localStorage.setItem('lotr08-options',JSON.stringify(prefs))}catch{}
 }});
-document.addEventListener('change',e=>{if(e.target.id==='volume8'){music8();ding(392,.06,.5)}});
+document.addEventListener('change',e=>{if(e.target.id==='volume8'){ding()}});
 function hubControls(){return btn('keys9','Kontrol keyboard · ?','choice')+btn('v8-snapshot',icon('save8')+' Simpan salinan','choice')+btn('v8-files','Simpan / Muat','choice')+btn('v8-prefs','Pengaturan','choice')+btn('v8-home',icon('home8')+' Menu utama','choice')}
 function archive8(note=''){
  saveRows=archiveRows();
@@ -180,6 +162,9 @@ function hubAction(op){
  case 'home':return main8();
  case 'play':return new8();
  case 'quick':return quickGuide();
+ case 'gallery':return gallery();
+ case 'art':return viewArt(+b);
+ case 'shelf':return gallery(+b);
  case 'single':return partyList(false);
  case 'story':return partyList(true);
  case 'party':return openParty(+b,false);
@@ -196,11 +181,11 @@ function hubAction(op){
  case 'reset':prefs={...defaults8};applyPrefs();return settings8();
  case 'set':prefs[b]=!prefs[b];applyPrefs();return settings8();
  case 'exit':return popup('Keluar dari permainan?', '<p>Semua sesi yang tersimpan tetap tersedia di browser ini.</p>'+btn('v8-leave','Keluar','primary')+btn('close','Batal','choice'));
- case 'leave':resetView();clearInterval(musicTimer);musicTimer=null;audioCtx?.suspend();app.innerHTML='<div class="farewell8">'+icon('tree')+'<h1>Sampai jumpa</h1><p>Permainan telah ditutup. Kamu bisa menutup tab ini.</p>'+btn('v8-home','Kembali ke menu','dbGold')+'</div>';if(window.opener)window.close();return
+ case 'leave':resetView();silenceGame();app.innerHTML='<div class="farewell8">'+icon('tree')+'<h1>Sampai jumpa</h1><p>Permainan telah ditutup. Kamu bisa menutup tab ini.</p>'+btn('v8-home','Kembali ke menu','dbGold')+'</div>';if(window.opener)window.close();return
  }
 }
 function main8(){
- clear8();inHub=true;document.body.classList.add('title8');applyPrefs();
+ clear8();inHub=true;setRealm(null);document.body.classList.add('title8');applyPrefs();
  const entries=[['play','start8','Mulai Permainan'],['files','save8','Simpan / Muat'],['prefs','settings8','Pengaturan'],['exit','exit8','Keluar']];
  app.innerHTML=`<main class="titleScene artNo0">
  <div class="vista8"></div><div class="dust8">${Array.from({length:26},(_,i)=>'<i style="left:'+((i*37)%100)+'%;bottom:'+((i*7)%70)+'%;animation-delay:-'+i*.7+'s"></i>').join('')}</div>
@@ -209,8 +194,8 @@ function main8(){
  <h1><span>The Lord</span><em>of the</em><span>Rings</span></h1>
  <div class="subtitle8">The Card Game</div>
  <nav>${entries.map(([a,i,t])=>btn('v8-'+a,icon(i)+'<span>'+t+'</span>'+icon('next'),'mainItem8')).join('')}</nav>
- ${btn('v8-train',icon('book')+' Latihan satu ronde','practice8')}
+ <div class="homeExtras">${btn('v8-train',icon('book')+' Latihan satu ronde','practice8')+btn('v8-gallery',icon('cards')+' Koleksi kartu','practice8')}</div>
  </section>
- <footer><span>Revised Core Set</span><span>V1.0 &nbsp; · &nbsp; 1–4 pemain</span></footer>
+ <footer><span>Revised Core Set</span><span>V1.1 &nbsp; · &nbsp; 1–4 pemain</span></footer>
  </main>`
 }

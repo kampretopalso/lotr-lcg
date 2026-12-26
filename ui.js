@@ -79,7 +79,7 @@ function activeMods(c,key){
 
 
 function header(){
- return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.0</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
+ return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.1</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
 }
 function stats(c){
  let stat=(i,v,t)=>stat9(c,i,v,t),v='';
@@ -90,12 +90,19 @@ function stats(c){
  return v?`<div class="stats">${v}</div>`:''
 }
 function colour(c){return c.sphere||({Enemy:'red',Location:'green',Treachery:'red'}[c.type]||'Neutral')}
+function cardSlope(c,hand){
+ if(!hand)return '';
+ const cards=duoPlaying?coop.seat(seenBy).hand:S.hand;
+ const offset=cards.indexOf(c)-(cards.length-1)/2;
+ const tilt=offset/Math.max(3,(cards.length-1)/2);
+ return ' style="--fan:'+(tilt*4).toFixed(2)+'deg;--lift:'+(tilt*tilt*7-4).toFixed(2)+'px"'
+}
 function tile(c,hand=false){
  let selected=P?.sel?.includes(c),lit=optionFor(c)>=0,host=c.a.some(k=>optionFor(k)>=0);
  let badge=c.type==='Hero'?c.r:hand?c.cost:c.engagement_cost,mid=c.type==='Hero'?heroMarks[c.i]:trait(c,'Spider')?'spider':emblem(c.type);
  let tags=[c.eng||duoPlaying&&S.fight.includes(c)?'Terlibat':'',S.loc===c?'Aktif':'',c.q?'Misi':'',c.t?'Lelah':'',c.temp?'Sementara':'',c.guard?'Dijaga':'',c.sh.length?'Bayangan ×'+c.sh.length:'',c.i===81&&c.r?'+'+c.r*2:'',has(c,32)||(duoPlaying?c.b.feint!=null&&c.b.feint===c.ctrl:c.b.feint)?'Terjerat':''].filter(Boolean);
- return `<button data-u="${storeCard(c)}" data-act="c${c.u}" aria-label="${attr(cardLabel9(c,hand,tags,selected,lit||host))}" class="card face8 artNo${c.i} type${c.type} ${c.d?"wounded":""} ${c.q?"onQuest":""} ${colour(c)} ${lit||host?'lit':''} ${selected?'picked':''} ${c.t?'spent':''} ${P?.enemy===c||S.attacking===c?'marked':''}">${portrait(c)}${frame}
- <div class="kind">${label(c)}</div>${badge!=null?`<div class="cost ${c.type==='Enemy'?'foe':hand?'paid':'gold'}" title="${hand?'Biaya':c.type==='Enemy'?'Ambang pertemuan':'Bekal'}">${c.type==="Hero"?icon("coin"):""}${badge}</div>`:''}
+ return `<button data-u="${storeCard(c)}"${cardSlope(c,hand)} data-act="c${c.u}" aria-label="${attr(cardLabel9(c,hand,tags,selected,lit||host))}" class="card face8 artNo${c.i} type${c.type} ${c.d?"wounded":""} ${c.q?"onQuest":""} ${colour(c)} ${lit||host?'lit':''} ${selected?'picked':''} ${c.t?'spent':''} ${P?.enemy===c||S.attacking===c?'marked':''}">${edgeMesh}${portrait(c)}${frame}
+ <div class="kind">${label(c)}</div>${hand?`<span class="handKind" title="${label(c)}">${icon(emblem(c.type))}</span>`: ''}${badge!=null?`<div class="cost ${c.type==='Enemy'?'foe':hand?'paid':'gold'}" title="${hand?'Biaya':c.type==='Enemy'?'Ambang pertemuan':'Bekal'}">${c.type==="Hero"?icon("coin"):""}${badge}</div>`:''}
  <div class="art">${hasImage(c)?"":icon(mid)}${tags.length?`<b>${tags.join(' · ')}</b>`:''}</div>
  <div class="cname">${c.name}</div>${stats(c)||`<div class="sphere">${c.sphere||c.traits[0]||''}</div>`}
  ${c.a.length?`<div class="attached">${icon('gem')}${c.a.length}</div>`:''}
@@ -106,7 +113,7 @@ function row(list,hand=false){
 }
 function pile(red){
  let count=red?S.enc.length:S.deck.length;
- return `<button class="pile ${red?'red':'back'}" data-act="${red?'enc':'deck'}"><div class="backcard" id="${red?'enemyDeck':'myDeck'}">${frame}${seal(red?'eye':'tree')}<b>${count}</b></div><small>${red?'Pertemuan':'Dek pemain'}</small></button>`
+ return `<button class="pile ${red?'red':'back'}" data-act="${red?'enc':'deck'}"><div class="backcard" id="${red?'enemyDeck':'myDeck'}">${edgeMesh}${frame}${seal(red?'eye':'tree')}<b>${count}</b></div><small>${red?'Pertemuan':'Dek pemain'}</small></button>`
 }
 function questBox(){
  let q=C[S.q];
@@ -144,6 +151,7 @@ function controls(){
  return `<section class="command">${frame}<div class="cap">Ronde ${S.round} &nbsp; ◆ &nbsp; ${P.mode==='start'?'Pembukaan':P.title===phases[S.phase]?'Fase '+(S.phase+1)+' / 7':phases[S.phase]}</div><h2>${title}</h2><p>${plain(desc)}</p>${extra}<div class="cmds">${actions}</div></section>`
 }
 function paint(animate=true){
+ setRealm(S.sc,true);
  hideTip();modal.close();cache.clear();
  let old={};$$('.rail').forEach(el=>old[el.id]=el.scrollLeft);
  let before={},oldCards={};$$('[data-u]').forEach(el=>{before[el.dataset.u]=el.getBoundingClientRect();oldCards[el.dataset.u]=el.cloneNode(true)});
@@ -160,10 +168,7 @@ function paint(animate=true){
  fitRails();
  if(animate&&!S.end)effects(before,oldCards);else forgetScenes();
 }
-function ding(freq=400,vol=.05,decay=.25,type='sine'){
- if(!sound||!prefs.volume)return;vol*=prefs.volume/100;
- try{audioCtx??=new AudioContext();let t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;o.connect(g);g.connect(audioCtx.destination);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+decay);o.start();o.stop(t+decay+.02)}catch{}
-}
+function ding(freq){playSound(freq===610?'ui_save':'ui_click',.48)}
 function effects(before,oldCards){if(!prefs.motion)return;
  if(typeof matchMedia!=='function'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  let rect=el=>el?.getBoundingClientRect(),get=u=>$('[data-u="'+u+'"]'),center=b=>[b.left+b.width/2,b.top+b.height/2];
@@ -224,7 +229,7 @@ function campaignCopies(){
  return a.sort((x,y)=>y.time-x.time)
 }
 function save(){
- let active=cfg?.camp?.id,session={cfg,hist,sound,time:Date.now(),round:S.round,phase:S.phase,win:S.end?.win??null};
+ let active=cfg?.camp?.id,session={cfg,hist,rules:priorRules()?undefined:11,sound,time:Date.now(),round:S.round,phase:S.phase,win:S.end?.win??null};
  try{
  if(!duoPlaying)localStorage.removeItem('lotr08-active');if(active){
  const bookmark={...session,reward:!!(S.end?.win&&S.sc===2&&(S.team.some(by(131))||S.mendor)),time:Date.now(),round:S.round,phase:S.phase,rest,editor:editRest?restDraft:null,outcome:S.end?.win===true?'won':S.end?'lost':'playing'};
@@ -244,7 +249,7 @@ function resumeStory(file){
  if(file.cfg.camp&&!file.cfg.camp.id)throw Error('Jurnal kampanye tidak lengkap.');
  sound=prefs.sound;rest=null;editRest=false;restDraft=null;
  if(file.rest){
- cfg=file.cfg;hist=file.hist;it=game(cfg);P=it.next().value;
+ cfg=file.cfg;markSession(cfg,file);hist=file.hist;it=game(cfg);P=it.next().value;
  P=replayChoices(it,P,hist);
  checkRestoredGame(file);
  rest=file.rest;showRest(false);
@@ -299,6 +304,7 @@ function openJournal(){
  ${btn('close','Kembali','primary')}`)
 }
 function showRest(persist=true){
+ setRealm(Math.min(2,rest.sc));
  hideTip();modal.close();selecting=true;editRest=false;restDraft=null;ed=null;app.classList.remove('showInventory');
  document.body.classList.remove('editing');document.body.classList.add('settingUp','camping');
  if(persist)save();
@@ -387,7 +393,7 @@ function play(k){
  resolveWithScenes(()=>{hist.push(k);S.fx=[];let r=it.next(k);P=r.value;save();paint()})
 }
 function start(config,history=[],bookmark=null){forgetScenes();duoPlaying=false;try{localStorage.removeItem('lotr08-active')}catch{}rest=null;editRest=false;restDraft=null;document.body.classList.remove('camping','editing');
- dismissSetup();cfg={...config,explain:true};hist=history;it=game(cfg);P=it.next().value;
+ dismissSetup();cfg={...config,explain:true};markSession(cfg,bookmark);hist=history;it=game(cfg);P=it.next().value;
  P=replayChoices(it,P,hist);
  checkRestoredGame(bookmark);
  save();paint(!history.length)
@@ -492,7 +498,7 @@ function endPage(){
  ${btn('new','Permainan baru','choice')+btn('traceAll','Mengapa hasilnya begitu?','choice')+btn('log','Lihat riwayat','choice')+btn('undo','Urungkan langkah terakhir','choice')+btn('v8-home','Menu utama','choice')}`,'resultDialog9')
 }
 function listPage(title,list,info=''){
- popup(title,info+'<div>'+(!list.length?'<p>Belum ada kartu.</p>':list.map(c=>`<details><summary>${c.name}</summary>${details(c,true)}</details>`).join(''))+'</div>')
+ popup(title,info+'<div>'+(!list.length?'<p>Belum ada kartu.</p>':list.map(c=>`<details><summary>${c.name}</summary>${inspect(c,details(c,true))}</details>`).join(''))+'</div>')
 }
 
 
@@ -517,7 +523,7 @@ function action(a){if(a==='replay-scene')return replayScene();if(a.startsWith("v
  case 'options':optionsPage();break;
  case 'abilities':popup('Kemampuan',P.ab.map(c=>btn('c'+storeCard(c),c.name+icon('next'),'choice')).join(''));break;
  case 'sound':sound=!sound;prefs.sound=sound;applyPrefs();save();ding();if(modal.open)menu();else paint(false);break;
- case 'undo':if(hist.length)start(cfg,hist.slice(0,-1));break;
+ case 'undo':if(hist.length)start(cfg,hist.slice(0,-1),priorRules()?{}:null);break;
  case 'log':popup('Riwayat permainan',(S.end?btn('end','Kembali ke hasil permainan','primary'):'')+btn('traceAll','Lihat jejak efek dan perubahan angka','choice')+S.log.slice().reverse().map(l=>`<div class="entry"><small>${l.r} · ${phases[l.p]}</small>${l.msg}</div>`).join(''));break;
  case 'menu':menu();break;
  case 'new':configPage();break;
@@ -539,13 +545,11 @@ function action(a){if(a==='replay-scene')return replayScene();if(a.startsWith("v
  }
 }
 document.addEventListener('click',ev=>{let b=ev.target.closest('[data-act]');if(b)action(b.dataset.act);else if(ev.target===modal&&ev.clientX<modal.getBoundingClientRect().left)modal.close()});
-document.addEventListener('contextmenu',ev=>{let b=ev.target.closest('.card');if(b){ev.preventDefault();(duoPlaying?coRead:detailPage)(cache.get(+b.dataset.u))}});
+document.addEventListener('contextmenu',ev=>{let b=ev.target.closest('.card');if(b){ev.preventDefault();const c=cache.get(+b.dataset.u);if(c)(duoPlaying?coRead:detailPage)(c)}});
 app.addEventListener('pointerover',ev=>{if(duoPlaying||ev.pointerType==='touch')return;let el=ev.target.closest('.card');if(el&&!el.contains(ev.relatedTarget))hover(el)});
 app.addEventListener('pointerout',ev=>{let el=ev.target.closest('.card');if(el&&!el.contains(ev.relatedTarget)){hideTip();$$('.linked').forEach(t=>t.classList.remove('linked'))}});
-app.addEventListener('wheel',ev=>{let el=ev.target.closest('.rail');if(el&&el.scrollWidth>el.clientWidth&&ev.deltaY){ev.preventDefault();el.scrollLeft+=ev.deltaY}},{passive:false});
+app.addEventListener('wheel',ev=>{let el=ev.target.closest('.rail');if(el&&el.scrollWidth>el.clientWidth&&ev.deltaY){if((ev.deltaY>0&&el.scrollLeft<el.scrollWidth-el.clientWidth-1)||(ev.deltaY<0&&el.scrollLeft>0)){ev.preventDefault();el.scrollLeft+=ev.deltaY}}},{passive:false});
 document.addEventListener('keydown',ev=>{if(!duoPlaying&&!selecting&&!modal.open&&!ev.target.closest?.('input,textarea,select,[contenteditable]')&&ev.ctrlKey&&ev.key==='z'){ev.preventDefault();action('undo')}});
-landscape($('#world'));let mini=document.createElement('canvas');landscape(mini,true);document.documentElement.style.setProperty('--scene','url('+mini.toDataURL('image/png')+')');
-
 const moves=[0,4,0,0,1,0,1,1,2,0,0,0,0,0,0,1,2,0,0,0,1,2,0,0];
 moves.splice(18,0,0);
 const teaching=[
@@ -658,7 +662,7 @@ function dismissSetup(){
 function caps(n,label){return `<span class="num">${n}</span> ${label}`}
 function setupNav(){
  let {step,ids}=buildState;
- return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.0</small></div></div>
+ return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.1</small></div></div>
  <div class="trail" aria-label="Tahap persiapan">${['Pahlawan','Skenario','Dek'].map((s,i)=>`<button data-act="step${i}" class="${i===step?'active':i<step?'finished':''}" ${ids.length<3&&i?'disabled':''} ${i===step?'aria-current="step"':''}>${caps(i<step?icon('check'):i+1,s)}</button>`).join('<i></i>')}</div>
  <div class="toptools">${util("v8-home","home8","Menu utama")}${btn("co-home",icon("swap")+"Kooperatif · 2–4 pemain","dbGold coEntry")}${cfg?btn('returnTable',icon('undo')+'Lanjutkan','quiet','Kembali ke permainan yang sedang berlangsung'):btn('trainIntro',icon('book')+'Latihan','quiet','Latihan satu ronde')}${util('setupHelp','info','Cara bermain')}</div></div>`
 }
@@ -741,6 +745,7 @@ function dock(){
  </div></div>`
 }
 function showSetup(move=false){
+ setRealm(buildState.sc%3);
  let stage=buildState.step,prev=document.activeElement?.dataset?.act;
  modal.close();app.innerHTML=`${setupNav()}<div class="setupPage part${stage}">${[heroesPage,scenePage,deckPage][stage]()}</div>${dock()}`;
  if(move)window.scrollTo(0,0);else if(prev)app.querySelector('[data-act="'+prev+'"]')?.focus({preventScroll:true})
@@ -973,9 +978,9 @@ function dbBegin(x){
  for(let selector of ['#dbFind','#dbSphere','#dbType','#dbCost'])$(selector).oninput=()=>renderPool(true);
  syncEditor();window.scrollTo(0,0)
 }
-function dbClose(){if(duoEdit!==null){let x=lobby.seats[duoEdit];x.list=[...buildState.custom.list];x.name=buildState.custom.name;x.auto=false;duoEdit=null;ed=null;return renderLobby()}if(editRest){rest.list=[...buildState.custom.list];rest.name=buildState.custom.name;showRest();return}app.classList.remove('showInventory');ed=null;document.body.classList.remove('editing');showSetup(true)}
+function dbClose(apply=false){if(duoEdit!==null){let x=lobby.seats[duoEdit];if(apply){x.list=[...buildState.custom.list];x.name=buildState.custom.name;x.auto=false}duoEdit=null;ed=null;return renderLobby()}if(editRest){rest.list=[...buildState.custom.list];rest.name=buildState.custom.name;showRest();return}app.classList.remove('showInventory');ed=null;document.body.classList.remove('editing');showSetup(true)}
 function dbMark(i){
- let c=C[i];return `<span class="dbMark" title="${c.sphere}">${icon(sphereMarks[sphereKey(i)]||'gem')}</span>`
+ let c=C[i];return `<span class="dbMark artNo${i}" title="${c.sphere}">${icon(sphereMarks[sphereKey(i)]||'gem')}</span>`
 }
 function countControl(i){
  let n=ed.list.filter(x=>x===i).length;
@@ -1048,11 +1053,11 @@ function dbFill(){
 }
 function dbDetail(i){
  let c=C[i],[n,t]=deckAdvice(ed.ids,ed.list,i,ed.sc);
- popup(c.name,`<div class="cap">${c.sphere} · ${types[c.type]} · ${c.cost} bekal</div>
+ popup(c.name,inspect(rawHero(i),`<div class="cap">${c.sphere} · ${types[c.type]} · ${c.cost} bekal</div>
  <p>${[...c.traits,...(c.unique?['Unik']:[])].join(' · ')}</p>
  ${c.type==='Ally'?`<div class="details">${stats(rawHero(i))}</div>`:''}
  <p>${plain(c.effect_summary)}</p>${sourceText(i)}<div class="hint ${n===0?'dbWarn':''}">${icon(n===0?'info':'bolt')} ${t}</div>
- <div class="dbLine dbDetail"><b>Dalam dek</b>${countControl(i)}${btn('close','Selesai','textAction')}</div>`)
+ <div class="dbLine dbDetail"><b>Dalam dek</b>${countControl(i)}${btn('close','Selesai','textAction')}</div>`),'inspect8')
 }
 function dbAction(a){
  let b=buildState,i=Number(a.match(/\d+$/)?.[0]);
@@ -1079,11 +1084,11 @@ function dbAction(a){
  if(a==='back'&&ed.dirty)return popup('Tinggalkan perubahan?',`<p>Perubahan terakhir belum disimpan. Terapkan untuk tetap memakainya di persiapan ini.</p>${btn('db-use','Terapkan ke persiapan','primary')+btn('db-discard','Buang perubahan','choice')+btn('close','Lanjut edit','choice')}`);
  if(a==='discard'||a==='back'){
  if(a==='back'&&ed.saved){dbSelect(ed);b.step=2}
- return dbClose()
+ return dbClose(a==='back'&&ed.saved)
  }
  if(a==='use'){
  if(!dbName(ed.name)){modal.close();dbAction('tab1');$('#dbName').focus();return}
- dbSelect({...ed,name:dbName(ed.name)});b.step=2;return dbClose()
+ dbSelect({...ed,name:dbName(ed.name)});b.step=2;return dbClose(true)
  }
  if(a==='save'||a==='copy')return dbSave(a==='copy');
  if(a==='export')return dbExport({...ed,name:dbName(ed.name)||'Dek saya'});
@@ -1116,13 +1121,13 @@ function dbAction(a){
 
 
 // Store decisions, never executable state or pre-rendered journal entries.
-function encodeChapter(cfg,hist){
- return {heroes:[...heroSet(cfg)],list:[...listFor(cfg)],name:cfg.customName||'Dek rombongan',seed:cfg.seed,attempt:cfg.attempt||1,detail:!!cfg.detail,include:cfg.camp.include!==false,hist:[...hist]}
+function encodeChapter(cfg,hist,rules=priorSessions.has(cfg)?null:11){
+ return {...(rules===11?{rules}:{}),heroes:[...heroSet(cfg)],list:[...listFor(cfg)],name:cfg.customName||'Dek rombongan',seed:cfg.seed,attempt:cfg.attempt||1,detail:!!cfg.detail,include:cfg.camp.include!==false,hist:[...hist]}
 }
 function encodeCampaign(file){
  const c=file.cfg.camp,r=file.rest;
  return {format:'lotr-campaign-06',easy:!!file.cfg.easy,legacy:!!c.legacy,
- chapters:[...(c.history||[]),encodeChapter(file.cfg,file.hist)],
+ chapters:[...(c.history||[]),encodeChapter(file.cfg,file.hist,file.rules??null)],
  prep:r?{ids:r.ids,list:r.list,name:r.name,include:r.camp.include!==false,editor:file.editor}:null}
 }
 function exportStory(file){
@@ -1151,7 +1156,7 @@ function readCampaign(x){
  if(!sc)conf=setupRoster({sc:0,seed:d.seed,easy:!!x.easy,build:'custom',party:d.heroes,camp:freshCamp(d.heroes,id,!!x.legacy),list:readDeck(d.heroes,d).list,customName:d.name});
  else{changeParty(between,d);conf=nextConfig(between,d.seed)}
  Object.assign(conf,{explain:true,detail:!!d.detail,attempt:d.attempt});
- choices=d.hist;
+ choices=d.hist;markSession(conf,d);
  let sim=game(conf),p=sim.next();
  for(let k of choices){check(Number.isInteger(k)&&!p.done&&p.value.opts[k]);S.fx=[];p=sim.next(k)}
  between=null;
@@ -1163,7 +1168,7 @@ function readCampaign(x){
  changeParty(between,{...x.prep,heroes:x.prep.ids});
  if(x.prep.editor){validateHeroes(between.ids);editor=readDeck(between.ids,x.prep.editor)}
  }
- return {cfg:conf,hist:choices,rest:between,editor,sound}
+ return {cfg:conf,hist:choices,rules:x.chapters.at(-1).rules,rest:between,editor,sound}
  }finally{S=last}
 }
 document.addEventListener('change',async e=>{

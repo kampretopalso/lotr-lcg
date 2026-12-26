@@ -10,7 +10,7 @@ function duoList(){
 function duoSave(prep=null){
  const reward=!!(S.end?.win&&S.campaign&&S.sc===2&&(S.team.some(by(131))||S.mendor));
  try{
- localStorage.setItem(coopSlot(coConfig),JSON.stringify({config:coConfig,hist:coHist,reward,time:Date.now(),round:S.round,phase:S.phase,prep,win:S.end?.win??null}));
+ localStorage.setItem(coopSlot(coConfig),JSON.stringify({config:coConfig,hist:coHist,rules:priorRules()?undefined:11,reward,completed:S.end?.win&&S.sc===2&&S.campaign?coop.summary():undefined,time:Date.now(),round:S.round,phase:S.phase,prep,win:S.end?.win??null}));
  localStorage.setItem(marker,coConfig.id);coSaved=true
  }catch{coSaved=false}
 }
@@ -85,20 +85,21 @@ function drawSeat(p){
  <div class="sixHeroes">${s.ids.map((i,j)=>{
  let old=lobby.previous?.[p][j],c=C[i];
  return `<div class="heroChip artNo${i} ${c?.sphere||'red'}"><button data-act="co-choose-${p}-${j}" aria-label="${i==null?'Ganti '+C[old].name:'Ganti '+c.name}">${i==null?icon('heart'):badge(i)}${frame}<b>${c?.name||C[old].name}</b><small>${c?c.sphere:'Gugur · ganti'}</small>${c?stats(rawHero(i)):''}<span>${icon('swap')} Ganti</span></button>${c?util('co-bio-'+i,'info','Detail '+c.name):''}</div>`}).join('')}</div>
- <div class="deckRow"><div><b>${icon('cards')} ${attr(s.name)} · ${s.list.length} kartu</b><small>${missing?'Ganti pahlawan gugur sebelum mulai.':st.message+(st.outside.length?' · '+st.outside.length+' jenis di luar bidang':'')+' · Ancaman '+squadThreat(s.ids)+(pen?' + '+pen+' = '+(squadThreat(s.ids)+pen):'')}</small></div>${!missing?dBtn('edit-'+p,'Edit dek','dbGold'):''}</div>
+ <div class="deckRow"><div><b>${icon('cards')} ${!s.auto&&s.name==='Otomatis'?(lobby.previous?'Dek bab sebelumnya':'Dek manual'):attr(s.name)} · ${s.list.length} kartu</b><small>${missing?'Ganti pahlawan gugur sebelum mulai.':st.message+(st.outside.length?' · '+st.outside.length+' jenis di luar bidang':'')+' · Ancaman '+squadThreat(s.ids)+(pen?' + '+pen+' = '+(squadThreat(s.ids)+pen):'')}</small></div>${!missing?dBtn('edit-'+p,'Edit dek','dbGold'):''}</div>
  <div class="miniTools">${!missing?dBtn('list-'+p,'Lihat isi')+dBtn('auto-'+p,'Susun otomatis')+dBtn('load-'+p,'Dek saya'):''}</div>
  ${(lobby.camp?.support||lobby.gift&&lobby.campaign)?dBtn('support-'+p,(s.support?'✓ ':'＋ ')+'Mendor’s Support','textAction'):''}
  </section>`
 }
 function renderLobby(){
+ setRealm(lobby.sc%3);
  resetView();selecting=true;duoPlaying=false;document.body.classList.remove('dplaying','editing','camping');document.body.classList.add('settingUp','dlobby');
  let b=lobby,prep=b.previous,c=b.camp;
  if(prep){reserveFallback();duoSave(b)}
- const count=b.seats.length;
+ const count=b.seats.length,slotCount=archiveRows().length;
  const names=['Dua','Tiga','Empat'];
  const seatTabs=b.seats.map((s,p)=>`<button class="seatTab d${p}" data-act="co-focus-${p}" aria-pressed="${p===b.focus}"><b>${icon(seatIcons[p])} Pemain ${p+1} ${b.first===p?icon('flag'):''}</b><span>${s.ids.map(i=>C[i]?.name||'Ganti hero').join(' · ')}</span><small>${s.ids.includes(null)?'Ganti hero gugur':!deckStatus(s.ids,s.list).ready?'Periksa dek':s.list.length+' kartu · '+(squadThreat(s.ids)+penalty2()+(b.camp?.personal?.[p]||0))+' ancaman'}</small></button>`).join('');
- app.innerHTML=`<div class="setupbar duoNav"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>KOOPERATIF · V1.0</small></div></div>
- <div class="miniTools">${util('v8-home','home8','Menu utama')+dBtn('solo',icon('undo')+'Solo')+dBtn('archive',icon('book')+'Simpanan'+(duoList().length?' · '+duoList().length:''))+btn('v8-train',icon('flag')+'Latihan','quiet')+dBtn('help',icon('info')+'Cara bermain')}</div></div>
+ app.innerHTML=`<div class="setupbar duoNav"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>KOOPERATIF · V1.1</small></div></div>
+ <div class="miniTools">${util('v8-home','home8','Menu utama')+dBtn('solo',icon('undo')+'Solo')+dBtn('archive',icon('book')+'Simpanan'+(slotCount?' · '+slotCount:''))+btn('v8-train',icon('flag')+'Latihan','quiet')+dBtn('help',icon('info')+'Cara bermain')}</div></div>
  <div class="dSetup">${setupHeading(prep?'Siapkan bab '+(b.sc+1) :names[count-2]+' pemain, satu misi',prep?'Ganti hero gugur lebih dulu. Tiap pemain boleh menukar satu hero lain. Setiap pergantian menambah 1 ancaman awal untuk semua pemain.':'Pilih jumlah pemain, lalu tekan nama pemain untuk mengatur tiga hero dan deknya.')}
  ${prep?'':'<div class="playersBar">'+seg('co-size-',['2 pemain','3 pemain','4 pemain'],count-2)+'</div>'}
  <div class="seatTabs" style="--n:${count}">${seatTabs}</div>
@@ -122,14 +123,10 @@ function chooseHero2(p,j){
  let i=lobby.seats[p].ids[j];
  popup('Pemain '+(p+1)+' · '+(i!=null?'Ganti '+C[i].name:'Pilih pengganti'),`<p>Setiap hero hanya boleh dipakai satu pemain. ${lobby.previous?'Selesaikan penggantian hero gugur terlebih dahulu.':'Pilih hero rekan untuk bertukar. Dek otomatis kedua pemain akan menyesuaikan.'}</p><div class="coHeroes">${C.slice(0,12).map((c,k)=>`<button data-act="co-pick-${p}-${j}-${k}" class="${c.sphere}" ${legalHero(p,j,k)||bench(p,j,k)?'':'disabled'}>${badge(k)}<span><b>${c.name}</b><small>${c.sphere} · ${c.threat_cost} ancaman</small><small>${lobby.camp?.fallen.includes(k)?'Gugur':lobby.seats.some(s=>s.ids.includes(k))?(bench(p,j,k)?'Tukar dengan P':'Dipakai P')+(1+lobby.seats.findIndex(s=>s.ids.includes(k))):roles[k]}</small></span></button>`).join('')}</div>`,'coWide')
 }
-function duoArchive(){
- let a=duoList();
- popup('Simpanan kooperatif',`<p>Progres setiap meja tersimpan terpisah di browser ini. Layar serah perangkat muncul saat permainan dilanjutkan.</p>${a.map(f=>`<section class="libraryRow"><div class="cap">${f.config.camp?'Kampanye':'Skenario'} · ${new Date(f.time).toLocaleString('id-ID')}</div><h3>${scenarios[f.prep?.sc??f.config.sc]}</h3><p>${f.prep?'Persiapan bab berikutnya':f.win==null?'Ronde '+f.round:f.win?'Menang':'Kalah'} · ${f.config.seats.length} pemain · ${f.config.seats.map(s=>partyNames(s.ids)).join(' / ')}</p>${dBtn('resume-'+f.config.id,'Lanjutkan','dbGold')}</section>`).join('')||'<p>Belum ada permainan.</p>'}`)
-}
 function duoLoad(file){
  if(!file||!Array.isArray(file.hist))throw Error('Simpanan tidak lengkap.');
  if(!file.prep)return startDuo(file.config,file.hist,file);
- coConfig=file.config;
+ coConfig=file.config;markSession(coConfig,file);
  coHist=file.hist;
  coIt=coop.game(coConfig);
  P=replayChoices(coIt,coIt.next().value,coHist);
@@ -138,7 +135,7 @@ function duoLoad(file){
  renderLobby()
 }
 function startDuo(config,history=[],bookmark=null){forgetScenes();
- resetView();selecting=false;cfg=null;it=null;hist=[];duoPlaying=true;coConfig=config;coHist=[...history];seenBy=null;coPrev.clear();
+ resetView();selecting=false;cfg=null;it=null;hist=[];duoPlaying=true;coConfig=config;markSession(config,bookmark);coHist=[...history];seenBy=null;coPrev.clear();
  document.body.classList.remove('dlobby','editing','camping');document.body.classList.add('settingUp','dplaying');
  coIt=coop.game(config);P=coIt.next().value;
  P=replayChoices(coIt,P,coHist);
@@ -152,7 +149,7 @@ function row2(a,empty='',hand=false){
  return `<div class="dRail ${hand?'dHand':''}">${a.length?a.map(c=>face2(c,hand)).join(''):`<small>${empty}</small>`}</div>`
 }
 function coHeader(p){
- return `<div class="coHeader"><div class="brand">${icon('tree')}<div>Ronde ${S.round}<small>KOOPERATIF · 1.0</small></div></div><div class="coSteps">${phases.map((t,i)=>`<span class="${!S.setting&&i===S.phase?'on':''}">${icon(phaseIcons[i])}${t}</span>`).join('')}</div>
+ return `<div class="coHeader"><div class="brand">${icon('tree')}<div>Ronde ${S.round}<small>KOOPERATIF · 1.1</small></div></div><div class="coSteps">${phases.map((t,i)=>`<span class="${!S.setting&&i===S.phase?'on':''}">${icon(phaseIcons[i])}${t}</span>`).join('')}</div>
  <div class="miniTools">${sceneButton()+util('co-log','log','Riwayat dan efek')+util('co-help','info','Cara bermain')+util('co-lock','eye','Tutup tangan')+util('co-menu','menu','Menu kooperatif')}</div></div>`
 }
 function lockDuo(){
@@ -189,20 +186,34 @@ function coOptions(){
  let o=P.opts[k];return `<button class="${k===0&&!o.c?'primary':'choice'}" data-act="co-do-${k}"><span>${P.sel?.includes(o.c)?icon('check'):''}${attr(o.label)}</span>${o.sub?`<small>${attr(o.sub)}</small>`:''}</button>`
  }).join('')}</div>`
 }
+function shortcuts(active){
+ const jump=(name,text,cls='')=>'<button class="'+cls+'" data-jump="'+name+'">'+text+'</button>';
+ return '<nav class="quickTable" aria-label="Pindah area">'+jump('decision','Aksi')+
+  jump('coStage','Area')+S.players.map((_,p)=>jump('coSide.d'+p,'P'+(p+1),p===active?'mine':'')).join('')+
+  jump('handDeck','Tangan')+'</nav>'
+}
+document.addEventListener('click',event=>{
+ const jump=event.target.closest('[data-jump]');
+ if(!jump||!duoPlaying||seenBy===null)return;
+ const panel=app.querySelector('.'+jump.dataset.jump);
+ if(panel){if(panel.closest('.coRight'))panel.closest('.coRight').scrollTop=0;panel.scrollIntoView({block:'start',behavior:'instant'});panel.querySelector('button')?.focus({preventScroll:true})}
+});
 function showDuo(){
+ setRealm(S.sc,true);
  resetView();
  if(S.end){
  seenBy=null;let c=S.end.win&&S.cfg.camp?coop.summary():null;
  app.innerHTML=`<div class="passScreen d0"><div class="passIcon">${icon(S.end.win?'star':'shield')}</div><div class="cap">Ronde ${S.round} · ${scenarios[S.sc]}</div>
  <h1>${S.end.win?'Menang · Misi berhasil':'Kalah · Permainan berakhir'}</h1><p>${S.end.msg}</p>
  <p>${S.players.map((s,p)=>'P'+(p+1)+' · '+s.threat+' ancaman'+(s.out?' · Tereliminasi':'')).join(' &nbsp; / &nbsp; ')}</p>
- ${c&&S.sc===2?'<p>Kampanye selesai · Tiga bab dimenangkan. '+(c.reward?'Mendor bertahan.':'Mendor meninggalkan permainan.')+'</p>':''}
- ${c&&S.sc<2?dBtn('next','Siapkan bab berikutnya','primary'):dBtn('retry','Ulangi skenario','primary')}
- ${(c?dBtn('journal','Jurnal kampanye'):'')+dBtn('log','Riwayat dan efek')+dBtn('home','Kembali ke rombongan')+btn('v8-home','Menu utama','choice')}</div>`;return
+ ${S.end.win?'<p>Skor tim <b>'+coop.score()+'</b> · Poin kemenangan <b>'+victory()+'</b></p>':''}
+  ${c&&S.sc===2?'<p>Kampanye selesai · Tiga bab dimenangkan. '+(c.reward?'Mendor bertahan.':'Mendor meninggalkan permainan.')+'</p>':''}
+ ${c?S.sc<2?dBtn('next','Siapkan bab berikutnya','primary'):dBtn('journal','Lihat akhir kampanye','primary'):dBtn('retry','Ulangi skenario','primary')}
+ ${(c&&S.sc<2?dBtn('journal','Jurnal kampanye'):'')+dBtn('log','Riwayat dan efek')+dBtn('home','Kembali ke rombongan')+btn('v8-home','Menu utama','choice')}</div>`;return
  }
  if(P.p!==seenBy)return lockDuo();
  const p=P.p,s=coop.seat(p),q=C[S.q],last=S.log.at(-1);
- app.innerHTML=coHeader(p)+`<div class="dBoard ${S.players.length>2?'manySeats':''}">
+ app.innerHTML=coHeader(p)+shortcuts(p)+`<div class="dBoard ${S.players.length>2?'manySeats':''}">
  <div class="coMain"><div class="coStage">
  <button class="dQuest artNo${S.q} area${S.sc}" data-act="co-quest">${frame}<div class="vista"></div><small>${scenarios[S.sc]}</small><b>${q.name}</b><span>${goal()?S.progress+' / '+goal()+' kemajuan':S.q===120?'Kalahkan Ungoliant’s Spawn':'Kalahkan semua musuh'}</span><i><em style="width:${goal()?Math.min(100,100*S.progress/goal()):0}%"></em></i></button>
  <div class="stageRow"><div class="sideTitle"><b>Area ancaman</b><span>${icon('star')} ${will()} tekad</span><span>${icon('eye')} ${danger()} ancaman</span><button data-act="co-enc">Dek ${S.enc.length} · Buang ${S.ed.length}</button></div>
@@ -261,7 +272,7 @@ function duoAction(a){
  if(op==='close'){modal.close();return}
  if(op==='menu')return popup('Menu kooperatif',`<p>${scenarios[S.sc]} · Ronde ${S.round} · Pemain pertama P${S.first+1}</p><p>${coSaved?'Setiap pilihan tersimpan di browser ini.':'Penyimpanan browser gagal.'}</p>
  ${dBtn('close','Kembali','primary')+hubControls()+dBtn('help','Cara bermain','choice')+(S.campaign?dBtn('journal','Jurnal kampanye','choice'):'')+dBtn('log','Riwayat dan efek','choice')+dBtn('book','Koleksi 138 kartu','choice')+dBtn('again','Ulangi skenario','choice')+dBtn('home','Rombongan baru','choice')+dBtn('solo','Ke mode solo','choice')}`);
- if(op==='book')return popup('Koleksi 138 kartu',C.slice(0,138).map((c,i)=>`<details><summary>${c.name}</summary>${desc2(rawHero(i))}</details>`).join(''));
+ if(op==='book')return popup('Koleksi 138 kartu',C.slice(0,138).map((c,i)=>`<details><summary>${c.name}</summary>${inspect(rawHero(i),desc2(rawHero(i)))}</details>`).join(''));
  if(op==='bio')return popup(C[p].name,inspect(rawHero(p),desc2(rawHero(p)),'inspect'),'inspect8');
  if(op==='log')return coLog();
  if(op==='lock')return lockDuo();
@@ -315,8 +326,10 @@ function duoAction(a){
  duoEdit=p;buildState={step:2,sc:b.sc,ids:[...s.ids],style:'custom',custom:{list:[...s.list],name:s.name}};
  document.body.classList.remove('dlobby');return dbBegin({list:s.list,name:s.auto?'Dek P'+(p+1)+' · '+domains(s.ids):s.name})
  }
- if(op==='start'&&lobbyValid()){
- let camp=b.campaign?{...(b.camp||{log:[],fallen:[],items:[],support:!!b.gift,legacyFrom:b.gift}),penalty:penalty2()}:null;
+ if((op==='start'||op==='legacy')&&lobbyValid()){
+ if(op==='start'&&b.campaign&&!b.camp&&b.gift)return popup('Bantuan Mendor', '<p>Gunakan hadiah kampanye sebelumnya sekarang? Setiap pemain dapat menyertakan satu Mendor’s Support sejak bab pertama. Jika dilewati, hadiah tetap tersedia.</p>'+dBtn('legacy-1','Sertakan bantuan','primary')+dBtn('legacy-0','Mulai tanpa bantuan','choice')+dBtn('close','Kembali'));
+ const gift=op==='legacy'&&p===1?b.gift:undefined;
+ let camp=b.campaign?{...(b.camp||{log:[],fallen:[],items:[],support:!!gift,legacyFrom:gift}),penalty:penalty2()}:null;
  return startDuo({seats:structuredClone(b.seats),first:b.first,sc:b.sc,detail:b.detail,easy:b.easy,seed:seed(),camp,id:b.id||chronicleId()})
  }
  renderLobby()

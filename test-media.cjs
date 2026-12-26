@@ -1,0 +1,50 @@
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const {execFileSync} = require('node:child_process');
+const html=fs.readFileSync('dist/LOTR-v1.1.html','utf8');
+const bank=JSON.parse(html.split('<script id="soundBank" type="application/json">')[1].split('</script>')[0]);
+const js=html.split('<script>')[1].split('</script>')[0];
+assert.equal(Object.keys(bank).length,32);
+for(const [name,b64] of Object.entries(bank)){
+ const bytes=Buffer.from(b64,'base64');
+ assert.deepEqual(bytes,fs.readFileSync('assets/audio/'+(name.startsWith('amb_')?'ambience':name.endsWith('_bgm')||name==='title_theme'?'music':'sfx')+'/'+name+'.mp3'));
+ execFileSync('ffmpeg',['-v','error','-xerror','-i','pipe:0','-f','null','-'],{input:bytes,windowsHide:true})
+}
+assert.equal((html.match(/data:image\/webp;base64,/g)||[]).length,138);
+const node=()=>({style:{setProperty(){}},classList:{remove(){},add(){},toggle(){}},close(){this.open=false},showModal(){this.open=true},querySelector:()=>null,querySelectorAll:()=>[],setAttribute(){},addEventListener(){}});
+const document={body:node(),documentElement:node(),querySelector:node,addEventListener(){}};
+const run=new Function('assert','document','window','localStorage','bank',js+`
+ assert.equal(new Set(painted).size,138);
+ gallery();
+ for(const i of painted){
+  viewArt(i);
+  assert(modal.innerHTML.includes('fullArt artNo'+i));
+  assert(!modal.innerHTML.includes('undefined'));
+ }
+ galleryFilter='eowyn';
+ assert.deepEqual(galleryCards().map(([,i])=>i),[6]);
+ const used=new Set(['card_hover','handoff_open','ui_click','ui_save']);
+ playSound=name=>{assert(bank[name],name);used.add(name)};
+ unlocked=true;
+ audioCtx={createGain:()=>({connect(){}})};
+ S={phase:0,team:[],threat:2};
+ const title=soundtrack()[0];assert.equal(title,'title_theme');used.add(title);
+ for(let i=0;i<3;i++){
+  setRealm(i,true);
+  const key=['mirkwood','anduin','dol_guldur'][i];
+  assert.deepEqual(soundtrack(),[key+'_bgm','amb_'+key]);
+  soundtrack().forEach(x=>used.add(x));
+ }
+ S.phase=5;
+ assert.deepEqual(soundtrack(),['combat_bgm','amb_dol_guldur']);
+ used.add(soundtrack()[0]);
+ S.end={win:true};
+ assert.deepEqual(soundtrack(),[null,null]);
+ for(const kind of Object.keys(cues))scoreScene({kind});
+ for(const bow of [true,false])scoreScene({kind:'strike',amount:4,card:{hp:4},bow});
+ scoreScene({kind:'defend',amount:1,guards:[{}]});
+ actionSound([],[1,0]);actionSound([],[2,1]);
+ assert.deepEqual([...used].sort(),Object.keys(bank).sort());
+ console.log('All 138 illustrations, 32 MP3 files, transitions and cue mappings passed');
+`);
+run(assert,document,{scrollTo(){},addEventListener(){}},{getItem:()=>null},bank);
