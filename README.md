@@ -4,6 +4,12 @@ Permainan kartu berbahasa Indonesia untuk 1–4 pemain di satu perangkat. Tersed
 
 [Panduan jurnal dan audit v1.3](JURNAL-1.3.md) · [Hasil uji kooperatif bab V](UJI-BAB-V.md) · [Status v1.2 dan usulan sampai v2.0](ROADMAP-2.0.md)
 
+## v1.3.1 · Fondasi TypeScript
+
+Unduh [HTML v1.3.1 uji](dist/LOTR-Dark-of-Mirkwood.html) dari cabang ini dan buka di browser. Satu berkas memuat aturan, tampilan, ilustrasi dan audio. Untuk membawa kampanye dari v1.3, gunakan **Simpan / Muat → Ekspor** pada versi asal lalu **Impor jurnal → Simpan salinan** pada versi uji. Simpanan lokal dapat terpisah bila alamat berkas berubah.
+
+Cabang `engine/typescript` memulai [lima tahap migrasi](ROADMAP-2.0.md#fondasi-engine-sebelum-ekspansi-hero) dari [versi audit v1.3](https://github.com/kampretopalso/lotr-lcg/tree/214078b6a024e004c7a6a0a02f92aa5e8e39ba88). Versi ini mempertahankan lima skenario, koleksi, format ekspor jurnal dan urutan pilihan. Target berikutnya adalah katalog lintas produk pada v1.3.2.
+
 ## Mirkwood Paths · Lima bab
 
 Pilih **Mulai Permainan → Mirkwood Paths · 5 bab** untuk memulai di Passage Through Mirkwood. Jika sudah menamatkan kampanye inti, muat jurnalnya lewat **Simpan / Muat** lalu pilih **Lanjut ke The Oath · Bab 4**. Game membuat salinan jurnal sehingga hasil tiga bab tetap tersedia. Lihat [panduan Mirkwood Paths](MIRKWOOD-PATHS.md) untuk aturan pahlawan, bantuan dan beban.
@@ -52,13 +58,16 @@ Pilih **Mulai Permainan** untuk masuk ke latihan, permainan mandiri atau kampany
 Jalankan dari direktori proyek dengan Node.js 22 atau lebih baru dan FFmpeg dengan libwebp di PATH. Pemain cukup membuka HTML.
 
 ```sh
-node build.cjs
+npm ci
+npm run build
 node live.cjs
 ```
 
 Buka [server lokal](http://127.0.0.1:5197/). Jalankan kembali perintah build setelah mengubah sumber, lalu muat ulang halaman.
 
-- `engine.js` menjalankan aturan dan mengirim hasil aksi ke tampilan. `cards.json` memuat data kartu.
+- [Modul TypeScript](src/engine) mendefinisikan kartu, pemain, fase, zona dan keputusan. Modul ini sudah menangani pembuatan kartu, kocokan, urutan pemain, pergantian fase, daftar kartu di medan, selisih serangan dan pertahanan, serta jawaban atas pilihan. Modul tidak mengakses tampilan atau penyimpanan browser.
+- `engine.js` masih mengatur sesi, alur solo dan kooperatif serta sebagian besar efek. `cards.json` memuat data kartu. Pemeriksaan ketat berlaku pada modul TypeScript dan [uji tipe](tests/contracts.ts). Pemanggil JavaScript lama masih memerlukan pengujian perilaku.
+- `npm run typecheck` memeriksa tipe tanpa membangun HTML. `npm run build` memeriksa tipe, lalu [menggabungkan modul](scripts/engine-source.cjs) menggunakan esbuild. Pembuat latihan dan simulasi tanpa tampilan menggunakan sumber yang sama. Node.js, TypeScript dan esbuild hanya dipakai saat pengembangan.
 - `cooperation.js` dan `cooperation.css` mengatur serah perangkat dan penjelasan bantuan. Daftar calon penolong berasal dari `coop.supporters` di `engine.js`.
 - `coach.js` dan `coach.css` mengatur bantuan sesuai keadaan meja. Pilihan petunjuk tersimpan dalam konfigurasi sesi. Saran memakai indeks pilihan yang sudah tersedia di mesin permainan.
 - `forecast.js` dan `forecast.css` mengatur pratinjau pertempuran serta cara membuka dan mengonfirmasi pilihan. `planning.js` dan `planning.css` menangani misi, pembayaran, dan perlengkapan. Melihat perbandingan tidak menambahkan keputusan ke riwayat.
@@ -67,9 +76,19 @@ Buka [server lokal](http://127.0.0.1:5197/). Jalankan kembali perintah build set
 - `realm.js` dan `realm.css` mengatur tampilan CSS 3D, galeri, dan pemutaran Web Audio dari MP3 di `assets/audio`.
 - `pictures.cjs` memasangkan judul dengan JPEG di subfolder `assets/illustrations`. Hasil WebP dibuat di `.art-cache` untuk mempercepat build berikutnya. Lihat [indeks](assets/illustrations/index.csv).
 
-## Pengujian setelah build
+## Pengujian
+
+Jalankan `npm test` setelah `npm ci` untuk membangun HTML dan menjalankan seluruh rangkaian. Proses berhenti pada kegagalan pertama.
+
+[Uji pembanding](tests/parity.cjs) memutar ulang tujuh kemenangan bab I dengan total 1.067 keputusan. Empat permainan menggunakan skema rekaman 11 untuk 1–4 pemain dan tiga menggunakan skema 14 untuk tim 2–4 pemain. Setiap langkah merekam urutan dek, tangan, kondisi kartu, kemajuan, fase, pemain serta pilihan. Ringkasannya harus cocok dengan [acuan v1.3](tests/reference-v1.3.json). Jalankan `node tests/parity.cjs --verify-v13` untuk memeriksa acuan terhadap commit asli bila riwayat Git tersedia. Pengujian rutin hanya memerlukan berkas lokal.
+
+Untuk menjalankan pemeriksaan satu per satu setelah build, gunakan perintah berikut.
 
 ```sh
+node tests/engine.cjs
+node tests/parity.cjs
+node test-journal.cjs
+node test-damage.cjs
 node check.cjs
 node test-forecast.cjs
 node test-coach.cjs

@@ -1,0 +1,44 @@
+// This is the v1.3 runtime layout. A printed index may resolve to a reprint;
+// u identifies a particular physical copy for the duration of this game.
+export type CardType = 'Hero' | 'Ally' | 'Attachment' | 'Event' | 'Enemy'
+  | 'Location' | 'Treachery' | 'Objective' | 'Objective-Ally' | 'Quest' | 'Campaign'
+export type Sphere = 'Leadership' | 'Tactics' | 'Spirit' | 'Lore' | 'Neutral'
+export type Seat = 0 | 1 | 2 | 3
+
+export interface PrintedCard {
+  readonly name: string
+  readonly type: CardType
+  readonly traits: readonly string[]
+  readonly id?: string
+  readonly unique?: boolean
+  readonly sphere?: Sphere | null
+  readonly cost?: number | 'X' | null
+}
+
+export interface Card extends PrintedCard {
+  readonly i: number
+  readonly u: number
+  readonly owner?: Seat
+  ctrl?: Seat | null
+  r: number
+  d: number
+  p: number
+  a: Card[]
+  t: boolean
+  b: Record<string, unknown>
+  sh: Card[]
+}
+
+export function makeCard(
+  session: { uid: number }, catalog: readonly PrintedCard[],
+  reprints: Readonly<Partial<Record<number, number>>>, index: number
+): Card {
+  const printed = catalog[index]
+  if (!Number.isInteger(index) || !printed) throw new RangeError('Kartu tidak dikenal · ' + index)
+  return { ...printed, i: reprints[index] ?? index, u: ++session.uid,
+    r: 0, d: 0, p: 0, a: [], t: false, b: {}, sh: [] }
+}
+
+export function forSeat(card: Card, seat: Seat): Card {
+  return Object.assign(card, { owner: seat, ctrl: seat })
+}

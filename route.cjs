@@ -1,5 +1,5 @@
 const fs=require('fs');
-module.exports=new Function('data',fs.readFileSync('engine.js','utf8')+`
+module.exports=new Function('data',require('./scripts/engine-source.cjs')+`
 function settings(n){
  const second=n===2?[11,3,4]:trios[5];
  const seats=[trios[4],second,[3,5,7],[2,8,10]].slice(0,n);

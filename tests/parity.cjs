@@ -1,0 +1,73 @@
+// Play the first chapter against fixed v1.3 choices, including legacy journals.
+// Only --record-v13 may update the fixture. It always reads the audited commit.
+const fs = require('node:fs');
+const {execFileSync} = require('node:child_process');
+const {createHash} = require('node:crypto');
+const assert = require('node:assert/strict');
+const base = '214078b6a024e004c7a6a0a02f92aa5e8e39ba88';
+const record = process.argv.includes('--record-v13');
+const reference = record || process.argv.includes('--verify-v13');
+const read = path => reference
+  ? execFileSync('git', ['show', base + ':' + path], {encoding:'utf8', maxBuffer:64*1024**2})
+  : fs.readFileSync(path, 'utf8');
+const fixture = 'tests/reference-v1.3.json';
+const src = read('dist/LOTR-Dark-of-Mirkwood.html').split('<script>')[1].split('</script>')[0]
+  .replace("landscape($('#world'))","void 0").replace("landscape(mini,true)","void 0");
+const json = path => JSON.parse(read(path));
+const standard = json('routes-standard.json');
+const result = {base, games:[]};
+
+function play(n, modern, recording) {
+  main8();clear8();prefs.forecast=true;
+  const {seed, seq} = recording;
+  if (modern) {
+    duoHome(true);action('co-size-'+(n-2));action('co-level-1');
+    const offer=lobby.gift;
+    action('co-start');
+    if(offer)action('co-legacy-0');
+    startDuo({...coConfig,seed});
+  } else if (n === 1) {
+    start(setupRoster({party:trios[4],build:'preset',sc:0,easy:true,seed,
+      camp:freshCamp(trios[4],'solo-test')}),[],{rules:11});
+  } else startDuo(recording.config, [], {rules:11});
+
+  const unit = c => [c.i,c.u,c.ctrl,c.owner,c.d,c.t,c.r,c.p,c.q,c.a.map(unit),c.sh.map(unit)];
+  function snapshot() {
+    const seats = (S.players || [S]).map(p=>[p.threat,p.out,p.hand.map(unit),
+      p.deck.map(unit),p.bin.map(unit),p.dead.map(unit)]);
+    const zones = [S.team,S.fight,S.stage,S.enc,S.ed,S.victory].map(z=>z.map(unit));
+    const prompt = P && [P.title,P.desc,P.mode,P.p,P.opts.map(o=>[o.label,o.sub,o.c?.i,o.c?.u])];
+    sample([S.seed,S.uid,S.round,S.phase,S.first,S.q,S.progress,seats,zones,
+      S.loc && unit(S.loc),prompt,S.end]);
+  }
+  for(const [i,k] of seq.entries()){
+    assert(P?.opts[k], n+'P step '+i+' '+P?.title);
+    snapshot();
+    (n===1?hist:coHist).push(k);
+    P=(n===1?it:coIt).next(k).value;
+  }
+  snapshot();
+  assert(S.end?.win);
+  return {players:n, rules:rulesFor(S.cfg), steps:seq.length, round:S.round, progress:S.progress};
+}
+for (const n of [1,2,3,4]) for (const modern of n===1?[false]:[false,true]) {
+  const recording = modern ? standard[n][0] : json('routes'+n+'.json')[0];
+  const mem = new Map();
+  const storage = {getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v),
+    removeItem:k=>mem.delete(k),key:i=>[...mem.keys()][i],get length(){return mem.size}};
+  const noop = ()=>{};
+  const stub = ()=>({value:'',style:{setProperty:noop},setAttribute:noop,
+    classList:{add:noop,remove:noop,toggle:noop},addEventListener:noop,close:noop,
+    showModal:noop,querySelectorAll:()=>[],querySelector:()=>null});
+  const nodes = {};
+  const document = {body:stub(),documentElement:stub(),querySelector:k=>nodes[k]??=stub(),
+    createElement:stub,querySelectorAll:()=>[],addEventListener:noop};
+  const digest = createHash('sha256');
+  const sample = row=>digest.update(JSON.stringify(row)+'\n');
+  const game = new Function('assert','sample','localStorage','document','window','addEventListener',
+    src+'\nreturn ('+play.toString()+')')(assert,sample,storage,document,{scrollTo:noop,addEventListener:noop},noop);
+  result.games.push({...game(n,modern,recording),digest:digest.digest('hex')});
+}
+if (record) fs.writeFileSync(fixture, JSON.stringify(result,null,2)+'\n');
+else assert.deepEqual(result,JSON.parse(fs.readFileSync(fixture,'utf8')));
+console.log('v1.3 parity:',result.games.length,'wins,',result.games.reduce((a,x)=>a+x.steps,0),'choices');

@@ -1,7 +1,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const catalog=require('./expansions/inventory.json').MEC102.cards;
 const data={...require('./cards.json'),oath:require('./expansions/oath.json')};
-const src=['expansions/oath.js','engine.js','forecast.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n');
+const src=['expansions/oath.js','engine.js','forecast.js'].map(f=>f==='engine.js'?require('./scripts/engine-source.cjs'):fs.readFileSync(f,'utf8')).join('\n');
 new Function('data','assert','catalog','const app={addEventListener(){}};\n'+src+'\n'+run.toString()+'\nrun()')(data,assert,catalog);
 function run(){
  const t=coop.test;

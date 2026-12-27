@@ -1,5 +1,5 @@
 const fs=require('fs'),data=require('./cards.json'),assert=require('assert/strict');
-new Function('data','assert','fs',fs.readFileSync('engine.js','utf8')+`
+new Function('data','assert','fs',require('./scripts/engine-source.cjs')+`
 let ngames=0,total=0,won=0,visited=new Set();
 for(let count of [3,4,2])for(let n=1;n<=Number(process.argv[2]||40);n++)for(let sc=0;sc<3;sc++){
  let seed=n*314,random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);

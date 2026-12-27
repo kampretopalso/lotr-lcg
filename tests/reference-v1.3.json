@@ -1,0 +1,61 @@
+{
+  "base": "214078b6a024e004c7a6a0a02f92aa5e8e39ba88",
+  "games": [
+    {
+      "players": 1,
+      "rules": 11,
+      "steps": 130,
+      "round": 6,
+      "progress": 14,
+      "digest": "377246b4c2a2058138a643215fce972830007e15d80a7ab4cf4e09d955c86eea"
+    },
+    {
+      "players": 2,
+      "rules": 11,
+      "steps": 207,
+      "round": 5,
+      "progress": 19,
+      "digest": "954d36c59dc3b555090753d0b7d7d7f8019f7b9616b12d5433f4aec57e41f550"
+    },
+    {
+      "players": 2,
+      "rules": 14,
+      "steps": 99,
+      "round": 3,
+      "progress": 10,
+      "digest": "e85f27de96ab9aac9ad0657c1399491fd5e0c9d8183d87c93ee33a83215b8c66"
+    },
+    {
+      "players": 3,
+      "rules": 11,
+      "steps": 202,
+      "round": 4,
+      "progress": 12,
+      "digest": "2f6640a156f51d67e808dc18eba04fe416cc44645d4b0a394cb0f449da0bcd27"
+    },
+    {
+      "players": 3,
+      "rules": 14,
+      "steps": 130,
+      "round": 3,
+      "progress": 10,
+      "digest": "842d8d0adf112ff99d17314ef6118b51e60cbf0eb3134988e3ee8c0411d2e75d"
+    },
+    {
+      "players": 4,
+      "rules": 11,
+      "steps": 188,
+      "round": 3,
+      "progress": 10,
+      "digest": "e3682845327ae91c250316df59c14867aebdd00c8c8974a9881a637997b48bc7"
+    },
+    {
+      "players": 4,
+      "rules": 14,
+      "steps": 111,
+      "round": 2,
+      "progress": 10,
+      "digest": "2c534a6ae995605daf4dd2fa867730079e67cc8f5b5bd28d399f51ad41d107be"
+    }
+  ]
+}

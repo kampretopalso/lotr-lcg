@@ -100,7 +100,7 @@ const decks=['Leadership','Tactics','Spirit','Lore','Leadership & Spirit','Lore 
 trios=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,1,6],[11,9,4]],
 plans=[{72:3,13:2,12:3,17:2,16:2,15:3,14:2,58:2,59:2,57:3,26:2,24:3,25:3,64:3,67:2,65:2,60:2,20:3,19:3,71:3},
 {72:3,31:3,29:3,27:3,28:3,30:3,43:3,42:3,38:3,39:3,46:3,48:3,49:3,32:2,33:3,56:3,53:3}],
-phases=['Bekal','Persiapan','Misi','Perjalanan','Pertemuan','Pertempuran','Pemulihan'],
+phases=engineCore.phases,
 types={Hero:'Pahlawan',Ally:'Sekutu',Attachment:'Perlengkapan',Enemy:'Musuh',Location:'Lokasi',Event:'Peristiwa',Quest:'Misi',Treachery:'Muslihat',Objective:'Objektif','Objective-Ally':'Sekutu'};
 function deckList(d){
  return C.flatMap((c,i)=>Array(d<4?i===72?2:c.category==='player'&&c.sphere===decks[d]?3:0:plans[d-4][i]||0).fill(i))
@@ -397,14 +397,14 @@ function* supportShadow(e,s){
 }
 
 
-function rand(){S.seed=(Math.imul(1664525,S.seed)+1013904223)>>>0;return S.seed/4294967296}
-function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function card(i){return {...C[i],i:oathReprints[i]??i,u:++S.uid,r:0,d:0,p:0,a:[],t:false,b:{},sh:[]}}
+function rand(){return engineCore.random(S)}
+function shuffle(a){return engineCore.shuffle(S,a)}
+function card(i){return engineCore.makeCard(S,C,oathReprints,i)}
 function pull(a,c){let i=a.indexOf(c);if(i>=0)return a.splice(i,1)[0]}
 const sum=(a,f)=>a.reduce((n,c)=>n+f(c),0),by=i=>c=>c.i===i,
 heroes=()=>S.team.filter(c=>c.type==='Hero'), allies=()=>S.team.filter(c=>c.type!=='Hero'),
 ready=()=>S.team.filter(c=>!c.t), tired=()=>S.team.filter(c=>c.t),questers=()=>S.team.filter(c=>c.q),
-field=()=>[...S.stage,...S.fight,...(S.loc?[S.loc]:[])],
+field=()=>engineCore.field(S),
 enemies=()=>field().filter(c=>c.type==='Enemy'),locations=()=>field().filter(c=>c.type==='Location'),
 board=()=>S.team.concat(field()),gear=()=>board().flatMap(c=>c.a),has=(c,i)=>c.a.some(by(i)),
 trait=(c,t)=>c.traits.includes(t)||(t==='Gondor'&&has(c,19)),
@@ -442,7 +442,7 @@ function draw(n){
  while(n--&&S.deck.length){
  let c=S.deck.shift();S.hand.push(c);fx('draw',c);note('Menarik '+c.name+'.')
  }}
-function opt(label,v,c,sub){return {label,v,c,sub}}
+const opt=engineCore.option;
 function pickCards(list,sub){return list.map(c=>opt(c.name,c,c,sub?.(c)))}
 // Preview metadata is local to a pending prompt. Never serialize it or
 // advance a second copy of the encounter deck just to inspect a move.
@@ -460,14 +460,14 @@ function* previewChoice(task,context){
  return result.value
 }
 const strikePower=(team,enemy)=>sum(team,h=>atk(h,enemy));
-const netHits=(power,armor)=>Math.max(0,power-armor);
+const netHits=engineCore.netHits;
 function* ask(title,desc,opts,mode='list',extra={}){
  if(!opts.length)return null;
  traceChanges();
- const k=yield {title,desc,opts,mode,...extra};
+ const prompt={title,desc,opts,mode,...extra};
+ const k=yield prompt;
  if(S.tracing)S.batch++;
- if(!opts[k])throw Error('Pilihan tidak tersedia di '+title+' #'+k);
- return opts[k].v
+ return engineCore.answer(prompt,k)
 }
 function* pick(title,desc,list,skip=false,sub){
  if(!list.length)return null;
@@ -976,7 +976,7 @@ function* phase(p){
  pushCause('Akhir fase '+phases[S.phase],'Durasi','Bonus dan pengurangan yang hanya berlaku selama fase ini berakhir.');
  for(let c of board().concat(gear()))c.b={};
  if(S.cave)S.cave.lost=false;
- S.bonus=0;S.together=false;S.spears=false;popCause();checkpoint12(p);S.phase=p;note('Fase '+phases[p]);
+ S.bonus=0;S.together=false;S.spears=false;popCause();checkpoint12(p);engineCore.setPhase(S,p);note('Fase '+phases[p]);
 }
 function* quest(...v){let [c,k,j]=v;return yield* caused('Peserta misi',do_quest(...v),'Misi','Peserta lelah saat berangkat dan tetap menyumbang tekad kecuali dikeluarkan dari misi.')}
 function* do_quest(){
@@ -1421,7 +1421,7 @@ function conclude(state=S){
  }else if(sc===1){
  camp.items=live.flatMap(h=>h.a.filter(permanent).map(a=>[a.i,h.i]));
  const wounded=live.filter(h=>h.d===Math.max(...live.map(c=>c.d)));
- const next=(Math.imul(1664525,state.seed)+1013904223)>>>0;
+ const next=engineCore.nextSeed(state.seed);
  camp.prison=wounded[Math.floor(next/4294967296*wounded.length)].i;
  camp.tied=wounded.length>1;gained=camp.items.map(x=>x[0])
  }else{
@@ -1466,13 +1466,13 @@ function nextConfig(r,seedValue){
 
 // Two to four seats share the encounter board. owner is immutable, ctrl follows control.
 const coop=(()=>{
-const seat=p=>S.players[p],live=p=>seat(p)&&!seat(p).out,order=(from=S.first)=>S.players.map((_,j)=>(from+j)%S.players.length).filter(live),
+const seat=p=>S.players[p],live=p=>seat(p)&&!seat(p).out,order=(from=S.first)=>engineCore.playerOrder(S.players,from),
  next=p=>order(p+1)[0],others=p=>order().filter(j=>j!==p),
  label=p=>'Pemain '+(p+1),mine=(p,list=S.team)=>list.filter(c=>c.ctrl===p),
  ownH=p=>mine(p,heroes()),foes=p=>mine(p,S.fight),free=p=>mine(p,ready()),who=c=>c.ctrl==null?'':label(c.ctrl),
- piece=(i,p)=>Object.assign(card(i),{owner:p,ctrl:p}),toss=c=>{clean(c);c.ctrl=c.owner;if(c.owner!=null)seat(c.owner).bin.push(c);else S.ed.push(c)},
+ piece=(i,p)=>engineCore.forSeat(card(i),p),toss=c=>{clean(c);c.ctrl=c.owner;if(c.owner!=null)seat(c.owner).bin.push(c);else S.ed.push(c)},
  tell=(s,i)=>{S.log.push({msg:s,i,r:S.round,p:S.phase});if(S.log.length>500)S.log.shift()},
- choose=(text,v,c,sub)=>({label:text,v,c,sub}),skip=(t='Lewati')=>choose(t,null),
+ choose=engineCore.option,skip=(t='Lewati')=>choose(t,null),
  options=(a,f)=>a.map(c=>choose(c.name,c,c,f?f(c):[who(c),c.hit_points?life(c)+' nyawa':'',c.type==='Hero'?c.r+' bekal':''].filter(Boolean).join(' · '))),
  blocked=c=>!!c.t||has(c,115),active=()=>S.team.concat(field()),unique=c=>!c.unique||!active().concat(gear()).some(k=>k.name===c.name),
  encounter=i=>i>=73&&i<=117,stock=(p,c)=>ownH(p).filter(h=>match(h,c.sphere)),funds=(p,c)=>sum(stock(p,c),h=>h.r),
@@ -1480,9 +1480,9 @@ const seat=p=>S.players[p],live=p=>seat(p)&&!seat(p).out,order=(from=S.first)=>S
  win=(ok,msg)=>{S.end={win:ok,msg};throw S.end};
 function* ask(p,title,desc,opts,extra={}){
  if(!opts.length||!live(p))return null;
- let k=yield {p,title,desc,opts,...extra};
- if(!Number.isInteger(k)||!opts[k])throw Error('Pilihan tidak valid · '+title);
- return opts[k].v
+ const prompt={p,title,desc,opts,...extra};
+ const k=yield prompt;
+ return engineCore.answer(prompt,k)
 }
 function* pick(p,title,desc,a,pass=false,f){
  if(!a.length)return null;
@@ -1954,7 +1954,7 @@ function* expirePhase2(){
  S.bonus=0
 }
 function* phase2(n){
- yield* expirePhase2();if(S.cave)S.cave.lost=false;checkpoint12(n);S.phase=n;tell('Ronde '+S.round+' · '+phases[n]);
+ yield* expirePhase2();if(S.cave)S.cave.lost=false;checkpoint12(n);engineCore.setPhase(S,n);tell('Ronde '+S.round+' · '+phases[n]);
 }
 function* selectMany(p,t,a,verb,detail,enemy){
  let sel=[];
@@ -2423,7 +2423,7 @@ function summary(){
  if(S.sc===1){
  c.items=heroes().flatMap(h=>h.a.filter(permanent).map(a=>[a.i,h.i]));
  let a=heroes().filter(h=>h.d===Math.max(...heroes().map(x=>x.d)));
- c.prison=a[Math.floor(((Math.imul(1664525,S.seed)+1013904223)>>>0)/4294967296*a.length)].i
+ c.prison=a[Math.floor(engineCore.nextSeed(S.seed)/4294967296*a.length)].i
  }
  if(S.paths){if(darkChapter(c,S.sc))pathResolution(S,c);else c.paths=structuredClone(S.paths);c.log.at(-1).paths=structuredClone(c.paths)}
  if(S.sc===2)c.reward=S.team.some(by(131))||!!S.mendor;
