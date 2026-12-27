@@ -1,0 +1,161 @@
+// Campaign pool and decisions are replayed from the chapter's immutable input.
+// Adaptations have Setup, not Permanent. The owner reselects a hero each chapter.
+function initPaths(camp,sc){
+ if(!darkChapter(camp,sc)&&!camp?.rangerFrom)return;
+ S.paths=structuredClone(camp.paths||{adapt:[],used:[],burdens:[],tokens:0,waste:[],ranger:[]});
+ if(!darkChapter(camp,sc))return;
+ S.paths.burdens.push(sc===3?M.stalk:M.shiny);
+ for(const i of S.paths.burdens)S.enc.push(card(i))
+}
+function pathResolution(state,camp){
+ const pool=camp.paths=structuredClone(state.paths);
+ if(state.sc===3&&pool.tokens>=6)pool.burdens.push(M.guilt);
+ if(state.sc===4)camp.completed=true;
+ return state.sc===3?[...pool.adapt,...pool.burdens]:[M.shiny,...(pool.waste.length?[M.waste]:[]),...(pool.ranger.length?[M.ranger]:[])]
+}
+function pathRules({players,seat,pick,yes,choice,make,attach,detach,hit,heal,progress,draw,reveal,raise,log}){
+ const owned=p=>oathMine(p,heroes());
+ function* setup(){
+  if(!S.paths)return;
+  const pool=S.paths,camp=S.cfg.camp;
+  if(camp.full&&S.sc>=3){
+   // Reattach only the permanent cards still in the pool to their named heroes.
+   for(const [i,id] of camp.items){
+    const h=heroes().find(by(id));
+    if(h&&[133,137].includes(i))yield* attach(h,card(i))
+   }
+   if(withMendor(camp)){
+    S.team.push(make(131,players()[0]));
+    log('Mendor bergabung dengan pemain pertama atas hasil kampanye inti.',131)
+   }
+  }
+  for(const p of players()){
+   const s=seat(p);
+   if(!S.cfg.camp.log.length&&S.cfg.camp.rangerFrom&&
+    (yield* yes(p,'Ranger Sense','Hadiah kampanye sebelumnya. Kocok satu salinan ke dek sebelum menentukan tangan awal?','Tambahkan Ranger Sense')))pool.ranger.push(p);
+   if(pool.ranger.includes(p)){
+    s.deck.push(...s.hand.splice(0),make(M.ranger,p));shuffle(s.deck);s.hand=s.deck.splice(0,6)
+   }
+   if(!darkChapter(camp,S.sc))continue;
+   if(S.sc===3){
+    const choices=M.adapt.filter(i=>!pool.adapt.includes(i)).map(i=>make(i,p));
+    const a=yield* pick(p,'Pilih Adaptation','Satu salinan tiap jenis untuk tim. Ikon bekal berlaku selama terpasang. Aksi hanya sekali sepanjang kampanye.',choices,false,c=>c.icon+' · '+c.effect_summary.split('Aksi — ')[1].split(' Batas')[0]);
+    pool.adapt[p]=a.i
+   }
+   const a=make(pool.adapt[p],p);
+   const h=yield* pick(p,a.name,'Pilih pahlawanmu untuk mendapat ikon '+a.icon+'. '+(pool.used.includes(a.i)?'Aksi sudah dipakai di The Oath.':a.effect_summary),owned(p));
+   yield* attach(h,a);
+   (pool.hosts??=[])[p]=h.i
+  }
+ }
+ function afterHands(){
+  if(!darkChapter(S.cfg.camp,S.sc)||S.sc!==4)return;
+  for(const p of players()){
+   seat(p).hand.push(make(M.waste,p));S.paths.waste.push(p)
+  }
+  log('No Time to Waste! · Setiap pemain mendapat satu kartu setelah tangan awal ditetapkan.',M.waste)
+ }
+ function* resolve(){
+  if(!S.end?.win||!darkChapter(S.cfg.camp,S.sc)||S.sc!==4)return;
+  const pool=S.paths;
+  pool.high=Math.max(...(S.players||[S]).map(s=>s.threat));
+  if(pool.high>=40)return;
+  // Finish only after all available seats have recorded their individual choice.
+  const won=S.end;S.end=null;
+  for(const p of players()){
+   if(pool.ranger.includes(p))continue;
+   if(yield* yes(p,'Ranger Sense','Ancaman tertinggi '+pool.high+' di bawah 40. Tambahkan satu salinan ke dek dan kumpulan kampanye? Hadiah untuk kampanye berikutnya tetap tersedia.','Terima Ranger Sense')){
+    seat(p).deck.push(make(M.ranger,p));pool.ranger.push(p)
+   }
+  }
+  S.end=won
+ }
+ function endRound(){
+  if(!darkChapter(S.cfg.camp,S.sc))return;
+  if(S.sc===3){
+   const n=++S.paths.tokens;
+   log('The Oath · '+n+' token akhir ronde. '+(n>=6?'Kemenangan akan membawa Guilty Conscience.':'Sisa '+(6-n)+' ronde sebelum beban tambahan.'),M.oath)
+  }
+  for(const h of heroes())if(has(h,M.guilt))raise(h.ctrl??0,2,C[M.guilt].name)
+ }
+ function actions(p){
+  if(!S.paths)return [];
+  const options=[];
+  for(const h of owned(p))for(const a of h.a){
+   if(S.paths.used.includes(a.i))continue;
+   if(a.i===M.guilt&&h.r>=2||
+      a.i===M.lore&&seat(p).hand.length>=3&&heroes().some(x=>x.d)||
+      a.i===M.tactics&&oathMine(p,S.fight).length||
+      a.i===M.spirit&&!h.t&&locations().some(l=>!stageProtected(l))||
+      a.i===M.lead&&h.r&&heroes().some(x=>x.t))options.push(a)
+  }
+  return options
+ }
+ function* use(p,a){
+  const h=owned(p).find(x=>x.a.includes(a)),i=a.i,t=a.name,s=seat(p);
+  if(!h||!actions(p).includes(a))return false;
+  if(i===M.guilt){h.r-=2;yield* detach(a);return}
+  const list=i===M.lore?heroes().filter(x=>x.d):i===M.lead?heroes().filter(x=>x.t):i===M.spirit?locations().filter(l=>!stageProtected(l)):oathMine(p,S.fight);
+  const k=yield* pick(p,t,a.effect_summary+(i===M.tactics&&life(h)===1?' Perhatian, '+h.name+' akan gugur.':''),list,true);
+  if(!k)return false;
+  S.paths.used.push(i);log(t+' · Aksi sekali per kampanye dicatat di jurnal.',i);
+  if(i===M.lead){h.r--;k.t=false;log(k.name+' siap kembali.',i)}
+  if(i===M.spirit){h.t=true;yield* progress(3,k)}
+  if(i===M.tactics){yield* hit(h,1,t);yield* hit(k,3,t)}
+  if(i===M.lore){
+   for(let j=1;j<=3;j++){
+    const c=yield* pick(p,t,'Buang kartu '+j+' dari 3 untuk memulihkan '+k.name+'.',s.hand);
+    s.bin.push(pull(s.hand,c))
+   }
+   heal(k,k.d)
+  }
+ }
+ function* event(p,c){
+  const s=seat(p),waste=c.i===M.waste;
+  const special=yield* choice(p,c.name,c.effect_summary,waste?'Keluarkan · −3 ancaman tim dan buka kartu':'Keluarkan · Pilih dari 4 kartu','Tarik 1 kartu · Simpan di kumpulan');
+  if(!special){s.bin.push(c);draw(p,1);return}
+  pull(waste?S.paths.waste:S.paths.ranger,c.owner??p);
+  (S.paths.spent??=[]).push([p,c.i]);
+  log(c.name+' dikeluarkan dari permainan dan kumpulan kampanye.',c.i);
+  if(waste){
+   for(const j of players())raise(j,-3,c.name);
+   yield* reveal()
+  }else{
+   const a=s.deck.splice(0,4);
+   if(!a.length)return;
+   const k=yield* pick(p,c.name,'Ambil satu kartu ke tangan.',a);
+   s.hand.push(pull(a,k));
+   const order=[];
+   while(a.length>1)order.push(pull(a,yield* pick(p,c.name,'Pilih kartu urutan '+(order.length+1)+' dari atas dek.',a)));
+   s.deck.unshift(...order,...a)
+  }
+ }
+ function* treachery(c){
+  if(c.i===M.shiny){
+   for(const p of players()){
+    if(yield* yes(p,c.name,'Setiap pahlawanmu mendapat 1 bekal. Ancamanmu naik dari '+seat(p).threat+' menjadi '+(seat(p).threat+5)+'.','Ambil bekal dan +5 ancaman')){
+     for(const h of owned(p))h.r++;
+     raise(p,5,c.name)
+    }
+   }
+   return false
+  }
+  const high=Math.max(...heroes().map(h=>h.threat_cost));
+  const a=heroes().filter(h=>h.threat_cost===high);
+  const h=a.length===1?a[0]:yield* pick(players()[0],c.name,'Biaya ancaman tertinggi seri di '+high+'. Pemain pertama menentukan penerima.',a);
+  if(!h)return false;
+  c.type='Attachment';c.traits=['Adaptation'];
+  yield* attach(h,c);return true
+ }
+ function stalk(){
+  const source=S.enc.some(by(94))?S.enc:S.ed.some(by(94))?S.ed:null;
+  const sniper=source?pull(source,source.find(by(94))):card(154);
+  clean(sniper);S.stage.push(sniper);shuffle(S.enc);
+  log('Stalking Goblin · Goblin Sniper dari '+(source===S.enc?'dek pertemuan':source?'buangan':'koleksi')+' masuk area ancaman.',M.stalk)
+ }
+ function shadow(e,c){
+  pull(e.sh,c);clean(c);S.stage.push(c);
+  log('Bayangan · Stalking Goblin masuk area ancaman.',M.stalk)
+ }
+ return {setup,afterHands,resolve,endRound,actions,use,event,treachery,stalk,shadow}
+}

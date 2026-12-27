@@ -12,12 +12,14 @@ function resultPanel(){
 
 // Keep old v0.8 keys readable. One slot per training table, independent of real games.
 const practiceKey='lotr09-practice-';
-const soloSlot=c=>c.lesson?practiceKey+'1':saveKey;
+const soloSlot=c=>c.lesson?practiceKey+'1':c.sc===3?'lotr-oath-solo':c.sc===4?'lotr-caves-solo':saveKey;
 const coopSlot=c=>c.lesson8?practiceKey+c.seats.length:duoKey+c.id;
 function practiceFile(f){return !!(f.cfg?.lesson||f.config?.lesson8)}
 function archiveRows(){
  const solo=read8(saveKey),rows=[...duoList(),...campaignCopies()];
  if(solo?.cfg&&!solo.cfg.camp)rows.push(solo);
+ const oath=read8('lotr-oath-solo');if(oath?.cfg?.sc===3)rows.push(oath);
+ const caves=read8('lotr-caves-solo');if(caves?.cfg?.sc===4)rows.push(caves);
  for(const n of [1,2,3,4]){
   const f=read8(practiceKey+n);
   if(!f||!practiceFile(f))continue;
@@ -41,19 +43,21 @@ function archiveGroup(lesson){
  saveRows.forEach((file,index)=>{
   if(practiceFile(file)!==lesson)return;
   const config=file.config||file.cfg;
-  const mode=lesson?'Latihan':config.camp?'Kampanye':'Mandiri';
+  const mode=lesson?'Latihan':config.camp?.mini?'Mini-kampanye':config.camp?.full?'Mirkwood Paths':config.camp?'Kampanye inti':'Mandiri';
   const players=config.seats?.length||1;
-  const oldSession=file.rules!==11&&!file.rest&&!file.prep&&file.win==null;
+  const oldSession=file.rules!==(config.sc===4?12:11)&&!file.rest&&!file.prep&&file.win==null;
   const meta=mode+' · '+players+' pemain'+(file.copy?' · Salinan':'')+(oldSession?' · Aturan lama sampai skenario selesai atau diulang':'');
   const between=file.prep||file.rest;
-  const completed=file.win===true&&config.seats&&config.camp&&config.sc===2;
-  const chapter=completed?3:(between?.sc??config.sc);
-  const title=scenarios[chapter]||(chapter===3?'Kampanye selesai':'Sesi tidak dikenali');
+  const completed=file.win===true&&config.camp&&config.sc+1===campaignEnd(config.camp);
+  const chapter=completed?campaignEnd(config.camp):(between?.sc??config.sc);
+  const title=chapter===campaignEnd(config.camp)&&config.camp?'Kampanye selesai':scenarios[chapter]||'Sesi tidak dikenali';
   let state='Ronde '+(file.round||1);
-  if(completed||between)state=chapter===3?'Tamat':'Persiapan bab '+(chapter+1);
+  if(completed||between)state=chapter===campaignEnd(config.camp)?'Tamat':'Persiapan bab '+chapterNo(config.camp,chapter);
   else if(file.win===true||file.outcome==='won')state='Menang';
   else if(file.win===false||file.outcome==='lost')state='Kalah';
   else if(phases[file.phase])state+=' · '+phases[file.phase];
+  if(config.camp?.full)state=(completed?'5 bab selesai':'Bab '+chapterNo(config.camp,chapter)+' / 5')+' · '+state;
+  else if(completed&&!config.camp.mini)state+=' · Bisa lanjut ke The Oath';
   const when=new Date(file.time).toLocaleString('id-ID');
   const load=btn('v8-load-'+index,'Muat','dbGold','Muat '+title+' · '+meta+' · '+state+' · '+when);
   cards.push('<article class="slot8"><div><div class="cap">'+meta+'</div><h3>'+title+
@@ -117,7 +121,7 @@ function cardLabel9(c,hand,tags,selected,available){
  if(selected)words.push('Dipilih');else if(available)words.push('Bisa dipilih');
  if(hand&&c.cost!=null)words.push('Biaya '+c.cost);
  if(c.type==='Hero')words.push('Bekal '+c.r);
- if(c.engagement_cost!=null)words.push('Ambang '+c.engagement_cost);
+ if(c.engagement_cost!=null)words.push('Ambang '+effectiveCost(c));
  if(c.willpower!=null)words.push('Tekad '+wp(c));
  if(c.hit_points)words.push('Serangan '+atk(c),'Pertahanan '+def(c),'Sisa nyawa '+life(c));
  if(c.threat!=null)words.push('Ancaman '+risk(c));

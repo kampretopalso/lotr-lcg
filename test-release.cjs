@@ -27,7 +27,7 @@ function storage(entries) {
 }
 
 function build(version) {
-  const html = fs.readFileSync('dist/LOTR-v' + version + '.html', 'utf8');
+  const html = fs.readFileSync(version==='dark'?'dist/LOTR-Dark-of-Mirkwood.html':'dist/LOTR-v' + version + '.html', 'utf8');
   const source = html.split('<script>')[1].split('</script>')[0]
     .replace("landscape($('#world'))", "void 0")
     .replace('landscape(mini,true)', 'void 0');
@@ -107,7 +107,7 @@ function build(version) {
 
 const previous = process.argv[2] || '1.0';
 const oldGame = build(previous);
-const newGame = build('1.2');
+const newGame = build('dark');
 let restored = 0;
 function compare(before, after, label) {
   // Driven by Shadow had a spurious printed Surge keyword. Compare every other field.
@@ -386,4 +386,4 @@ for (const players of [1,2,3,4]) {
     }
   }
 }
-console.log('v'+previous+' → v1.2',restored,'restores passed');
+console.log('v'+previous+' → The Dark of Mirkwood',restored,'restores passed');

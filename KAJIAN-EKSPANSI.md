@@ -1,6 +1,6 @@
 # Kajian awal · The Dark of Mirkwood dan empat starter deck
 
-**Status** · Inventaris terpisah disiapkan untuk integrasi setelah v1.2 RC1. Belum ada perubahan pada kumpulan kartu, dek, atau skenario yang bisa dimainkan. Sumbernya lima buku aturan PDF dan lima pasang CSV serta Markdown yang diberikan pemain.
+**Status** · [The Oath](THE-OATH.md) dan [The Caves of Nibin-Dûm](THE-CAVES.md) tersedia sebagai skenario mandiri di [versi uji](dist/LOTR-Dark-of-Mirkwood.html). [Mini-kampanye dua bab](MINI-KAMPANYE.md) tersedia dengan jurnal baru. [Mirkwood Paths](MIRKWOOD-PATHS.md) meneruskan jurnal inti hingga bab kelima. Empat dek starter masih dalam persiapan. Sumbernya lima buku aturan PDF dan lima pasang CSV serta Markdown yang diberikan pemain.
 
 ## Hasil pemeriksaan data
 
@@ -49,13 +49,13 @@ node test-expansions.cjs
 - **quantity** menunjukkan stok cetakan. **starter** menghitung salinan susunan awal termasuk tiga pahlawan. Selisihnya tersedia untuk menyusun dek.
 - **pool** memisahkan kartu misi, pertemuan, dan kampanye. Hitungan pertemuan berikut mencakup The Goblins sebelum instruksi persiapan memindahkan kartu. The Oath memiliki 33 salinan Standar dan 25 Mudah. The Caves of Nibin-Dûm memiliki 36 Standar dan 28 Mudah. Angka nol pada kolom Mudah mengeluarkan kartu. Kolom kosong mempertahankan stok Standar.
 - **campaign** memisahkan 17 salinan nomor 41–51. Hanya instruksi kampanye yang dapat memasukkannya. **review** menandai delapan baris dengan catatan sumber untuk diperiksa sebelum implementasi.
-- Inventaris berisi metadata. Teks lengkap tetap mengacu pada berkas sumber pemain. Proses pembuatan HTML tidak memuat inventaris ini.
+- Inventaris berisi metadata. Teks lengkap tetap mengacu pada berkas sumber pemain. Proses pembuatan HTML memuat data terjemahan The Oath dari berkas terpisah di expansions/oath.json.
 
 ## Urutan integrasi yang disarankan
 
 1. Gunakan identitas cetakan untuk menghubungkan teks, terjemahan, ilustrasi dan efek. Uji benturan judul dengan kartu inti, termasuk Glóin.
 2. Tinjau delapan catatan koreksi di kolom notes sebelum menerjemahkan efek. Contohnya mencakup Dáin, Ered Luin Miner, Healing Herbs, Nori, Dwarf Pipe, Silvan Refugee, Helm of Secrecy, dan The Oath. Beberapa koreksi sudah tercermin dalam data. Periksa ejaan Great Spider pada teks pemicunya.
-3. Implementasikan The Oath dan The Caves of Nibin-Dûm secara mandiri memakai dek inti. Lanjutkan ke mini-kampanye dan perpindahan dari bab 3 ke 4 lewat salinan jurnal. Uji solo, empat pemain, Mudah, Standar, dan muat ulang di tengah setiap pemicu baru.
+3. Jalankan `node test-mirkwood.cjs` untuk memeriksa perpindahan dari bab 3 ke 4 lewat salinan jurnal inti. Uji solo, empat pemain, Mudah, Standar, dan muat ulang di tengah setiap pemicu baru.
 4. Uji Dwarves sebagai dek pertama untuk memeriksa pengaruh status siap terhadap perkiraan. Lanjutkan Gondor, Elves, dan Rohan. Uji tiap dek melawan skenario inti sebelum menggabungkan paket.
 
 Kajian ini memeriksa inventaris, susunan dek, dan interaksi utama. Validasi seluruh teks kartu dan kombinasi efek tetap menjadi pekerjaan saat integrasi.

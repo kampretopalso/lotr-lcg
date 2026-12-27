@@ -3,7 +3,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const files = new Map([
-  ['/', 'LOTR-v1.2.html'],
+  ['/', 'LOTR-Dark-of-Mirkwood.html'],
+  ['/LOTR-Dark-of-Mirkwood.html', 'LOTR-Dark-of-Mirkwood.html'],
+  ['/LOTR-The-Oath.html', 'LOTR-The-Oath.html'],
   ['/LOTR-v1.2.html', 'LOTR-v1.2.html'],
   ['/LOTR-v1.1.html', 'LOTR-v1.1.html'],
   ['/LOTR-v1.0.html', 'LOTR-v1.0.html'],
@@ -25,4 +27,4 @@ http.createServer((req, res) => {
     res.writeHead(200, {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
     res.end(content);
   });
-}).listen(5197,'127.0.0.1',()=>console.log('http://127.0.0.1:5197/LOTR-v1.2.html'));
+}).listen(5197,'127.0.0.1',()=>console.log('http://127.0.0.1:5197/LOTR-Dark-of-Mirkwood.html'));

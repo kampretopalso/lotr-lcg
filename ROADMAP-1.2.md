@@ -4,6 +4,8 @@
 
 **Tujuan rilis** · Setelah latihan, pemain baru bisa menuntaskan ronde kedua sendiri, memperkirakan akibat pilihannya, dan tahu kapan rekan dapat membantu. Pemain berpengalaman tetap bisa bermain dengan jumlah klik yang sama saat bantuan dimatikan.
 
+**Evaluasi terbaru** · Tahap 1–4 dan pemeriksaan teknis tahap 5 lulus. Dua butir terakhir tetap terbuka sampai uji pemula dan tinjauan temuan selesai. [Hasil uji bab V](UJI-BAB-V.md) berlaku untuk versi ekspansi. Lihat [usulan urutan pengembangan sampai v2.0](ROADMAP-2.0.md).
+
 ## Kenapa ini dulu?
 
 v1.1 sudah menyediakan latihan satu ronde, saran solo, pendar kartu, angka pertempuran, riwayat, dan putar ulang efek. Langkah berikutnya ialah menghubungkan ketiganya saat pemain ragu. Sebelum memilih, pemain bisa melihat dampaknya. Setelah memilih, ia bisa melihat apa yang mengubah hasilnya. Saat giliran berpindah, rekannya bisa memahami apa yang perlu dilakukan.

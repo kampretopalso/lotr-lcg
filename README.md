@@ -1,8 +1,18 @@
-# The Lord of the Rings · The Card Game · v1.2 RC1
+# The Lord of the Rings · The Card Game · The Dark of Mirkwood
 
-Permainan kartu berbahasa Indonesia untuk 1–4 pemain di satu perangkat. Tersedia mode solo, kooperatif bergantian, tiga skenario, kampanye, penyusun dek, dan latihan satu ronde.
+Permainan kartu berbahasa Indonesia untuk 1–4 pemain di satu perangkat. Tersedia mode solo, kooperatif bergantian, lima skenario mandiri, Mirkwood Paths lima bab, mini-kampanye dua bab, penyusun dek, dan latihan satu ronde.
 
-## Mulai
+[Hasil uji kooperatif bab V](UJI-BAB-V.md) · [Status v1.2 dan usulan sampai v2.0](ROADMAP-2.0.md)
+
+## Mirkwood Paths · Lima bab
+
+Pilih **Mulai Permainan → Mirkwood Paths · 5 bab** untuk memulai di Passage Through Mirkwood. Jika sudah menamatkan kampanye inti, muat jurnalnya lewat **Simpan / Muat** lalu pilih **Lanjut ke The Oath · Bab 4**. Game membuat salinan jurnal sehingga hasil tiga bab tetap tersedia. Lihat [panduan Mirkwood Paths](MIRKWOOD-PATHS.md) untuk aturan pahlawan, bantuan dan beban.
+
+## The Dark of Mirkwood · Versi uji
+
+Buka [The Dark of Mirkwood](dist/LOTR-Dark-of-Mirkwood.html) dan pilih **Permainan mandiri**. Panduan [The Oath](THE-OATH.md) dan [The Caves of Nibin-Dûm](THE-CAVES.md) menjelaskan tujuan tahap, susunan kartu dan penyimpanan. Kedua skenario memakai dek pemain dari set inti. Untuk memainkan keduanya berurutan, pilih **Mulai Permainan → Mini-kampanye · The Dark of Mirkwood**. Lihat [panduan mini-kampanye](MINI-KAMPANYE.md) untuk bantuan, beban dan hadiah akhir. Proses build mempertahankan berkas v1.2 RC1 dan The Oath sebelumnya.
+
+## Mulai dengan v1.2 RC1
 
 Unduh [HTML siap main](dist/LOTR-v1.2.html) dan buka di browser. Gambar, font, logika, dan efek audio sudah disematkan. Gunakan **Pengaturan → Uji efek** untuk pratinjau, atau ikuti [panduan latihan](PANDUAN.md). Data permainan tersimpan di browser pada alamat yang dipakai. Mengganti port atau membuka berkas HTML lain dapat membuat simpanan lama tidak terlihat.
 
@@ -22,7 +32,7 @@ Setelah **Latihan satu ronde**, pilih **Lanjut dengan petunjuk** atau **Main man
 
 ## Pratinjau keputusan
 
-Lihat [panduan pratinjau keputusan](PRATINJAU-1.2.md) untuk membandingkan peserta misi, sumber bekal, sasaran perlengkapan, pembela, dan penyerang. Buka **Pengaturan → Bantuan bermain → Pratinjau keputusan** untuk mengaktifkan atau mematikan semua pratinjau. [Roadmap](ROADMAP-1.2.md) dan [kajian paket tambahan](KAJIAN-EKSPANSI.md) menjelaskan rencana selanjutnya. Ekspansi belum aktif.
+Lihat [panduan pratinjau keputusan](PRATINJAU-1.2.md) untuk membandingkan peserta misi, sumber bekal, sasaran perlengkapan, pembela, dan penyerang. Buka **Pengaturan → Bantuan bermain → Pratinjau keputusan** untuk mengaktifkan atau mematikan semua pratinjau. [Roadmap](ROADMAP-1.2.md) dan [kajian paket tambahan](KAJIAN-EKSPANSI.md) menjelaskan rencana selanjutnya. Ekspansi tetap terpisah dari HTML v1.2 RC1.
 
 ## Versi 1.1
 
@@ -66,6 +76,10 @@ node test-coach.cjs
 node test-team.cjs
 node test-history.cjs
 node test-expansions.cjs
+node test-oath.cjs
+node test-caves.cjs
+node test-mini.cjs
+node test-mirkwood.cjs
 node test8.cjs
 node test9.cjs
 node test-release.cjs

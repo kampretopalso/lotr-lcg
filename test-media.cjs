@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
-const html=fs.readFileSync('dist/LOTR-v1.2.html','utf8');
+const html=fs.readFileSync('dist/LOTR-Dark-of-Mirkwood.html','utf8');
 const bank=JSON.parse(html.split('<script id="soundBank" type="application/json">')[1].split('</script>')[0]);
 const js=html.split('<script>')[1].split('</script>')[0];
 assert.equal(Object.keys(bank).length,32);
@@ -21,6 +21,13 @@ const run=new Function('assert','document','window','localStorage','bank',js+`
   assert(modal.innerHTML.includes('fullArt artNo'+i));
   assert(!modal.innerHTML.includes('undefined'));
  }
+ galleryFilter='the dark of mirkwood';
+ assert.equal(galleryCards().length,51);assert(paintGallery().includes('oathMark'));
+ for(const [,i] of galleryCards()){
+  viewArt(i);assert(modal.innerHTML.includes('MEC102-'));assert(!modal.innerHTML.includes('undefined'))
+ }
+ galleryFilter='the caves of nibin-dum';
+ assert.equal(galleryCards().length,35);
  galleryFilter='eowyn';
  assert.deepEqual(galleryCards().map(([,i])=>i),[6]);
  const used=new Set(['card_hover','handoff_open','ui_click','ui_save']);
@@ -37,6 +44,7 @@ const run=new Function('assert','document','window','localStorage','bank',js+`
  }
  S.phase=5;
  assert.deepEqual(soundtrack(),['combat_bgm','amb_dol_guldur']);
+ setRealm(3,true);assert.deepEqual(soundtrack(),['combat_bgm','amb_mirkwood']);
  used.add(soundtrack()[0]);
  S.end={win:true};
  assert.deepEqual(soundtrack(),[null,null]);

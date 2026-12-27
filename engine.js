@@ -2,6 +2,100 @@
 'use strict';
 const C=data.cards, scenarios=Object.keys(data.meta.encounter_decks);
 C.push({name:'Orc Guard',type:'Enemy',traits:['Orc'],attack:1,defense:1,hit_points:1,threat:0,engagement_cost:0,effect_summary:'Penjaga dari atas dek pemain.'});
+// Keep every original array index, including the synthetic Orc Guard at 138.
+const O={raid:139,forest:140,rear:141,spiders:142,great:143,eaves:144,grove:145,gate:146,den:147,trail:148,camp:149,speed:151,troop:153,runners:155,scavengers:156,wargs:157,upon:158,eyes:159,arrows:160};
+const oathReprints={150:83,152:79,154:94};
+if(data.oath){
+ C.push(...data.oath);scenarios.push('The Oath');
+ data.meta.encounter_decks['The Oath']={sets:['The Oath','The Goblins'],copies_normal:33}
+}
+// MEC102 #4–7 and #27–40 follow The Oath. The Goblins (#19–26) are shared.
+const B={dark:161,surprise:162,chasm:163,keepers:164,chief:165,pillar:166,torch:167,troll:168,warg:169,tunnels:170,passage:171,paths:172,mine:173,dungeon:174,stairs:175,ruin:176,lost:177,eyes:178};
+if(data.caves){
+ if(C.length!==B.dark||data.caves.length!==18)throw Error('Urutan kartu MEC102 tidak sesuai.');
+ C.push(...data.caves);scenarios.push(C[B.dark].scenario);
+ data.meta.encounter_decks[scenarios[4]]={sets:[scenarios[4],'The Goblins'],copies_normal:36}
+}
+const M={stalk:179,shiny:180,guilt:181,lore:182,tactics:183,spirit:184,lead:185,adapt:[182,183,184,185],waste:186,ranger:187,oath:188,caves:189};
+if(data.paths){
+ if(C.length!==M.stalk||data.paths.length!==11)throw Error('Data kampanye MEC102 tidak lengkap.');
+ C.push(...data.paths)
+}
+const chapterNo=(camp,sc)=>sc-(camp?.mini?3:0)+1;
+const campaignEnd=camp=>camp?.mini||camp?.full?5:3;
+const campaignLength=camp=>camp?.mini?2:campaignEnd(camp);
+const darkChapter=(camp,sc)=>sc>=3&&campaignEnd(camp)===5;
+const campaignCards=camp=>camp.mini?[M.oath,M.caves]:camp.full?[128,129,130,M.oath,M.caves]:[128,129,130];
+function requirePaths(camp,sc){
+ if(!darkChapter(camp,sc)||camp.log?.length!==chapterNo(camp,sc)-1||
+    camp.log.some((row,j)=>row.sc!==j+(camp.mini?3:0))||camp.mini&&camp.full)
+  throw Error('Urutan jurnal tidak sesuai. Selesaikan bab sebelumnya dahulu.');
+ if(camp.full&&(![135,136].includes(camp.burden)||!camp.support))throw Error('Catatan bantuan atau beban inti tidak lengkap.');
+}
+const withMendor=camp=>!!(camp.reward||camp.legacy||camp.legacyFrom&&camp.legacy!==false);
+function* mendorResponse(players,ask,drawCard){
+ const m=S.team.find(by(131));
+ if(m?.t&&(yield* ask(m))) {
+  m.t=false;
+  for(const p of players())drawCard(p,1)
+ }
+}
+const campaignCard=sc=>sc===3?M.oath:sc===4?M.caves:128+sc;
+function prepareCaves(){
+ if(S.campaign)requirePaths(S.cfg.camp,S.sc);
+ for(const i of [B.chief,B.pillar,B.torch])S.enc.splice(S.enc.findIndex(by(i)),1);
+ S.cave={placed:0,round:1}
+}
+const caveStage=()=>S?.sc===4?S.q-B.dark+1:0;
+const caveTorch=()=>gear().find(by(B.torch));
+const caveDark=()=>locations().filter(c=>trait(c,'Dark'));
+const caveTorchActions=p=>S.sc===4&&caveDark().length?gear().filter(c=>c.i===B.torch&&!c.t&&(!S.players||c.ctrl===p)):[];
+const cavePillar=c=>c?.i===B.pillar;
+const pillarTargets=p=>S.q===B.chasm&&S.phase===5&&(!S.players||p===S.first)?S.stage.filter(c=>cavePillar(c)&&c.d<4):[];
+const caveChiefSafe=c=>c.i===B.chief&&(S?.q!==B.keepers||S.progress<8);
+const attackHits=(e,power)=>caveChiefSafe(e)||e.b.noCombat?0:netHits(power,def(e));
+const effectiveCost=e=>S?.q===B.surprise&&S.phase===4&&e.type==='Enemy'?0:e.engagement_cost;
+const caveStageCap=()=>S.sc===4&&S.stage.some(by(B.mine))?Math.max(0,4-(S.cave.round===S.round?S.cave.placed:0)):Infinity;
+const allowedProgress=n=>takesProgress()?Math.min(Math.max(0,n),caveStageCap()):0;
+function countCaveProgress(n){
+ if(S.sc!==4)return;
+ if(S.cave.round!==S.round){S.cave.placed=0;S.cave.round=S.round}
+ S.cave.placed+=n
+}
+function stageProtected(c){
+ return (c.i===B.stairs||c.i===B.pillar)&&S.stage.includes(c)
+}
+function caveProjection(c){
+ if(!cavePillar(c))return life(c)+' nyawa · '+def(c)+' pertahanan';
+ return c.d+' / 4 luka · '+def(c)+' pertahanan'
+}
+function prepareOath(){
+ if(S.campaign)requirePaths(S.cfg.camp,S.sc);
+ S.stage.push(pull(S.enc,S.enc.find(by(O.eaves))));
+ S.oathTroop=pull(S.enc,S.enc.find(by(O.troop)));
+}
+function oathMine(p,list){return S.players?list.filter(h=>h.ctrl===p):list}
+function oathReturn(e){
+ if(pull(S.fight,e)){e.eng=false;if(S.players)e.ctrl=null;S.stage.push(e)}
+}
+function oathBlocked(){
+ if(S.q===O.forest&&!S.victory.some(by(O.trail)))return 'Jelajahi Goblin Trail hingga masuk area kemenangan.';
+ if(S.q===O.rear&&enemies().some(by(O.troop)))return 'Kalahkan Goblin Troop untuk menuntaskan misi.';
+ return ''
+}
+function oathDens(){
+ return S.sc===3&&S.phase===2&&[...S.enc,...S.ed].some(c=>trait(c,'Spider'))?locations().filter(by(O.den)):[]
+}
+const oathCannotCancel=i=>i===O.upon||S.loc?.i===O.eaves;
+// The Goblins encounter set is shared by both adventures. Pre-fix cave
+// saves replay their original encounter sequence until a retry.
+function sharedGoblins(){return S?.sc===3||S?.sc===4&&!oldCaves.has(S.cfg)}
+function troopBonus(c){
+ return c.i!==O.troop&&sharedGoblins()&&S.fight.includes(c)&&trait(c,'Goblin')&&oathMine(c.ctrl,S.fight).some(by(O.troop))?1:0
+}
+function spiderBonus(c,defenders=[]){
+ return c.i===O.spiders&&S?.fight.includes(c)?oathMine(c.ctrl,S.team).filter(h=>h.t||defenders.includes(h)).length:0
+}
 const decks=['Leadership','Tactics','Spirit','Lore','Leadership & Spirit','Lore & Tactics'],
 trios=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,1,6],[11,9,4]],
 plans=[{72:3,13:2,12:3,17:2,16:2,15:3,14:2,58:2,59:2,57:3,26:2,24:3,25:3,64:3,67:2,65:2,60:2,20:3,19:3,71:3},
@@ -89,7 +183,7 @@ function buildDeck(ids,sc=0,style='auto'){
  if(ids.includes(9)){bump(33,6);bump(29,-3)}
  if(ids.includes(10))bump(35,-3);
  if(ids.includes(11)){bump(31,-3);bump(33,4)}
- if(sc===0){bump(39,3);bump(59,4);bump(61,3);bump(17,2)}
+ if(sc===0||sc===3||sc===4){bump(39,3);bump(59,4);bump(61,3);bump(17,2)}
  if(sc===1){bump(32,10);bump(60,5);bump(48,6);bump(38,4)}
  if(sc===2){bump(30,2);bump(64,4);bump(62,6);bump(36,4);bump(46,4);bump(21,3)}
  if(ids.reduce((n,i)=>n+C[i].willpower,0)<5)for(let i of [13,20,33,69,59,39,38])bump(i,4);
@@ -132,10 +226,16 @@ function setupRoster(config){
 let S;
 // Old saves contain option indices, not card IDs. Keep their choice layout
 // for the current scenario only. New chapters and retries use the new rules.
-const priorSessions=new WeakSet();
+const priorSessions=new WeakSet(),oldCaves=new WeakSet();
+function rulesFor(config){
+ if(priorSessions.has(config))return undefined;
+ return config.sc===4&&!oldCaves.has(config)?12:11
+}
 function priorRules(){return priorSessions.has(S.cfg)}
 function markSession(config,file){
- if(file&&file.rules!==11)priorSessions.add(config);
+ if(config.sc===4&&file&&file.rules!==12)oldCaves.add(config);
+ else oldCaves.delete(config);
+ if(file&&![11,12].includes(file.rules))priorSessions.add(config);
  else priorSessions.delete(config)
 }
 // A renderer can subscribe for the duration of one user decision. Never store
@@ -150,9 +250,9 @@ function publicFace(c){
 }
 function clash(attackers,target,power,armor,guards=[]){
  if(!sceneListener||!target)return;
- const offense=target.type==='Enemy';
+ const offense=target.type==='Enemy'||cavePillar(target);
  sceneListener({kind:offense?'strike':'defend',sources:attackers.map(publicFace),guards:guards.map(publicFace),
- card:publicFace(target),power,armor,amount:Math.max(0,power-armor),bow:offense&&attackers.some(ranged)})
+ card:publicFace(target),power,armor,amount:offense&&(caveChiefSafe(target)||target.b?.noCombat)?0:Math.max(0,power-armor),bow:offense&&attackers.some(ranged)})
 }
 
 // Snapshots cover public values only. The action history replays the same explanations on load.
@@ -255,7 +355,7 @@ function* supportShadow(e,s){
 
 function rand(){S.seed=(Math.imul(1664525,S.seed)+1013904223)>>>0;return S.seed/4294967296}
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function card(i){return {...C[i],i,u:++S.uid,r:0,d:0,p:0,a:[],t:false,b:{},sh:[]}}
+function card(i){return {...C[i],i:oathReprints[i]??i,u:++S.uid,r:0,d:0,p:0,a:[],t:false,b:{},sh:[]}}
 function pull(a,c){let i=a.indexOf(c);if(i>=0)return a.splice(i,1)[0]}
 const sum=(a,f)=>a.reduce((n,c)=>n+f(c),0),by=i=>c=>c.i===i,
 heroes=()=>S.team.filter(c=>c.type==='Hero'), allies=()=>S.team.filter(c=>c.type!=='Hero'),
@@ -264,20 +364,20 @@ field=()=>[...S.stage,...S.fight,...(S.loc?[S.loc]:[])],
 enemies=()=>field().filter(c=>c.type==='Enemy'),locations=()=>field().filter(c=>c.type==='Location'),
 board=()=>S.team.concat(field()),gear=()=>board().flatMap(c=>c.a),has=(c,i)=>c.a.some(by(i)),
 trait=(c,t)=>c.traits.includes(t)||(t==='Gondor'&&has(c,19)),
-match=(c,s)=>s==='Neutral'||c.sphere===s||(s==='Spirit'&&c.i===0&&has(c,20)),
+match=(c,s)=>s==='Neutral'||c.sphere===s||c.a?.some(a=>a.icon===s&&M.adapt.includes(a.i))||(s==='Spirit'&&c.i===0&&has(c,20)),
 sources=c=>heroes().filter(h=>match(h,c.sphere)),money=c=>sum(sources(c),h=>h.r),
 count=(c,i)=>c.a.filter(by(i)).length,canEnter=c=>!c.unique||![...board(),...gear()].some(by(c.i)),
-restricted=c=>[20,53,54,55,56,115,116,117].includes(c.i),
+restricted=c=>[20,53,54,55,56,115,116,117,B.torch].includes(c.i),
 objective=c=>c.i>=115&&c.i<=117, permanent=c=>[133,137].includes(c.i),
-hp=c=>(c.hit_points||0)+count(c,54)*4,life=c=>hp(c)-c.d,
+hp=c=>(cavePillar(c)?4:c.hit_points||0)+count(c,54)*4,life=c=>hp(c)-c.d,
 wp=c=>Math.max(0,(c.willpower||0)+2*count(c,20)+count(c,69)-count(c,34)+(c.b.w||0)+(c.support||0)),
-atk=(c,e)=>Math.max(0,(c.attack||0)+(c.i===3?c.d:0)+(c.i===81?2*c.r:0)+count(c,55)*(trait(c,'Dwarf')?2:1)+(e&&trait(e,'Orc')?count(c,53):0)+(c.i===8&&e&&S.stage.includes(e)?1:0)+(c.b.x||0)+(c.rush||0)+(c.support||0)),
-def=c=>(c.defense||0)+(c.b.f||0)+(c.support||0),
-risk=c=>c.b.zero?0:Math.max(0,(c.threat||0)-count(c,70)+(c.b.r||0)),
+atk=(c,e)=>Math.max(0,(c.i===B.chief?caveStage():c.attack||0)+spiderBonus(c)+troopBonus(c)+(c.i===3?c.d:0)+(c.i===81?2*c.r:0)+count(c,55)*(trait(c,'Dwarf')?2:1)+(e&&trait(e,'Orc')?count(c,53):0)+(c.i===8&&e&&!cavePillar(e)&&S.stage.includes(e)?1:0)+(c.b.x||0)+(c.rush||0)+(c.support||0)),
+def=c=>(c.i===B.chief?caveStage():cavePillar(c)?risk(c):c.defense||0)+troopBonus(c)+(c.b.f||0)+(c.support||0),
+risk=c=>c.b.zero?0:Math.max(0,(c.i===B.chief?caveStage():c.i===O.grove?(S?.stage||[]).filter(l=>l.type==='Location').length:c.threat||0)+(S?.sc===4&&trait(c,'Dark')?S.stage.filter(by(B.paths)).length:0)-count(c,70)+(c.b.r||0)),
 danger=()=>sum(S.stage,risk)+S.bonus,will=()=>sum(questers(),wp),
 victory=()=>sum(S.victory,c=>c.victory_points||0),
 score=()=>S.threat+sum(S.dead,c=>c.threat_cost)+sum(heroes(),c=>c.d)+10*(S.round-1)-victory(),
-goal=()=>C[S.q].quest_points,held=()=>gear().filter(objective).length;
+goal=()=>S.q===B.surprise?4*enemies().length:S.q===B.chasm?0:C[S.q].quest_points,held=()=>gear().filter(objective).length;
 function modify(c,key,n,i){
  c.b[key]=(c.b[key]||0)+n;let sources=c.b.sources??={},group=sources[key]??={};group[C[i].name]=(group[C[i].name]||0)+n
 }
@@ -346,9 +446,9 @@ function paymentPlan(pool,n,solo,first=null,split=false){
  }
  return plan
 }
-const questReveals=players=>S.q===124?0:players+Number(S.q===123);
-const locationShare=(loc,n)=>loc?Math.min(Math.max(0,n),Math.max(0,loc.quest_points-loc.p)):0;
-const takesProgress=()=>S.q!==120&&S.q!==124;
+const questReveals=players=>S.q===124?0:players+Number(S.q===123||S.q===B.chasm);
+const locationShare=(loc,n)=>loc&&!stageProtected(loc)?Math.min(Math.max(0,n),Math.max(0,loc.quest_points-loc.p)):0;
+const takesProgress=()=>S.q!==120&&S.q!==124&&S.q!==B.chasm&&!S.cave?.lost;
 function* do_pay(c,n=c.cost){
  if(n===0)return;
  const pool=paymentPool(c);
@@ -366,14 +466,16 @@ function* response(i,desc){
  if(!(yield* previewChoice(yes(c.name,desc,'Gunakan · '+c.cost),{panel:'response',card:c})))return false;
  yield* pay(c);applyEffect(i,()=>{pull(S.hand,c);S.bin.push(c);note('Respons '+c.name);fx('play',c)},'Respons',desc);return true
 }
-function clean(c){Object.assign(c,{t:false,d:0,p:0,q:false,r:0,rush:0,b:{},temp:false,support:0,boost:false,sh:[],eng:false,done:false,hit:false,used:false,guard:null})}
+function clean(c){
+ if(c.i===M.guilt){c.type=C[M.guilt].type;c.traits=C[M.guilt].traits}
+ Object.assign(c,{t:false,d:0,p:0,q:false,r:0,rush:0,b:{},temp:false,support:0,boost:false,sh:[],eng:false,done:false,hit:false,used:false,guard:null})}
 function* detach(...v){let [c,k,j]=v;return yield* caused(c.i,do_detach(...v),'Dilepas','Bonus dan batasan perlengkapan ini berakhir.')}
 function* do_detach(a){
  if(permanent(a))return;
  if(S.iron.includes(a)){S.ed.push(pull(S.iron,a));note(a.name+' dilepas dari dek.');return}
  let parent=board().find(c=>c.a.includes(a));if(!parent)return;
  pull(parent.a,a);clean(a);note(a.name+' dilepas dari '+parent.name+'.');
- if(objective(a))S.stage.push(a);else if(a.i===79)S.ed.push(a);else if(!permanent(a))S.bin.push(a);
+ if(objective(a))S.stage.push(a);else if([79,B.torch,B.eyes,M.guilt].includes(a.i))S.ed.push(a);else if(!permanent(a))S.bin.push(a);
  if(life(parent)<=0&&S.team.includes(parent))yield* leave(parent)
 }
 function* attach(...v){let [c,k,j]=v;return yield* caused(k.i,do_attach(...v),'Terpasang',undefined)}
@@ -388,7 +490,7 @@ function* leave(c,how='dead'){
  note(c.name+(dead?' gugur.':' meninggalkan permainan.'));
  if(c.i===131&&S.sc<2)finish(false,'Mendor meninggalkan permainan.');
  if(dead)for(const a of gear().filter(by(137)))applyEffect(137,()=>threat(1,C[137].name));
- while(c.a.length){let a=c.a.pop();clean(a);if(objective(a))S.stage.push(a);else if(a.i===79)S.ed.push(a);else if(!permanent(a))S.bin.push(a)}
+ while(c.a.length){let a=c.a.pop();clean(a);if(objective(a))S.stage.push(a);else if([79,B.torch,B.eyes,M.guilt].includes(a.i))S.ed.push(a);else if(!permanent(a))S.bin.push(a)}
  pull(S.team,c);clean(c);
  if(hero){S.dead.push(c);if(!heroes().length)finish(false,'Tidak ada pahlawan yang tersisa.')}
  else if(c.i!==131){
@@ -426,8 +528,10 @@ function* removeField(c){
  if(c.i===93&&S.sc===1&&S.campaign&&valorAvailable()){let h=yield* previewChoice(pick('Valor','Hill Troll dikalahkan. Pilih pahlawan yang menerima Valor.',heroes().filter(x=>!has(x,133)),true),{panel:'equip',card:printedGear(133)});if(h)yield* attach(h,takeValor())}
 }
 function* damage(c,n,source=''){
+ if(c&&caveChiefSafe(c)){note('Goblin Chieftain kebal sampai tahap IV mencapai 8 kemajuan.');return false}
  if(!c||n<=0||!board().includes(c)&&!(c.i===92&&c===S.attacking))return false;
  c.d+=n;noteRoundDamage12(c,n,source);traceChanges();if(c.i===3&&life(c)>0)explain('Gimli','Berkelanjutan',['Serangan '+(atk(c)-n)+' → '+atk(c)+' karena '+n+' luka baru.'],C[3].effect_summary,3);fx('hurt',c,n);note(c.name+' menerima '+n+' luka.');
+ if(cavePillar(c))return false; // Valor can wound the pillar, but only exploration removes it.
  if(life(c)<=0){
  if(S.team.includes(c))yield* leave(c);
  else {note(c.name+' dikalahkan.');yield* removeField(c);if(c.i===75&&S.q===120)finish(true,'Ungoliant’s Spawn telah dikalahkan.');yield* check()}
@@ -438,24 +542,36 @@ function* damage(c,n,source=''){
 function* splash(list,n){for(let c of list)yield* damage(c,n)}
 function* progress(n,l=null){
  if(n<=0)return;
+ let exploredTrail=false;
  if(l||S.loc){
  let c=l||S.loc,k=locationShare(c,n);c.p+=k;roundEvent12('loc',c,k);n-=k;fx('gold',c,k);note(c.name+' +'+k+' kemajuan.');
- if(c.p>=c.quest_points){note(c.name+' selesai dijelajahi.');yield* removeField(c)}
- if(l)return
+ if(c.p>=c.quest_points){note(c.name+' selesai dijelajahi.');yield* removeField(c);
+  if(S.sc===4){yield* soloCave.explored(c);if(cavePillar(c))return}
+  exploredTrail=c.i===O.trail}
+ if(l&&!exploredTrail)return
  }
- if(n&&takesProgress()){
+ if(!l&&n&&S.sc===4){
+  const allowed=allowedProgress(n);
+  if(n>allowed)note(S.cave.lost?'Lost in the Dark · kemajuan misi dicegah.':S.q===B.chasm?'The Chasm · selesaikan Cracked Pillar.':'Collapsed Mine · maksimal 4 kemajuan misi per ronde.');
+  n=allowed;countCaveProgress(n)
+ }
+ if(!l&&n&&takesProgress()){
  S.progress+=n;roundEvent12('quest',{i:S.q},n);fx('progress',null,n);note(C[S.q].name+' +'+n+' kemajuan.');
  if(S.q===126&&S.prison&&(yield* yes('Bebaskan tawanan',S.prison.name+' akan menerima 1 luka. Nazgûl akan muncul.','Bebaskan'))){
  let h=S.prison;pushCause(126,'Penyelamatan');S.prison=null;S.team.push(h);yield* damage(h,1);popCause();applyEffect(109,()=>S.stage.push(card(109)));note('Nazgûl memasuki area ancaman.')}
  yield* check()
- }}
+ }
+ if(exploredTrail)yield* soloOath.trail()
+}
 function* check(...v){let [c,k,j]=v;return yield* caused('Tahap misi',do_check(...v),'Misi','Jika syarat tahap terpenuhi, lanjutkan ke tahap baru. Kelebihan kemajuan tidak ikut pindah.')}
 function* do_check(){
- let q=S.q;if(S.setting||S.progress<goal()||q===120||q===124&&enemies().length||q===122&&enemies().some(by(93))||q===121&&enemies().some(by(75))||q===125&&!held()||q===126&&(held()<3||S.prison)||q===127&&enemies().some(by(109)))return;
+ if(S.sc===4)return yield* soloCave.next();
+ let q=S.q;if(S.setting||oathBlocked()||S.progress<goal()||q===120||q===124&&enemies().length||q===122&&enemies().some(by(93))||q===121&&enemies().some(by(75))||q===125&&!held()||q===126&&(held()<3||S.prison)||q===127&&enemies().some(by(109)))return;
  note(C[q].name+' selesai.');
- if([121,124,127].includes(q))finish(true,'Semua tahap misi selesai.');
+ if([121,124,127,O.rear].includes(q))finish(true,'Semua tahap misi selesai.');
  let m=S.team.find(by(131));if(m?.t&&(yield* yes('Mendor','Tahap misi selesai. Siapkan Mendor dan tarik 1 kartu?')))applyEffect(131,()=>{untap(m);draw(1)})
  S.q=q===119?(rand()<.5?120:121):q+1;S.progress=0;note('Tahap baru · '+C[S.q].name);fx('quest',null,0);
+ if(S.sc===3)yield* soloOath.stage();
  if(S.q===120){
  let a=S.enc.concat(S.ed).filter(c=>trait(c,'Spider')).sort((a,b)=>Number(b.i===75)-Number(a.i===75)||b.i-a.i);
  let c=yield* pick('Pilih laba-laba','Cari di dek atau tumpukan buangan. Kalahkan Ungoliant’s Spawn untuk menang.',a.filter((c,i)=>a.findIndex(by(c.i))===i));
@@ -471,7 +587,9 @@ function* do_engage(e){
  pull(S.stage,e);S.fight.push(e);e.eng=true;note(e.name+' menghadapimu.');fx('hurt',e,0);
  if(e.i===87)applyEffect(87,()=>e.rush=(e.rush||0)+1,'Wajib','Mendekat membuat serangannya naik 1 hingga akhir ronde.');
  if(e.i===74)yield* damage(yield* pick(e.name,'Satu pahlawan harus menerima 5 luka.',heroes()),5);
- if(e.i===135)yield* exhaust(2,e.name)
+ if(e.i===135)yield* exhaust(2,e.name);
+ if(e.i===M.stalk)soloPaths.stalk();
+ if(sharedGoblins())yield* soloOath.engaged(e,0)
 }
 function orc(){
 
@@ -484,12 +602,13 @@ function* reveal(obj=null){
 function* revealed(c,obj){
  let i=c.i;note('Terungkap · '+c.name);fx('reveal',c);
  if(objective(c)){S.stage.push(c);if(obj)yield* reveal(obj);yield* reveal(c);return}
- let treach=c.type==='Treachery',surge=[92,104,113,136].includes(i);
+ let treach=c.type==='Treachery',surge=[92,104,113,136,O.runners,M.shiny,M.guilt].includes(i);
+ if(S.sc===4)soloCave.tunnels(c);
  if(!treach){S.stage.push(c);if(obj)obj.guard=c;
  if(c.type==='Enemy'&&questers().some(by(5))&&(yield* caused(5,damage(c,1))))return}
- if(i===110||i===113)applyEffect(i,()=>threat(1,C[i].name+' · Doomed'),'Doomed','Kata kunci Doomed 1 menaikkan ancaman pemain sebanyak 1.');
+ if(i===110||i===113||i===O.eyes||i===M.shiny)applyEffect(i,()=>threat(1,C[i].name+' · Doomed'),'Doomed','Kata kunci Doomed 1 menaikkan ancaman pemain sebanyak 1.');
  let cancel=false;
- if(treach||[73,75,80,89].includes(i)){
+ if(!oathCannotCancel(i)&&(treach||[73,75,80,89,O.scavengers].includes(i))){
  cancel=yield* response(64,'Batalkan efek '+c.name+'. '+c.effect_summary);
  let el=ready().find(by(7));
  if(treach&&!cancel&&el&&(yield* yes('Eleanor',c.name+' · '+c.effect_summary+' Batalkan dan buka pengganti?','Batalkan efek'))){
@@ -498,6 +617,9 @@ function* revealed(c,obj){
  if(cancel)explain('A Test of Will','Respons',['Efek saat '+c.name+' dibuka dibatalkan. Kata kunci tetap berlaku.'],C[64].effect_summary,64);
  let keep=false;
  if(!cancel)switch(i){
+ case M.shiny:case M.guilt:keep=yield* soloPaths.treachery(c);break;
+ case B.ruin:case B.lost:case B.eyes:keep=yield* soloCave.treachery(c);break;
+ case O.speed:case O.scavengers:case O.upon:case O.eyes:case O.arrows:surge=yield* soloOath.whenRevealed(c);break;
  case 73:yield* exhaust(1,c.name);break;
  case 75:questers().forEach(k=>modify(k,'w',-1,75));break;
  case 78:{let events=S.hand.filter(k=>k.type==='Event');for(let k of events)S.bin.push(pull(S.hand,k));if(events.length)note('Peristiwa dibuang · '+events.map(x=>x.name).join(', '));break}
@@ -527,10 +649,10 @@ function* do_enter(c,from,temp=false){
  let k;
  switch(c.i){
  case 14:k=yield* pick(c.name,'Tarik satu musuh ke hadapanmu.',S.stage.filter(x=>x.type==='Enemy'),true);if(k)yield* engage(k);break;
- case 15:k=yield* pick(c.name,'Tambahkan 1 kemajuan pada lokasi pilihan.',locations(),true);if(k)yield* caused(15,progress(1,k));break;
+ case 15:k=yield* pick(c.name,'Tambahkan 1 kemajuan pada lokasi pilihan.',locations().filter(l=>!stageProtected(l)),true);if(k)yield* caused(15,progress(1,k));break;
  case 17:{let orcs=enemies().filter(x=>trait(x,'Orc'));if(orcs.length&&(yield* yes(c.name,'Berikan 1 luka kepada tiap musuh Orc?')))yield* caused(17,splash(orcs,1));break}
  case 28:if(from===S.hand&&!temp){k=S.bin.findLast(x=>x.type==='Attachment');if(k&&(yield* yes(c.name,'Ambil kembali '+k.name+' dari tumpukan buangan.')))S.hand.push(pull(S.bin,k))}break;
- case 30:k=yield* pick(c.name,'Lepas satu Condition.',gear().filter(a=>!permanent(a)&&(a.i===79||trait(a,'Condition'))).concat(S.iron),true);if(k)yield* detach(k);break;
+ case 30:k=yield* pick(c.name,'Lepas satu Condition.',gear().filter(a=>!permanent(a)&&(a.i===79||a.i===B.eyes||trait(a,'Condition'))).concat(S.iron),true);if(k)yield* detach(k);break;
  case 72:k=yield* ask('Gandalf','Pilih satu efek saat Gandalf masuk permainan.',[opt('Tarik 3 kartu',1),opt('Turunkan ancaman 5',2),...pickCards(enemies(),e=>'4 luka · tersisa '+life(e)+' nyawa'),opt('Lewati',null)]);
  if(k===1)applyEffect(72,()=>draw(3),'Respons');else if(k===2)applyEffect(72,()=>threat(-5,C[72].name),'Respons');else if(k)yield* caused(72,damage(k,4),'Respons');break
  }}
@@ -542,7 +664,7 @@ hurt=()=>S.team.filter(k=>k.d>0),handAllies=()=>S.hand.filter(k=>k.type==='Ally'
 payable=c=>sources(c).length&&money(c)>=c.cost;
 function targets(c){
  switch(c.i){
- case 32:return S.fight.filter(x=>x.i!==109);
+ case 32:return S.fight.filter(x=>x.i!==109&&x.i!==O.troop&&x.i!==B.chief&&x.i!==B.troll);
  case 35:case 46:return S.team;
  case 70:return locations();
  case 21:return allies().filter(k=>k.t);
@@ -562,7 +684,7 @@ function targets(c){
  }}
 function needsDeck(i){return i===40||(i===37&&!priorRules())}
 function phaseRestriction(i){
- if([38,39].includes(i)&&S.phase!==2)return 'Tunggu fase '+phases[2]+'.';
+ if([38,39,M.waste].includes(i)&&S.phase!==2)return 'Tunggu fase '+phases[2]+'.';
  if((i===48||!priorRules()&&[50,52].includes(i))&&S.phase!==5)return 'Tunggu fase '+phases[5]+'.';
  return ''
 }
@@ -594,6 +716,7 @@ function* do_use(c){
  pull(S.hand,c);fx('play',c);
  if(c.type==='Attachment'){yield* attach(k,c);return}
  switch(i){
+ case M.waste:case M.ranger:return yield* soloPaths.event(0,c);
  case 21:untap(k);break;
  case 22:k.t=true;untap(yield* pick(c.name,'Siapkan satu pahlawan lain.',heroes().filter(x=>x!==k&&x.t)));break;
  case 23:for(let h of S.team){modify(h,'x',1,23);if(trait(h,'Gondor'))modify(h,'f',1,23)}break;
@@ -638,10 +761,13 @@ function abilities(){
  if(ok)list.push(h);
  for(let c of h.a)if(!c.t&&(c.i===19||c.i===35&&h.d||c.i===71&&h.t||c.i===33&&S.hand.length&&(c.b.times||0)<3))list.push(c)
  }
- return list.concat(S.stage.filter(c=>objective(c)&&!c.guard))
+ return list.concat(S.paths?soloPaths.actions(0):[],caveTorchActions(0),oathDens(),S.stage.filter(c=>objective(c)&&!c.guard))
 }
 function* ability(...v){let [c,k,j]=v;return yield* caused(c.i,do_ability(...v),'Aksi',undefined)}
 function* do_ability(c){
+ if(c.i>=M.guilt&&c.i<=M.lead)return yield* soloPaths.use(0,c);
+ if(c.i===B.torch)return yield* soloCave.useTorch(0,c);
+ if(c.i===O.den)return yield* soloOath.den(c,0);
  let h=S.team.find(k=>k.a.includes(c))||c,k;
  if(![6,33,115,116,117].includes(c.i)){note('Kemampuan · '+c.name);fx('ready',h)}
  switch(c.i){
@@ -679,12 +805,13 @@ function* phase(p){
  }
  pushCause('Akhir fase '+phases[S.phase],'Durasi','Bonus dan pengurangan yang hanya berlaku selama fase ini berakhir.');
  for(let c of board().concat(gear()))c.b={};
+ if(S.cave)S.cave.lost=false;
  S.bonus=0;S.together=false;S.spears=false;popCause();checkpoint12(p);S.phase=p;note('Fase '+phases[p]);
 }
 function* quest(...v){let [c,k,j]=v;return yield* caused('Peserta misi',do_quest(...v),'Misi','Peserta lelah saat berangkat dan tetap menyumbang tekad kecuali dikeluarkan dari misi.')}
 function* do_quest(){
  if(S.q===127)applyEffect(127,orc,"Wajib","Awal fase misi memunculkan Orc Guard dari atas dek pemain.");recycle();
- if(S.cfg.detail||S.team.some(by(13))||S.hand.some(c=>[24,65,68,26,21,22,49].includes(c.i)&&!reason(c)))yield* windowActions('Awal misi','Kamu dapat memakai aksi sebelum memilih peserta.','Pilih peserta');
+ if(S.cfg.detail||S.sc===4||oathDens().length||S.team.some(by(13))||S.hand.some(c=>[24,65,68,26,21,22,49].includes(c.i)&&!reason(c)))yield* windowActions('Awal misi','Kamu dapat memakai aksi sebelum memilih peserta.','Pilih peserta');
  let sel=[];
  while(true){
  let k=yield* previewChoice(ask('Pilih peserta misi','Klik karakter siap. Sisakan pembela untuk menghadapi musuh.',[opt('Kirim ke misi',null),...pickCards(ready())],'select',{sel,job:'quest'}),{panel:'quest'});
@@ -717,29 +844,32 @@ function* do_quest(){
 function* travel(...v){let [c,k,j]=v;return yield* caused('Perjalanan',do_travel(...v),'Fase','Lokasi aktif berhenti menyumbang ancaman di area. Kemajuan misi akan mengisinya lebih dulu.')}
 function* do_travel(){
  if(S.loc)return;
- let a=locations().filter(l=>(l.i!==76||heroes().some(k=>!k.t))&&(l.i!==85||S.hand.length>=2)&&(l.i!==77||S.enc.length||priorRules()));
+ let a=locations().filter(l=>(S.sc!==4||soloCave.canTravel(l))&&(S.sc!==3||soloOath.canTravel(l))&&(l.i!==76||heroes().some(k=>!k.t))&&(l.i!==85||S.hand.length>=2)&&(l.i!==77||S.enc.length||priorRules()));
  let required=a.filter(by(99));let l=(required.length>1?yield* pick('The East Bight','Perjalanan wajib. Pilih salah satu lokasi ini.',required):required[0])|| (yield* pick('Pilih lokasi','Lokasi aktif berhenti menyumbang ancaman. Selesaikan lokasinya sebelum maju di misi.',a,true,c=>c.quest_points-c.p+' langkah'));
  if(!l)return;
+ if(S.sc===4)yield* soloCave.travelCost(l);
+ if(S.sc===3)yield* soloOath.travelCost(l);
  if(l.i===76){let h=yield* pick(l.name,'Lelahkan satu pahlawan.',heroes().filter(c=>!c.t));applyEffect(76,()=>h.t=true,'Biaya perjalanan')}
  if(l.i===85)applyEffect(85,()=>{for(let i=0;i<2;i++)S.bin.push(S.hand.splice(Math.floor(rand()*S.hand.length),1)[0]);note(l.name+' · Buang '+S.bin.slice(-2).map(x=>x.name).join(' dan '))},'Biaya perjalanan');
  if(l.i===77){explain(l.name,'Biaya perjalanan',['Buka kartu pertemuan sebelum menjadikan lokasi ini aktif.'],l.effect_summary,l.i);yield* reveal()}
  S.loc=pull(S.stage,l);cue('travel',l);note('Berjalan ke '+l.name+'.');fx('ready',l);
+ if(S.sc===3)yield* soloOath.traveled(l);
  if(l.i===114)applyEffect(114,orc,'Wajib','Perjalanan ke Tower Gate mengubah kartu teratas dek pemain menjadi Orc Guard 1/1/1.');
  if(l.i===90){let c=yield* pick(l.name,'Siapkan satu karakter yang lelah.',tired(),true);if(c)applyEffect(l.i,()=>untap(c))}
  if(l.i===91&&(yield* yes(l.name,'Tarik dua kartu.','Tarik kartu')))applyEffect(91,()=>draw(2));
  if(l.i===98)yield* caused(98,progress(1,l));
  while(S.loc&&ready().some(h=>match(h,'Spirit'))&&(yield* response(61,'Lelahkan karakter Spirit untuk 2 kemajuan.'))){(yield* pick('Strength of Will','Pilih karakter.',ready().filter(h=>match(h,'Spirit')))).t=true;yield* caused(61,progress(2,l))}
 }
-const orderEnemy=(a,b)=>b.engagement_cost-a.engagement_cost;
+const orderEnemy=(a,b)=>effectiveCost(b)-effectiveCost(a);
 function* encounter(){
  let a=S.stage.filter(c=>c.type==='Enemy').sort(orderEnemy);
- let k=yield* pick('Hadapi musuh',S.q===123?'Hanya pertemuan sukarela pada tahap ini.':'Pilih satu musuh secara sukarela. Musuh dengan ambang ≤ '+S.threat+' tetap mendekat otomatis.',a.filter(e=>e.i!==94||a.length===1),true,e=>e.engagement_cost<=S.threat&&S.q!==123?'Otomatis':'Sukarela');
+ let k=yield* pick('Hadapi musuh',S.q===123?'Hanya pertemuan sukarela pada tahap ini.':'Pilih satu musuh secara sukarela. Musuh dengan ambang ≤ '+S.threat+' tetap mendekat otomatis.',a.filter(e=>e.i!==94||a.length===1),true,e=>effectiveCost(e)<=S.threat&&S.q!==123?'Otomatis':'Sukarela');
  if(k)yield* engage(k);
  if(S.cfg.detail)yield* windowActions('Periksa ambang','Kamu masih bisa mengubah ancaman sebelum musuh mendekat.','Periksa musuh');
  if(S.q!==123)while(true){
- let legal=S.stage.filter(c=>c.type==='Enemy'&&c.engagement_cost<=S.threat).sort(orderEnemy);
+ let legal=S.stage.filter(c=>c.type==='Enemy'&&effectiveCost(c)<=S.threat).sort(orderEnemy);
  if(!legal.length)break;
- let tied=legal.filter(e=>e.engagement_cost===legal[0].engagement_cost);
+ let tied=legal.filter(e=>effectiveCost(e)===effectiveCost(legal[0]));
  let e=tied.length===1?tied[0]:yield* pick('Ambang sama','Tentukan musuh yang mendekat dahulu.',tied);
  yield* engage(e)
  }
@@ -766,9 +896,10 @@ function* do_attack(e,list){
  }
  if(S.cfg.detail)yield* windowActions('Kekuatan ditetapkan',power+' serangan sudah dihitung. Bonus berikutnya tidak mengubah total ini.','Terapkan serangan',false,valid);
  if(!valid())return;
- let n=netHits(power,def(e)),line=names+' · '+power+' serang − '+def(e)+' bertahan = '+n+' luka.';
+ let n=attackHits(e,power),line=names+' · '+power+' serang − '+def(e)+' bertahan = '+n+' luka.';
  note(line);explain('Serangan ke '+e.name,'Serangan',[line],'Jumlahkan kekuatan semua penyerang. Kurangi pertahanan musuh sekali.');
  clash(attackers,e,power,def(e));
+ if(cavePillar(e)){e.d+=n;note('Cracked Pillar · '+e.d+' / 4 luka.');return}
  if(yield* damage(e,n,attackers.map(h=>h.name).join(' + '))){
  let replies=[];
  for(let h of attackers){
@@ -791,10 +922,14 @@ function* do_shadow(e,defs,s){
  let un=!defs.some(h=>S.team.includes(h)),a,k;
  note('Bayangan · '+s.name+' · '+(s.shadow_summary||'tanpa efek'));fx('shadow',s);
  if(!s.shadow_summary){explain(s.name,'Bayangan',['Tidak ada efek bayangan untuk '+e.name+'.']);return}
- if(yield* response(62,'Batalkan bayangan '+s.name+' · '+s.shadow_summary)){explain('Hasty Stroke','Respons',['Bayangan '+s.name+' dibatalkan.'],C[62].effect_summary,62);return}
+ if(!oathCannotCancel(s.i)&&(yield* response(62,'Batalkan bayangan '+s.name+' · '+s.shadow_summary))){explain('Hasty Stroke','Respons',['Bayangan '+s.name+' dibatalkan.'],C[62].effect_summary,62);return}
  let oldExtra=S.extra;
  explain(s.name,'Bayangan',[e.name+' · '+s.shadow_summary],un?'Tanpa pembela.':'Serangan dihadapi pembela.',s.i);
  switch(s.i){
+ case M.stalk:soloPaths.shadow(e,s);break;
+ case O.spiders:case O.great:case O.speed:case O.troop:case O.runners:case O.upon:case O.eyes:case O.arrows:
+  yield* soloOath.shadow(s,0,un,S);break;
+ case B.warg:case B.tunnels:case B.passage:case B.mine:case B.lost:yield* soloCave.shadow(0,s,e,defs,S);break;
  case 73:yield* exhaust(un?2:1,s.name);break;
  case 74:yield* splash([...S.team],un?2:1);break;
  case 75:threat(un?8:4,'Bayangan '+s.name);break;
@@ -826,6 +961,7 @@ function* do_shadow(e,defs,s){
 function* enemyAttack(...v){let [c,k,j]=v;return yield* caused(c.i,do_enemyAttack(...v),'Serangan','Luka sama dengan serangan setelah efek bayangan dikurangi pertahanan pembela.')}
 function* do_enemyAttack(e,wolf=false){
  S.attacking=e;S.extra=0;S.ignore=false;e.done=true;
+ if(S.sc===4){delete S.returnOnKill;delete S.threatOnHit;if(yield* soloCave.cancelWarg(e,0))return}
  if(e.i===82||wolf){let extraCard=deal(e);if(extraCard){
  explain(e.name,'Wajib',[wolf?'Wolf Rider mendapat bayangannya sendiri.':'Musuh mendapat satu kartu bayangan tambahan.'],wolf?C[92].shadow_summary:e.effect_summary,e.i);
  yield* supportShadow(e,extraCard)}}if(e.i===95)applyEffect(95,()=>threat(1,e.name));
@@ -857,8 +993,10 @@ function* do_enemyAttack(e,wolf=false){
  let n=amount(),d=live().length===1?live()[0]:n?yield* previewChoice(pick('Penerima luka',n+' luka dari '+e.name+'.',live().length?live():heroes(),false,h=>life(h)+' nyawa'),{kind:'damage',enemy:e,power:atk(e)+S.extra,armor:S.ignore?0:sum(live(),def),members:live()}):null;
  explain(e.name,'Serangan',[desc()],S.ignore?'Efek Despair mengabaikan pertahanan.':live().length?'Pertahanan mengurangi serangan, paling rendah sampai nol.':'Tanpa pembela, satu pahlawan menerima semua luka.',e.i);
  clash([e],d||live()[0],atk(e)+S.extra,S.ignore?0:sum(live(),def),live());
+ const remaining=d?life(d):0;
  if(d){fx('strike',e,0,d);let excess=Math.max(0,n-life(d));if(e.i===93)S.trollHit=d;yield* damage(d,n,e.name);S.trollHit=null;if(e.i===93&&excess)applyEffect(93,()=>threat(excess,e.name),'Wajib','Luka melebihi sisa nyawa. Selisihnya menaikkan ancaman.')}
  note(e.name+' menyerang · '+n+' luka.');
+ if(S.sc===4)yield* soloCave.after(e,0,S,n,remaining,d&&n>=remaining);
  if(S.cfg.detail)yield* windowActions('Sesudah luka','Selesaikan aksi sebelum serangan berakhir.','Akhiri serangan',false,valid);
  if(!valid())return;
  if(e.i===81)applyEffect(81,()=>e.r++);
@@ -873,17 +1011,27 @@ function* combat(){
  while(blockable().length||S.wolves.length){
  let a=blockable(),wolf=!!S.wolves.length;
  let e=wolf?S.wolves.shift():a.length===1?a[0]:yield* pick('Urutan serangan','Pilih musuh yang menyerang lebih dulu.',a);
- yield* enemyAttack(e,wolf);S.attacking=null;if(wolf&&!S.ed.includes(e))riders.push(e)
+ yield* enemyAttack(e,wolf);
+ while(S.oathRepeat||S.oathReturn){
+  const repeat=S.oathRepeat,back=S.oathReturn;
+  delete S.oathRepeat;delete S.oathReturn;
+  if(back&&S.fight.includes(e)){oathReturn(e);note(e.name+' kembali ke area ancaman.')}
+  if(repeat&&S.fight.includes(e)&&!has(e,32)&&!e.b.feint&&!S.spears){
+   note('Goblin Runners · '+e.name+' menyerang lagi.');clearShadows(e);
+   yield* supportShadow(e,deal(e));yield* enemyAttack(e)
+  }
  }
- let legal=()=>strikeTargets().filter(e=>!e.hit);
+ S.attacking=null;if(wolf&&!S.ed.includes(e))riders.push(e)
+ }
+ let legal=()=>strikeTargets().concat(S.team.some(able)?pillarTargets(0):[]).filter(e=>!e.hit);
  while(true){
- if(enemies().length)yield* windowActions('Serangan balasan','Siapkan penyerang atau perkuat seranganmu.',legal().length?'Pilih musuh':'Lanjutkan');
+ if(enemies().length||pillarTargets(0).length)yield* windowActions('Serangan balasan','Siapkan penyerang atau perkuat seranganmu.',legal().length?'Pilih musuh':'Lanjutkan');
  if(!legal().length)break;
- let e=yield* pick('Pilih musuh','Tiap musuh boleh diserang satu kali. Gabungkan beberapa penyerang.',legal(),true,x=>life(x)+' nyawa · '+def(x)+' pertahanan');
+ let e=yield* pick('Pilih musuh','Tiap musuh boleh diserang satu kali. Gabungkan beberapa penyerang.',legal(),true,caveProjection);
  if(!e)break;
  let sel=[];
  while(true){
- let a=S.team.filter(h=>able(h)&&(S.fight.includes(e)||h.i===8));
+ let a=S.team.filter(h=>able(h)&&(S.fight.includes(e)||cavePillar(e)||h.i===8));
  let k=yield* previewChoice(ask('Pilih penyerang','Serang '+e.name+'. Pilih satu karakter atau lebih.',[opt(sel.length?'Serang':'Kembali',null),...pickCards(a)],'select',{job:'attack',enemy:e,sel}),{kind:'attack',enemy:e});
  if(!k)break;if(!pull(sel,k))sel.push(k)
  }
@@ -912,21 +1060,25 @@ function* do_refresh(){
  if(has(h,116))applyEffect(116,()=>threat(2,C[116].name));
  if(has(h,117))yield* caused(117,damage(h,1))
  }
+ if(S.paths)soloPaths.endRound();
  pushCause('Akhir ronde','Durasi','Bonus ronde seperti Forest Spider dan Mendor’s Support berakhir.');for(let c of board().concat(gear()))Object.assign(c,{used:false,done:false,hit:false,rush:0,support:0});
  popCause();cue('refresh');checkpoint12(null);S.round++;beginRound12(0);S.allyPlayed=false;S.support=false
 }
 function init(cfg){
  let {d,sc,easy,camp,seed}=cfg;
- S={cfg,seed,uid:0,d,sc,easy,round:1,phase:0,team:[],dead:[],stage:[],fight:[],hand:[],log:[],fx:[],enc:[],bin:[],ed:[],victory:[],iron:[],wolves:[],q:[118,122,125][sc],bonus:0,progress:0,setting:true,campaign:!!camp};
+ S={cfg,seed,uid:0,d,sc,easy,round:1,phase:0,team:[],dead:[],stage:[],fight:[],hand:[],log:[],fx:[],enc:[],bin:[],ed:[],victory:[],iron:[],wolves:[],q:[118,122,125,O.raid,B.dark][sc],bonus:0,progress:0,setting:true,campaign:!!camp};
  S.team=heroSet(cfg).map(card);S.threat=sum(S.team,h=>h.threat_cost)+(camp?.penalty||0);
  if(easy)S.team.forEach(c=>c.r++);
  S.deck=listFor(cfg).map(card);
- if(camp&&camp.include!==false&&(sc||camp.support))S.deck.push(card(132));
+ if(camp&&!camp.mini&&camp.include!==false&&(sc||camp.support))S.deck.push(card(132));
  shuffle(S.deck);draw(6);
- C.forEach((c,i)=>{if(data.meta.encounter_decks[scenarios[sc]].sets.includes(c.encounter_set)){
+ C.forEach((c,i)=>{if(c.type!=='Quest'&&data.meta.encounter_decks[scenarios[sc]].sets.includes(c.encounter_set)){
  let copies=easy?c.easy:c.copies;
  for(let j=0;j<copies;j++)S.enc.push(card(i))
  }});
+ if(sc===3)prepareOath();
+ if(sc===4)prepareCaves();
+ if(data.paths)initPaths(camp,sc);
  if(camp?.burden)S.enc.push(card(camp.burden));
  if(!sc){for(let i of [87,90])S.stage.push(pull(S.enc,S.enc.find(by(i))))}
  if(sc===2)S.enc=S.enc.filter(c=>c.i!==109&&!objective(c));
@@ -935,10 +1087,11 @@ function init(cfg){
 function* setup(...v){let [c,k,j]=v;return yield* caused('Persiapan skenario',do_setup(...v),'Aturan',undefined)}
 function* do_setup(){
  let camp=S.cfg.camp;
+ if(S.paths)yield* soloPaths.setup();
  if(yield* ask('Tangan awal','Simpan enam kartu ini atau tukar semuanya satu kali sebelum memulai.',[opt('Mulai bermain',false),opt('Tukar semua kartu',true)],'start')){
  S.deck.push(...S.hand.splice(0));shuffle(S.deck);draw(6);
  yield* ask('Tangan baru','Enam kartu pengganti sudah siap. Setiap pahlawan akan mendapat 1 bekal dan kamu menarik 1 kartu.',[opt('Mulai bermain',false)],'start')}
- if(camp){
+ if(camp&&!camp.mini&&S.sc<3){
  if(S.sc<2)S.team.push(card(131));else{
  for(let [i,h] of camp.items||[]){let x=heroes().find(by(h));if(x)x.a.push(card(i))}
  yield* attach(yield* previewChoice(pick('Appointed by Fate','Pilih penerima tambahan 1 bekal per ronde.'+fateHint(camp),heroes()),{panel:'equip',card:printedGear(134)}),card(134));S.team.push(card(131))}
@@ -952,6 +1105,8 @@ function* do_setup(){
  let a=heroes();S.prison=pull(S.team,a.find(by(camp?.prison))||a[Math.floor(rand()*a.length)]);note(S.prison.name+' ditawan.')
  if(camp){let m=S.team.find(by(131));if(m){S.mendor=pull(S.team,m);note('Mendor juga ditawan. Ambil objektif pertama untuk membebaskannya.')}note('Kartu yang melekat pada '+S.prison.name+' tidak aktif selama ia ditawan.')}
  }
+ if(S.paths)soloPaths.afterHands();
+ if(S.sc===4)yield* soloCave.setup();
  S.setting=false;note(scenarios[S.sc]+' · '+deckTitle(S.cfg))
 }
 // Rebuilt by deterministic replay. Keep derived, public history outside S,
@@ -963,7 +1118,7 @@ function roundPoint12(){
   return {threat:s.threat,out:!!s.out,resources:sum(team.filter(c=>c.type==='Hero'),c=>c.r),
    heroes:team.filter(c=>c.type==='Hero').map(c=>({id:c.u,i:c.i,r:c.r,d:c.d})),allies:team.filter(c=>c.type!=='Hero').length}
  });
- return {players,q:S.q,progress:S.progress,location:S.loc&&{i:S.loc.i,p:S.loc.p},first:S.first}
+ return {players,q:S.q,...(S.sc===4?{target:goal()}:{}),progress:S.progress,location:S.loc&&{i:S.loc.i,p:S.loc.p},first:S.first}
 }
 function beginRound12(phase){
  const book=roundBooks12.get(S)||[];
@@ -988,6 +1143,22 @@ function noteRoundDamage12(c,n,source){
  else if(c.type==='Enemy'&&life(c)<=0)roundEvent12('kill',c,1,source)
 }
 
+const soloPaths=data.paths&&pathRules({
+ players:()=>[0],seat:()=>S,log:note,pick:(_, ...args)=>pick(...args),yes:(_, ...args)=>yes(...args),
+ choice:(_,title,desc,a,b)=>ask(title,desc,[opt(a,true),opt(b,false)]),make:i=>card(i),attach,detach,hit:damage,heal,progress,draw:(_,n)=>draw(n),reveal,raise:(_,n,t)=>threat(n,t)
+});
+const soloCave=data.caves&&caveRules({
+ mendor:()=>mendorResponse(()=>[0],()=>yes('Mendor','Siapkan Mendor dan tarik 1 kartu?'),(_,n)=>draw(n)),
+ players:()=>[0],seat:()=>S,log:note,pick:(_, ...args)=>pick(...args),yes:(_, ...args)=>yes(...args),
+ choose:(_,title,desc,options)=>ask(title,desc,options.map(([name,v])=>opt(name,v))),
+ attach,enter:(_,x)=>enter(x,[]),leave:h=>leave(h,'discard'),progress,reveal,hit:damage,
+ raise:(_,n,title)=>threat(n,title),finish
+});
+const soloOath=data.oath&&oathRules({
+ players:()=>[0],seat:()=>S,log:s=>note(s),pick:(_, ...args)=>pick(...args),yes:(_, ...args)=>yes(...args),
+ engage:e=>engage(e),hit:damage,discard:h=>leave(h,'discard'),remove:removeField,advance:check,progress,
+ enter:(_,x,bin)=>enter(x,bin),draw:(_,n)=>draw(n),raise:(_,n,title)=>threat(n,title),reveal
+});
 function* game(cfg){
  init(cfg);beginRound12(-1);
  if(cfg.explain){Object.assign(S,{tracing:true,traces:[],batch:0,causes:[]});traceChanges()}
@@ -1003,10 +1174,11 @@ function* game(cfg){
  yield* phase(2);yield* quest();
  if(cfg.detail)yield* windowActions('Akhir misi','Pakai aksi sebelum melanjutkan perjalanan.','Lanjutkan');yield* phase(3);yield* travel();if(cfg.detail)yield* windowActions('Usai perjalanan','Pakai aksi sebelum pertemuan.','Lanjutkan');
  yield* phase(4);yield* encounter();if(cfg.detail)yield* windowActions('Akhir pertemuan','Gunakan aksi sebelum bayangan dibagikan.','Ke pertempuran');
- yield* phase(5);yield* combat();
+ yield* phase(5);yield* combat();if(S.sc===4)yield* soloCave.watch();
  yield* phase(6);yield* refresh()
  }
  }catch(err){if(!S.end||err!==S.end)throw err}
+ if(S.paths)yield* soloPaths.resolve()
 }
 
 
@@ -1021,11 +1193,12 @@ function conclude(state=S){
  if(!state.cfg.camp||!state.end?.win)throw Error('Selesaikan skenario ini dahulu.');
  const cfg=state.cfg,sc=state.sc,base=heroSet(cfg),dead=state.dead.map(c=>c.i),live=state.team.filter(c=>c.type==='Hero');
  let camp={...freshCamp(base,cfg.camp.id),...cfg.camp};
- if((camp.log||[]).length!==sc)throw Error('Urutan bab tidak sesuai dengan jurnal.');
+ if((camp.log||[]).length!==chapterNo(camp,sc)-1)throw Error('Urutan bab tidak sesuai dengan jurnal.');
  camp.fallen=[...new Set([...camp.fallen,...dead])];
  camp.items=camp.items.filter(([,id])=>!camp.fallen.includes(id));
  let gained=[];
- if(sc===0){
+ if(darkChapter(camp,sc))gained=pathResolution(state,camp);
+ else if(sc===0){
  camp.burden=state.q===121?135:136;camp.support=true;
  gained=[132,camp.burden]
  }else if(sc===1){
@@ -1035,14 +1208,16 @@ function conclude(state=S){
  camp.prison=wounded[Math.floor(next/4294967296*wounded.length)].i;
  camp.tied=wounded.length>1;gained=camp.items.map(x=>x[0])
  }else{
- camp.completed=true;camp.reward=state.team.some(by(131))||!!state.mendor;
+ if(!camp.full)camp.completed=true;
+ camp.reward=state.team.some(by(131))||!!state.mendor;
  if(camp.reward)gained.push(131)
  }
  let points=state.threat+sum(state.dead,c=>c.threat_cost)+sum(live,h=>h.d)+10*(state.round-1)-sum(state.victory,c=>c.victory_points||0);
  const chapter={sc,round:state.round,threat:state.threat,points,dead,gained,heroes:[...base],penalty:camp.penalty,stage:state.q,injuries:live.map(h=>[h.i,h.d]),cards:listFor(cfg).length,attempt:cfg.attempt||1};
+ if(state.paths){if(!darkChapter(camp,sc))camp.paths=structuredClone(state.paths);chapter.paths=structuredClone(camp.paths)}
  camp.log=[...camp.log,chapter];
  let ids=base.map(i=>dead.includes(i)?null:i),fallback=[];
- for(let j=0;j<3;j++)if(ids[j]===null&&sc<2&&!C.slice(0,12).some((h,i)=>!camp.fallen.includes(i)&&!ids.includes(i)&&!base.includes(i))){
+ for(let j=0;j<3;j++)if(ids[j]===null&&sc+1<campaignEnd(camp)&&!C.slice(0,12).some((h,i)=>!camp.fallen.includes(i)&&!ids.includes(i)&&!base.includes(i))){
  let id=base[j];ids[j]=id;camp.fallen=camp.fallen.filter(i=>i!==id);fallback.push(id)
  }
  return {camp,ids,fallback,sc:sc+1,base:[...base],list:[...listFor(cfg)],name:cfg.customName||'Dek rombongan',easy:cfg.easy,detail:!!cfg.detail}
@@ -1061,7 +1236,7 @@ function penaltyFor(r){
  return r.camp.penalty+r.ids.filter((id,j)=>id!==null&&id!==r.base[j]).length+r.fallback.length
 }
 function nextConfig(r,seedValue){
- if(r.sc<1||r.sc>2||r.camp.log.length!==r.sc)throw Error('Bab tujuan tidak valid.');
+ if(r.sc<1||r.sc>=campaignEnd(r.camp)||r.camp.log.length!==chapterNo(r.camp,r.sc)-1)throw Error('Bab tujuan tidak valid.');
  validateHeroes(r.ids);
  if(r.ids.some(id=>r.camp.fallen.includes(id)))throw Error('Pahlawan gugur tidak boleh kembali.');
  const voluntary=r.ids.filter((i,j)=>i!==r.base[j]&&!r.camp.fallen.includes(r.base[j]));
@@ -1105,18 +1280,22 @@ function init2(config){
  const n=config.seats.length;
  if(n<2||n>4||!Number.isInteger(config.first)||!config.seats[config.first]||new Set(config.seats.flatMap(x=>x.ids)).size!==3*n)throw Error('Setiap pemain perlu tiga pahlawan berbeda.');
  const {sc,first,easy,camp,seed}=config;
- S={cfg:config,sc,seed,first,uid:0,easy,round:1,phase:0,setting:true,team:[],fight:[],stage:[],enc:[],ed:[],victory:[],players:[],log:[],bonus:0,q:[118,122,125][sc],progress:0,campaign:!!camp};
+ S={cfg:config,sc,seed,first,uid:0,easy,round:1,phase:0,setting:true,team:[],fight:[],stage:[],enc:[],ed:[],victory:[],players:[],log:[],bonus:0,q:[118,122,125,O.raid,B.dark][sc],progress:0,campaign:!!camp};
  config.seats.forEach(({ids,list,support},p)=>{
  if(!deckStatus(ids,list).ready)throw Error('Dek '+label(p)+' belum siap.');
  let a=ids.map(i=>piece(i,p));for(let h of a)h.r=+easy;S.team.push(...a);
- const deck=list.map(i=>piece(i,p));if(camp?.support&&support!==false)deck.push(piece(132,p));
+ const deck=list.map(i=>piece(i,p));if(!camp?.mini&&camp?.support&&support!==false)deck.push(piece(132,p));
  shuffle(deck);S.players.push({deck,hand:deck.splice(0,6),dead:[],bin:[],iron:[],threat:sum(a,c=>c.threat_cost)+(camp?.penalty||0)+(camp?.personal?.[p]||0)})
  });
- for(let i=73;i<=117;i++){
+ for(let i=sc===4?O.troop:sc===3?O.spiders:73;i<=(sc===4?B.eyes:sc===3?O.arrows:117);i++){
+ if(C[i].type==='Quest')continue;
  let c=C[i];if(!data.meta.encounter_decks[scenarios[sc]].sets.includes(c.encounter_set)||sc===2&&(i===109||i>=115))continue;
  for(let j=0;j<(easy?c.easy:c.copies);j++)S.enc.push(card(i))
  }
 
+ if(sc===3)prepareOath();
+ if(sc===4)prepareCaves();
+ if(data.paths)initPaths(camp,sc);
  if(camp?.burden)S.enc.push(card(camp.burden));shuffle(S.enc)
 }
 function draw2(p,n){
@@ -1221,8 +1400,10 @@ function* remove2(c){
  let h=yield* previewChoice(pick(j,'Valor','Pilih pahlawan yang menerima Valor.',ownH(j).filter(x=>!has(x,133)),true),{panel:'equip',card:printedGear(133)});if(h)yield* attach2(h,takeValor())}
 }
 function* hurt2(c,n,troll=false,source=''){
+ if(c&&caveChiefSafe(c)){tell('Goblin Chieftain kebal sampai tahap IV mencapai 8 kemajuan.',B.chief);return false}
  if(!c||n<=0||!active().includes(c)&&c!==S.wolf)return false;
  c.d+=n;noteRoundDamage12(c,n,source);cue('hurt',c,n);tell(c.name+' menerima '+n+' luka · '+Math.max(0,life(c))+' nyawa tersisa.');
+ if(cavePillar(c))return false; // Valor can wound the pillar, but only exploration removes it.
  if(life(c)<=0){
  if(S.team.includes(c))yield* leave2(c,'dead',troll);
  else if(c===S.wolf){S.wolf=null;if(!priorRules())yield* remove2(c)}
@@ -1241,27 +1422,39 @@ function* engage2(e,p){
  pull(S.stage,e);pull(S.fight,e);S.fight.push(e);e.ctrl=p;cue('engage',e);tell(e.name+' menghadapi '+label(p)+'.',e.i);
  if(e.i===87){e.rush=(e.rush||0)+1;tell('Forest Spider mendapat +1 serangan hingga akhir ronde.',87)}
  if(e.i===74)yield* hurt2(yield* pick(p,e.name,'Berikan 5 luka pada 1 pahlawan.',ownH(p)),5);
- if(e.i===135)yield* exhaust2(p,2,e.name)
+ if(e.i===135)yield* exhaust2(p,2,e.name);
+ if(e.i===M.stalk)teamPaths.stalk();
+ if(sharedGoblins())yield* teamOath.engaged(e,p)
 }
 function orc2(p){let b=seat(p).deck.shift();if(b){let e=card(138);e.backing=b;e.ctrl=p;S.fight.push(e);tell('Orc Guard menghadapi '+label(p)+'.')}}
 function* progress2(n,l){
- if(n<=0)return;let loc=l||S.loc;
+ if(n<=0)return;let loc=l||S.loc,exploredTrail=false;
  if(loc){let v=locationShare(loc,n);loc.p+=v;roundEvent12('loc',loc,v);n-=v;tell(loc.name+' · +'+v+' kemajuan.');
- if(loc.p>=loc.quest_points)yield* remove2(loc);if(l)return}
- if(n&&takesProgress()){
+ if(loc.p>=loc.quest_points){yield* remove2(loc);
+  if(S.sc===4){yield* teamCave.explored(loc);if(cavePillar(loc))return}
+  exploredTrail=loc.i===O.trail}if(l&&!exploredTrail)return}
+ if(!l&&n&&S.sc===4){
+  const allowed=allowedProgress(n);
+  if(n>allowed)tell(S.cave.lost?'Lost in the Dark · kemajuan misi dicegah.':S.q===B.chasm?'The Chasm · selesaikan Cracked Pillar.':'Collapsed Mine · maksimal 4 kemajuan misi per ronde.');
+  n=allowed;countCaveProgress(n)
+ }
+ if(!l&&n&&takesProgress()){
  S.progress+=n;roundEvent12('quest',{i:S.q},n);cue('progress',null,n);tell(C[S.q].name+' · +'+n+' kemajuan.');
 
  if(S.q===126&&S.prison&&(yield* yn(S.first,'Bebaskan tawanan',S.prison.name+' menerima 1 luka. Nazgûl akan datang.','Bebaskan'))){
  let h=S.prison;S.prison=null;S.team.push(h);yield* hurt2(h,1);S.stage.push(card(109));tell('Tawanan bebas. Nazgûl muncul.',109)}
  yield* advance()
  }
+ if(exploredTrail)yield* teamOath.trail()
 }
 function* advance(){
- let q=S.q;if(S.setting||S.progress<goal()||q===120||q===124&&enemies().length||q===122&&enemies().some(by(93))||q===121&&enemies().some(by(75))||q===125&&!held()||q===126&&(held()<3||S.prison||S.lostPrisoner)||q===127&&enemies().some(by(109)))return;
- if([121,124,127].includes(q))win(true,'Kalian menuntaskan '+scenarios[S.sc]+'.');
+ if(S.sc===4)return yield* teamCave.next();
+ let q=S.q;if(S.setting||oathBlocked()||S.progress<goal()||q===120||q===124&&enemies().length||q===122&&enemies().some(by(93))||q===121&&enemies().some(by(75))||q===125&&!held()||q===126&&(held()<3||S.prison||S.lostPrisoner)||q===127&&enemies().some(by(109)))return;
+ if([121,124,127,O.rear].includes(q))win(true,'Kalian menuntaskan '+scenarios[S.sc]+'.');
  let m=S.team.find(by(131));
  if(m?.t&&(yield* yn(m.ctrl,m.name,'Siapkan Mendor agar tiap pemain menarik 1 kartu?'))){m.t=false;for(let p of order())draw2(p,1)}
  S.q=q===119?(rand()<.5?120:121):q+1;S.progress=0;cue('quest',C[S.q]);tell('Tahap baru · '+C[S.q].name,S.q);
+ if(S.sc===3)yield* teamOath.stage();
  if(S.q===120)for(let p of order()){
  let a=[...S.enc,...S.ed].filter(c=>trait(c,'Spider')).sort((a,b)=>Number(b.i===75)-Number(a.i===75));
  let e=yield* pick(p,'Pilih laba-laba','Pilih dari dek atau buangan pertemuan. Kalahkan Ungoliant’s Spawn untuk menang.',a.filter((c,j)=>a.findIndex(by(c.i))===j));
@@ -1274,20 +1467,21 @@ function* advance(){
 function refill(){if(!S.enc.length&&S.phase===2&&S.ed.length)S.enc=shuffle(S.ed.splice(0))}
 function* reveal2(o){
  refill();let c=S.enc.shift();if(!c)return;
- let i=c.i,t=c.name,treach=c.type==='Treachery',surge=[92,104,113,136].includes(i),keep=false;
+ let i=c.i,t=c.name,treach=c.type==='Treachery',surge=[92,104,113,136,O.runners,M.shiny,M.guilt].includes(i),keep=false;
  cue('reveal',c);tell('Terungkap · '+t,i);
  if(objective(c)){S.stage.push(c);if(o)yield* reveal2(o);yield* reveal2(c);return}
+ if(S.sc===4)teamCave.tunnels(c);
  if(!treach){S.stage.push(c);if(o)o.guard=c;
  if(c.type==='Enemy'&&questers().some(by(5))&&(yield* hurt2(c,1)))return}
- if([110,113].includes(i))for(let p of order())threat2(p,1,t);
- if([73,75,78,79,80,83,84,89,97,101,105,106,107,111,112,136].includes(i)){
+ if([110,113,O.eyes,M.shiny].includes(i))for(let p of order())threat2(p,1,t);
+ if([73,75,78,79,80,83,84,89,97,101,105,106,107,111,112,136,O.speed,O.scavengers,O.upon,O.eyes,O.arrows,B.ruin,B.lost,B.eyes,M.shiny,M.guilt].includes(i)){
  let el=S.team.find(x=>x.i===7&&!x.t);
  const prior=priorRules();
- if(prior&&treach&&el&&(yield* yn(el.ctrl,'Eleanor','Lelahkan Eleanor untuk membatalkan '+t+' dan membuka kartu pengganti?'))){
+ if(!oathCannotCancel(i)&&prior&&treach&&el&&(yield* yn(el.ctrl,'Eleanor','Lelahkan Eleanor untuk membatalkan '+t+' dan membuka kartu pengganti?'))){
   el.t=true;S.ed.push(c);yield* reveal2();if(surge)yield* reveal2();return
  }
  let cancelled=false;
- for(const p of order()){
+ if(!oathCannotCancel(i))for(const p of order()){
   if(yield* response2(64,'Batalkan efek Saat dibuka dari '+t+'?',[p])){cancelled=true;break}
   if(!prior&&treach&&el?.ctrl===p&&(yield* yn(p,'Eleanor','Lelahkan Eleanor untuk membatalkan '+t+' dan membuka kartu pengganti?'))){
    el.t=true;S.ed.push(c);tell('Eleanor membatalkan '+t+' dan membuka pengganti.',7);
@@ -1298,6 +1492,9 @@ function* reveal2(o){
  if(!cancelled){
  const first=S.first,ps=order();
  switch(i){
+ case M.shiny:case M.guilt:keep=yield* teamPaths.treachery(c);break;
+ case B.ruin:case B.lost:case B.eyes:keep=yield* teamCave.treachery(c);break;
+ case O.speed:case O.scavengers:case O.upon:case O.eyes:case O.arrows:surge=yield* teamOath.whenRevealed(c);break;
  case 73:for(let p of ps)yield* exhaust2(p,1,t);break;
  case 75:questers().forEach(h=>modify(h,'w',-1,i));tell('Ungoliant’s Spawn menurunkan tekad setiap peserta misi sebesar 1.',75);break;
  case 78:for(let p of ps){let s=seat(p);for(let x of s.hand.filter(x=>x.type==='Event'))toss(pull(s.hand,x))}break;
@@ -1327,19 +1524,19 @@ function* enter2(p,c,mode='play'){
  let k,t=c.name;
  switch(c.i){
  case 14:k=yield* pick(p,t,'Hadapi satu musuh.',enemies().filter(e=>e.ctrl!==p),true);if(k)yield* engage2(k,p);break;
- case 15:k=yield* pick(p,t,'Tambahkan 1 kemajuan.',locations(),true);if(k)yield* progress2(1,k);break;
+ case 15:k=yield* pick(p,t,'Tambahkan 1 kemajuan.',locations().filter(l=>!stageProtected(l)),true);if(k)yield* progress2(1,k);break;
  case 17:if(enemies().some(e=>trait(e,'Orc'))&&(yield* yn(p,t,'Lukai setiap Orc?')))yield* splash2(enemies().filter(e=>trait(e,'Orc')));break;
  case 28:if(mode==='play'){k=yield* pick(p,t,'Kembalikan perlengkapan teratas ke tangan pemiliknya.',order().map(q=>seat(q).bin.findLast(x=>x.type==='Attachment')).filter(Boolean),true);if(k){let s=seat(k.owner);s.hand.push(pull(s.bin,k))}}break;
- case 30:k=yield* pick(p,t,'Buang satu Condition.',gear().filter(x=>!permanent(x)&&(x.i===79||trait(x,'Condition'))).concat(...order().map(j=>seat(j).iron)),true);if(k)yield* detach2(k);break;
+ case 30:k=yield* pick(p,t,'Buang satu Condition.',gear().filter(x=>!permanent(x)&&(x.i===79||x.i===B.eyes||trait(x,'Condition'))).concat(...order().map(j=>seat(j).iron)),true);if(k)yield* detach2(k);break;
  case 72:k=yield* ask(p,t,'Pilih satu manfaat.',[choose('Tarik 3 kartu','draw'),choose('Turunkan ancaman 5','reduce'),...options(enemies(),()=>'+4 luka'),skip()]);
  if(k==='draw')draw2(p,3);else if(k==='reduce')threat2(p,-5,t);else if(k)yield* hurt2(k,4);break
  }
 }
-const fighters=(p,e)=>mine(p).filter(h=>!blocked(h)&&(S.stage.includes(e)?h.i===8:e.ctrl===p||ranged(h))),
+const fighters=(p,e)=>mine(p).filter(h=>!blocked(h)&&(cavePillar(e)?p===S.first:S.stage.includes(e)?h.i===8:e.ctrl===p||ranged(h))),
  legalTargets=p=>enemies().filter(e=>fighters(p,e).length),allBins=()=>order().flatMap(j=>seat(j).bin);
 function targets2(p,c){
  switch(c.i){
- case 32:return S.fight.filter(x=>x.i!==109);
+ case 32:return S.fight.filter(x=>x.i!==109&&x.i!==O.troop&&x.i!==B.chief&&x.i!==B.troll);
  case 35:case 46:return S.team;
  case 70:return locations();
  case 21:return allies().filter(x=>x.t);
@@ -1383,6 +1580,7 @@ function* use2(p,c){
  if(c.type==='Ally'){S.allyPlayed=true;yield* enter2(p,c);return}
  if(c.type==='Attachment'){yield* attach2(k,c);return}
  switch(i){
+ case M.waste:case M.ranger:return yield* teamPaths.event(p,c);
  case 21:k.t=false;break;
  case 22:k.t=true;(yield* pick(p,t,'Siapkan pahlawan lain.',heroes().filter(x=>x.t&&x!==k))).t=false;break;
  case 23:tell('For Gondor! · Seluruh tim +1 serangan. Gondor juga +1 pertahanan.',23);for(let x of S.team){modify(x,'x',1,i);if(trait(x,'Gondor'))modify(x,'f',1,i)}break;
@@ -1421,9 +1619,12 @@ function abilities2(p){
  if(([9,29].includes(h.i)&&!h.t&&S.enc.length)||h.i===10&&!h.used&&h.r&&S.team.some(x=>x.d)||[11,31].includes(h.i)&&!h.t&&!h.used&&S.loc?.i!==86&&order().some(j=>seat(j).deck.length)||h.i===13&&!h.t||h.i===27&&!h.t&&heroes().some(x=>x.d)||h.i===45&&!h.used||h.i===57&&!h.used&&others(p).length&&s.threat>=3)list.push(h);
  for(let a of h.a)if(!a.t&&(a.i===19||a.i===35&&h.d||a.i===71&&h.t||a.i===33&&s.hand.length&&(a.b.times||0)<3))list.push(a)
  }
- return list.concat(S.stage.filter(x=>objective(x)&&!x.guard))
+ return list.concat(S.paths?teamPaths.actions(p):[],caveTorchActions(p),oathDens(),S.stage.filter(x=>objective(x)&&!x.guard))
 }
 function* ability2(p,c){
+ if(c.i>=M.guilt&&c.i<=M.lead)return yield* teamPaths.use(p,c);
+ if(c.i===B.torch)return yield* teamCave.useTorch(p,c);
+ if(c.i===O.den)return yield* teamOath.den(c,p);
  let i=c.i,s=seat(p),h=S.team.find(x=>x.a.includes(c))||c,k,j,t=c.name;
  switch(i){
  case 6:case 33:{
@@ -1476,7 +1677,7 @@ function* expirePhase2(){
  S.bonus=0
 }
 function* phase2(n){
- yield* expirePhase2();checkpoint12(n);S.phase=n;tell('Ronde '+S.round+' · '+phases[n]);
+ yield* expirePhase2();if(S.cave)S.cave.lost=false;checkpoint12(n);S.phase=n;tell('Ronde '+S.round+' · '+phases[n]);
 }
 function* selectMany(p,t,a,verb,detail,enemy){
  let sel=[];
@@ -1488,7 +1689,7 @@ function* selectMany(p,t,a,verb,detail,enemy){
 }
 function* quest2(){
  if(S.q===127)for(let p of order())orc2(p);refill();
- if(S.cfg.detail)yield* actions('Awal misi','Gunakan aksi sebelum memilih peserta.');
+ if(S.cfg.detail||S.sc===4||oathDens().length)yield* actions('Awal misi','Gunakan aksi sebelum memilih peserta.');
  for(let p of order()){
  if(!live(p))continue;
  let groups=[],a=free(p),sel=a.length?yield* previewChoice(selectMany(p,'Pilih peserta misi',a,'Kirim ke misi',x=>'Tekad tim '+(will()+sum(x,wp))+' · Ancaman area '+danger()+'. Sisakan pembela.'),{panel:'quest'}):[];groups.push(...sel);
@@ -1515,13 +1716,16 @@ function* quest2(){
 }
 function* travel2(){
  if(!S.loc){
- let p=S.first,s=seat(p),ls=locations().filter(l=>(l.i!==76||order().every(j=>ownH(j).some(h=>!h.t)))&&(l.i!==85||s.hand.length>=2)&&(l.i!==77||S.enc.length));
+ let p=S.first,s=seat(p),ls=locations().filter(l=>(S.sc!==4||teamCave.canTravel(l))&&(S.sc!==3||teamOath.canTravel(l))&&(l.i!==76||order().every(j=>ownH(j).some(h=>!h.t)))&&(l.i!==85||s.hand.length>=2)&&(l.i!==77||S.enc.length));
  let must=ls.filter(by(99)),l=yield* pick(p,'Pilih lokasi',must.length?'The East Bight wajib dikunjungi.':'Pemain pertama memilih tujuan bersama.',must.length?must:ls,!must.length,c=>risk(c)+' ancaman · '+(c.quest_points-c.p)+' kemajuan tersisa');
  if(l){
+ if(S.sc===4&&!(yield* teamCave.travelCost(l)))return;
+ if(S.sc===3)yield* teamOath.travelCost(l);
  if(l.i===76)for(let j of order())(yield* pick(j,l.name,'Lelahkan satu pahlawanmu.',ownH(j).filter(h=>!h.t))).t=true;
  if(l.i===85)for(let k=0;k<2;k++)toss(s.hand.splice(Math.floor(rand()*s.hand.length),1)[0]);
  if(l.i===77)yield* reveal2();
  S.loc=pull(S.stage,l);cue('travel',l);tell('Lokasi aktif · '+l.name,l.i);
+ if(S.sc===3)yield* teamOath.traveled(l);
  if(l.i===114)for(let j of order())orc2(j);
  if(l.i===98)yield* progress2(1,l);
  if(l.i===90){let h=yield* pick(p,l.name,'Siapkan 1 karaktermu.',mine(p,tired()),true);if(h)h.t=false}
@@ -1537,7 +1741,7 @@ function* travel2(){
 function* encounter2(){
  const waiting=()=>S.stage.filter(e=>e.type==='Enemy');
  for(let p of order()){
- let a=waiting(),e=yield* pick(p,'Hadapi musuh','Boleh menarik satu musuh tanpa melihat ancaman.',a.filter(x=>x.i!==94||a.length===1),true,x=>'Ambang '+x.engagement_cost+' · '+atk(x)+' serang');
+ let a=waiting(),e=yield* pick(p,'Hadapi musuh','Boleh menarik satu musuh tanpa melihat ancaman.',a.filter(x=>x.i!==94||a.length===1),true,x=>'Ambang '+effectiveCost(x)+' · '+atk(x)+' serang');
  if(e)yield* engage2(e,p)
  }
  if(S.cfg.detail)yield* actions('Periksa ambang','Gunakan aksi sebelum musuh mendekat.');
@@ -1545,9 +1749,9 @@ function* encounter2(){
  let again=true;while(again){again=false;
  for(let p of order()){
  if(!live(p))continue;
- let a=waiting().filter(e=>e.engagement_cost<=seat(p).threat).sort((x,y)=>y.engagement_cost-x.engagement_cost);
+ let a=waiting().filter(e=>effectiveCost(e)<=seat(p).threat).sort((x,y)=>effectiveCost(y)-effectiveCost(x));
  if(!a.length)continue;
- let ties=a.filter(e=>e.engagement_cost===a[0].engagement_cost);
+ let ties=a.filter(e=>effectiveCost(e)===effectiveCost(a[0]));
  let e=ties.length>1?yield* pick(S.first,'Ambang sama','Pemain pertama memilih musuh yang menghadapi '+label(p)+'.',ties):a[0];
  yield* engage2(e,p);again=true
  }}
@@ -1562,13 +1766,14 @@ function* attack2(e,list){
  a.t=true;heal2(h,1);if(yield* hurt2(e,1))return
  }}
  if(S.cfg.detail)yield* actions('Penyerang dipilih','Kalian dapat memperkuat serangan.');
- if(!enemies().includes(e))return;
+ if(!enemies().includes(e)&&!(cavePillar(e)&&S.stage.includes(e)))return;
  let attackers=list.filter(h=>S.team.includes(h)),power=strikePower(attackers,e);
  if(S.cfg.detail)yield* actions('Kekuatan serangan',power+' serangan telah dihitung. Gunakan aksi sebelum luka.');
- if(!enemies().includes(e))return;
- let n=netHits(power,def(e));
+ if(!enemies().includes(e)&&!(cavePillar(e)&&S.stage.includes(e)))return;
+ let n=attackHits(e,power);
  tell(attackers.map(c=>c.name).join(' + ')+' → '+e.name+' · '+power+' serangan − '+def(e)+' pertahanan = '+n+' luka.',e.i);
  clash(attackers,e,power,def(e));
+ if(cavePillar(e)){e.d+=n;tell('Cracked Pillar · '+e.d+' / 4 luka.',e.i);return}
  if(yield* hurt2(e,n,false,attackers.map(h=>h.name).join(' + ')))for(let h of attackers.filter(h=>S.team.includes(h))){
  if(h.i===4&&(yield* yn(h.ctrl,h.name,'Tambah 2 kemajuan setelah mengalahkan musuh?')))yield* progress2(2);
  for(let a of h.a.filter(by(53)))if(yield* yn(h.ctrl,a.name,'Tambah 1 kemajuan setelah mengalahkan musuh?'))yield* progress2(1)
@@ -1578,14 +1783,14 @@ function* attack2(e,list){
 // Shared by the public help panel and the two assistance windows.
 // Preserve table order even when the first-player token has moved.
 function supporters(role,actor,enemy){
- if(role==='ranged'&&!S.fight.includes(enemy))return [];
+ if(role==='ranged'&&!S.fight.includes(enemy)&&!(cavePillar(enemy)&&actor===S.first))return [];
  return others(actor).map(p=>({p,cards:free(p).filter(h=>!blocked(h)&&
   (role==='sentinel'?[0,43].includes(h.i):ranged(h)))})).filter(row=>row.cards.length)
 }
 function* attackTurn(p){
  while(live(p)){
- let a=legalTargets(p).filter(e=>!(e.hitBy||[]).includes(p));
- let e=yield* pick(p,'Pilih musuh','Satu serangan biasa per pemain per musuh. Ranged dapat menyerang musuh rekan.',a,true,x=>(who(x)||'Area ancaman')+' · '+def(x)+' pertahanan · '+life(x)+' nyawa');if(!e)return;
+ let a=legalTargets(p).concat(free(p).some(h=>!blocked(h))?pillarTargets(p):[]).filter(e=>!(e.hitBy||[]).includes(p));
+ let e=yield* pick(p,'Pilih musuh','Satu serangan biasa per pemain per musuh. Ranged dapat menyerang musuh rekan.',a,true,x=>cavePillar(x)?caveProjection(x):(who(x)||'Area ancaman')+' · '+def(x)+' pertahanan · '+life(x)+' nyawa');if(!e)return;
  let list=yield* previewChoice(selectMany(p,'Pilih penyerang',fighters(p,e),'Konfirmasi',s=>e.name+' · '+sum(s,h=>atk(h,e))+' serangan melawan '+def(e)+' pertahanan. Tanpa pilihan untuk kembali.',e),{kind:'attack',enemy:e,seat:p});
  if(!list.length)continue;
  for(const {p:j,cards:b} of supporters('ranged',p,e)){
@@ -1598,8 +1803,12 @@ function* shadow2(p,e,defs,s,ctx){
  let i=s.i,t=s.name,u=!defs.some(h=>S.team.includes(h)),a,k;
  cue('shadow',s);tell('Bayangan '+e.name+' · '+t+' · '+(s.shadow_summary||'Tanpa efek.'),i);
  if(!s.shadow_summary)return;
- if(yield* response2(62,'Batalkan bayangan '+t+'?'))return;
+ if(!oathCannotCancel(i)&&(yield* response2(62,'Batalkan bayangan '+t+'?')))return;
  switch(i){
+ case O.spiders:case O.great:case O.speed:case O.troop:case O.runners:case O.upon:case O.eyes:case O.arrows:
+  yield* teamOath.shadow(s,p,u,ctx);break;
+ case M.stalk:teamPaths.shadow(e,s);break;
+ case B.warg:case B.tunnels:case B.passage:case B.mine:case B.lost:yield* teamCave.shadow(p,s,e,defs,ctx);break;
  case 73:yield* exhaust2(p,u?2:1,t);break;
  case 74:yield* splash2(mine(p),u?2:1);break;
  case 75:threat2(p,u?8:4,t);break;
@@ -1636,8 +1845,14 @@ function* deal2(e,p){
 }
 function* defend(p,e,wolf=false,riders=[]){
  if(!wolf&&(!foes(p).includes(e)||has(e,32)||e.b.feint===p))return;
+ if(S.sc===4&&(yield* teamCave.cancelWarg(e,p)))return;
  const ctx={extra:0,wolves:[]};
  yield* resolveAttack(p,e,wolf,ctx);
+ if(ctx.oathReturn&&foes(p).includes(e)){oathReturn(e);tell(e.name+' kembali ke area ancaman.',O.speed)}
+ if(ctx.oathRepeat&&live(p)&&foes(p).includes(e)&&!has(e,32)&&e.b.feint!==p){
+  tell('Goblin Runners · '+e.name+' menyerang lagi.',O.runners);clearShadows(e);
+  yield* deal2(e,p);yield* defend(p,e,false,riders)
+ }
  for(const w of ctx.wolves){
   if(live(p)){
    S.wolf=w;w.ctrl=p;yield* deal2(w,p);
@@ -1688,7 +1903,9 @@ function* resolveAttack(p,e,wolf,ctx){
  let h=!n?null:g.length===1?g[0]:yield* previewChoice(pick(p,'Penerima luka',e.name+' · '+n+' luka. '+(!g.length?'Tanpa pembela, semua luka harus diterima satu pahlawan.':''),g.length?g:ownH(p)),{kind:'damage',enemy:e,power:power(),armor:armor(),members:g});
  clash([e],h||g[0],power(),armor(),g);
 
+ const remaining=h?life(h):0;
  if(h){let excess=n-life(h);yield* hurt2(h,n,e.i===93,e.name);if(e.i===93&&excess>0)threat2(p,excess,e.name)}
+ if(S.sc===4)yield* teamCave.after(e,p,ctx,n,remaining,h&&n>=remaining);
  if(S.cfg.detail)yield* actions('Sesudah luka','Gunakan aksi sebelum serangan musuh berakhir.');
  if(valid()){
  if(e.i===81)e.r++;
@@ -1698,7 +1915,7 @@ function* resolveAttack(p,e,wolf,ctx){
 }
 function* combat2(){
  const riders=[];
- for(let p of order())for(let e of foes(p).sort((a,b)=>b.engagement_cost-a.engagement_cost))yield* deal2(e,p);
+ for(let p of order())for(let e of foes(p).sort((a,b)=>effectiveCost(b)-effectiveCost(a)))yield* deal2(e,p);
  yield* actions('Sebelum serangan','Gunakan aksi pertempuran, misalnya Feint untuk melindungi rekan.');
  for(let p of order())while(live(p)){
  let a=foes(p).filter(e=>!e.done&&!has(e,32)&&e.b.feint!==p);if(!a.length)break;
@@ -1729,6 +1946,7 @@ function* refresh2(){
  if(has(h,116))threat2(h.ctrl,2,'Dungeon Torch');
  if(has(h,117))yield* hurt2(h,1)
  }
+ if(S.paths)teamPaths.endRound();
  for(let c of [...active(),...gear()])Object.assign(c,{used:false,done:false,rush:0,support:0,hitBy:[]});
  S.players.forEach(s=>s.eowyn=false);S.allyPlayed=false;S.support=false;
  cue('refresh');
@@ -1736,6 +1954,7 @@ function* refresh2(){
  checkpoint12(null);S.round++;beginRound12(0)
 }
 function* opening(config){
+ if(S.paths)yield* teamPaths.setup();
  for(let p of order()){
  let s=seat(p);
  if(yield* ask(p,'Tangan awal','Periksa enam kartu. Kamu boleh menukar semuanya sekali.',[skip('Simpan tangan'),choose('Tukar semua kartu',true)],{mode:'hand'})){
@@ -1744,7 +1963,7 @@ function* opening(config){
  }}
  const {camp,sc}=config;
  if(!sc){for(let i of [87,90])S.stage.push(pull(S.enc,S.enc.find(by(i))));shuffle(S.enc)}
- if(camp){
+ if(camp&&!camp.mini&&sc<3){
  let m=piece(131,S.first);S.team.push(m);
  for(let [i,id] of camp.items||[]){let h=heroes().find(by(id));if(h)yield* attach2(h,card(i))}
  if(sc===2)yield* attach2(yield* previewChoice(pick(S.first,'Appointed by Fate','Pilih satu pahlawan untuk menerima bekal tambahan.'+fateHint(camp),heroes()),{panel:'equip',card:printedGear(134)}),card(134))
@@ -1758,8 +1977,25 @@ function* opening(config){
  let a=heroes();if(!a.length)win(false,'Tidak ada pahlawan yang tersisa.');S.prison=pull(S.team,a.find(by(camp?.prison))||a[Math.floor(rand()*a.length)]);tell(S.prison.name+' menjadi tawanan.',125);
  if(camp&&S.team.some(by(131)))S.mendor=pull(S.team,S.team.find(by(131)))
  }
+ if(S.paths)teamPaths.afterHands();
+ if(sc===4)yield* teamCave.setup();
  S.setting=false
 }
+const teamPaths=data.paths&&pathRules({
+ players:order,seat,log:tell,pick,yes:yn,choice:(p,title,desc,a,b)=>ask(p,title,desc,[choose(a,true),choose(b,false)]),make:piece,attach:attach2,detach:detach2,hit:(c,n,t)=>hurt2(c,n,false,t),
+ heal:heal2,progress:progress2,draw:draw2,reveal:reveal2,raise:threat2
+});
+const teamCave=data.caves&&caveRules({
+ mendor:()=>mendorResponse(order,m=>yn(m.ctrl,m.name,'Siapkan Mendor agar setiap pemain menarik 1 kartu?'),draw2),
+ players:order,seat,log:tell,pick,yes:yn,choose:(p,title,desc,options)=>ask(p,title,desc,options.map(([name,v])=>choose(name,v))),
+ attach:attach2,enter:(p,x)=>enter2(p,x,'effect'),leave:h=>leave2(h,'discard'),progress:progress2,reveal:reveal2,
+ hit:(h,n,t)=>hurt2(h,n,false,t),raise:threat2,finish:win
+});
+const teamOath=data.oath&&oathRules({
+ players:order,seat,log:tell,pick,yes:yn,engage:engage2,hit:(h,n,t)=>hurt2(h,n,false,t),
+ discard:h=>leave2(h,'discard'),remove:remove2,advance,progress:progress2,
+ enter:(p,x,bin)=>enter2(p,pull(bin,x),'effect'),draw:draw2,raise:threat2,reveal:reveal2
+});
 function* game2(config){
  init2(config);beginRound12(-1);
  try{
@@ -1776,10 +2012,11 @@ function* game2(config){
  if(S.cfg.detail)yield* actions('Akhir misi','Semua pemain boleh menggunakan aksi sebelum perjalanan.');
  S.team.forEach(h=>h.q=false);yield* phase2(3);yield* travel2();
  yield* phase2(4);yield* encounter2();
- yield* phase2(5);yield* combat2();
+ yield* phase2(5);yield* combat2();if(S.sc===4)yield* teamCave.watch();
  yield* phase2(6);yield* refresh2()
  }
  }catch(e){if(!S.end||e!==S.end)throw e}
+ if(S.paths)yield* teamPaths.resolve()
 }
 function score(){
  return S.players.reduce((n,s)=>n+s.threat+sum(s.dead,h=>h.threat_cost),0)+sum(heroes(),h=>h.d)+10*(S.round-1)-victory()
@@ -1795,6 +2032,7 @@ function summary(){
  let a=heroes().filter(h=>h.d===Math.max(...heroes().map(x=>x.d)));
  c.prison=a[Math.floor(((Math.imul(1664525,S.seed)+1013904223)>>>0)/4294967296*a.length)].i
  }
+ if(S.paths){if(darkChapter(c,S.sc))pathResolution(S,c);else c.paths=structuredClone(S.paths);c.log.at(-1).paths=structuredClone(c.paths)}
  if(S.sc===2)c.reward=S.team.some(by(131))||!!S.mendor;
  return c
 }

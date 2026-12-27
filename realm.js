@@ -1,6 +1,6 @@
 // Cosmetic state is deliberately outside the saved turn and the shuffle RNG.
 let realmId=null, atTable=false, soundBank, masterOut, effectOut, unlocked=false;
-const regionKeys=['mirkwood','anduin','dol_guldur'];
+const regionKeys=['mirkwood','anduin','dol_guldur','mirkwood','dol_guldur'];
 const loops = new Map(), samples = new Map(), lastSound = new Map();
 function setRealm(id,playing=false){
  realmId=id;atTable=playing;
@@ -174,15 +174,20 @@ if(carving){
 
 let galleryFilter='';
 const normalizeArt=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const collectionCards=()=>C.map((c,i)=>[c,i]).filter(([,i])=>i!==138);
 function galleryCards(){
  const query=normalizeArt(galleryFilter);
- return C.slice(0,138).map((c,i)=>[c,i]).filter(([c])=>
-  normalizeArt([c.name,label(c),c.sphere||c.encounter_set,c.source.number].join(' ')).includes(query))
+ return collectionCards().filter(([c])=>
+  normalizeArt([c.name,label(c),c.sphere||c.encounter_set,c.source.number,c.scenario,c.encounter_set==='The Goblins'?scenarios[4]:'',c.id?.startsWith('MEC102-')?'The Dark of Mirkwood':''].join(' ')).includes(query))
+}
+function galleryMark(c,i){
+ if(i<O.raid||painted.includes(i))return '';
+ return '<span class="oathMark '+colour(c)+'">'+icon(trait(c,'Spider')?'spider':c.type==='Quest'?'flag':emblem(c.type))+'</span>'
 }
 function paintGallery(){
  const list=galleryCards();
  return list.map(([c,i])=>btn('v8-art-'+i,
-   '<span class="artNo'+i+' sampleArt"></span><b>'+attr(c.name)+'</b><small>'+label(c)+' · '+c.source.number+'</small>','sampleButton')
+   '<span class="artNo'+i+' sampleArt">'+galleryMark(c,i)+'</span><b>'+attr(c.name)+'</b><small>'+label(c)+' · '+c.source.number+'</small>','sampleButton')
  ).join('')||'<p>Tidak ada kartu yang cocok.</p>'
 }
 function gallery(last=null){
@@ -204,7 +209,7 @@ function viewArt(i){
  const values=numbers.filter(([k])=>c[k]!=null).map(([k,t])=>t+' '+c[k]);
  const kind=[label(c),c.sphere||c.encounter_set,'#'+c.source.number].filter(Boolean).join(' · ');
  const nav=btn('v8-shelf-'+i,'Koleksi','quiet')+(list.length>1?move(-1,'‹ Sebelumnya')+move(1,'Berikutnya ›'):'');
- popup(attr(c.name),'<div class="artNav">'+nav+'</div><div class="fullPlate"><div class="fullArt artNo'+i+(i>=118&&i<=130?' horizontal':'')+'"></div><section><div class="cap">'+attr(kind)+'</div><p><b>'+values.join(' · ')+'</b></p><p>'+attr(c.effect_summary||'')+'</p>'+
+ popup(attr(c.name),'<div class="artNav">'+nav+'</div><div class="fullPlate"><div class="fullArt artNo'+i+(i>=118&&i<=130?' horizontal':'')+'">'+galleryMark(c,i)+'</div><section><div class="cap">'+attr(kind)+'</div><p><b>'+values.join(' · ')+'</b></p><p>'+attr(c.effect_summary||'')+'</p>'+
   (c.shadow_summary?'<p><b>Bayangan</b> · '+attr(c.shadow_summary)+'</p>':'')+
   (c.notes?'<p>'+attr(c.notes)+'</p>':'')+sourceText(i)+'</section></div>','artWindow');
  modal.scrollTop=0

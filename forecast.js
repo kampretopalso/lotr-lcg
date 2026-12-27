@@ -10,14 +10,14 @@ function forecast12(prompt,candidate=null,remove=false){
  const member=candidate&&prompt.opts.some(o=>o.c===candidate)&&kind!=='revealed'?candidate:null;
  const team=[...(context.members||[]),...selected.filter(c=>!remove||c!==member)];
  if(member&&!remove&&!settled&&!team.includes(member))team.push(member);
- const power=context.power??(attack?strikePower(team,enemy):atk(enemy));
+ const power=context.power??(attack?strikePower(team,enemy):atk(enemy)+spiderBonus(enemy,team)-spiderBonus(enemy));
  const armor=context.armor??(attack?def(enemy):sum(team,def));
- const hits=netHits(power,armor);
+ const hits=attack?attackHits(enemy,power):netHits(power,armor);
  const target=attack?enemy:kind==='damage'?member:team.length===1?team[0]:null;
  const before=target?life(target):null,after=target?Math.max(0,before-hits):null;
  const hidden=!attack&&!settled&&enemy.sh.length>0;
  const excess=!attack&&enemy.i===93&&target?Math.max(0,hits-before):0;
- const result=target&&after===0?(attack?'Musuh kalah':'Gugur'):hits+' luka';
+ const result=attack&&cavePillar(enemy)?(after===0?'Perjalanan terbuka':after+' luka lagi'):target&&after===0?(attack?'Musuh kalah':'Gugur'):hits+' luka';
  return {kind,enemy,seat,attack,team,member,settled,power,armor,hits,hidden,target,before,after,excess,result}
 }
 function currentForecast12(){
@@ -28,17 +28,19 @@ function portrait12(c){
  return '<i aria-hidden="true" class="face12 artNo'+c.i+'">'+(hasImage(c)?'':icon(c.type==='Enemy'?'sword':'shield'))+'</i>'
 }
 function formula12(f){
+ if(f.attack&&(caveChiefSafe(f.enemy)||f.enemy.b.noCombat))return '<span class="math12">'+f.power+' serang · <strong>0 luka</strong> · Kebal</span>';
  return '<span class="math12"><span aria-label="Serangan">'+icon('sword')+' '+f.power+'</span> − <span aria-label="Pertahanan">'+icon('shield')+' '+f.armor+'</span> = <strong>'+f.hits+' luka</strong></span>'
 }
 function health12(f){
  if(!f.target)return '';
+ if(cavePillar(f.target))return '<span class="hp12">'+f.enemy.d+' → '+(f.enemy.d+f.hits)+' / 4 luka</span>';
  return '<span class="hp12'+(f.after===0?' fatal12':'')+'">'+icon('heart')+' '+f.before+' → '+f.after+(f.after===0?' · '+f.result:'')+'</span>'
 }
 function summary12(f){
  const idle=!f.team.length&&!f.member&&!f.settled;
  const incoming=!f.attack;
  const head=f.member&&!f.settled?f.member.name:f.enemy.name;
- const line=idle?(incoming?icon('sword')+' '+f.power+' serang · Bandingkan pembela':icon('shield')+' '+f.armor+' · '+icon('heart')+' '+life(f.enemy)+' · Pilih penyerang'):formula12(f);
+ const line=idle?(incoming?icon('sword')+' '+f.power+' serang · Bandingkan pembela':icon('shield')+' '+f.armor+' · '+(cavePillar(f.enemy)?f.enemy.d+'/4 luka':icon('heart')+' '+life(f.enemy))+' · Pilih penyerang'):formula12(f);
  const foot=f.hidden?'Bayangan tertutup':f.kind==='damage'&&!f.member?'Pilih penerima luka':f.kind==='revealed'?'Setelah bayangan':idle?'Pratinjau':f.team.length>1&&!f.attack?'Satu penerima':'Perkiraan';
  return portrait12(f.member||f.enemy)+'<span class="mid12"><b>'+attr(head)+'</b><span>'+line+'</span></span><span class="tail12">'+(!idle?health12(f):'')+'<small>'+foot+'</small></span>'+icon('next')
 }
@@ -49,6 +51,12 @@ function strip12(){
 }
 function consequence12(f){
  const lines=[];
+ if(f.enemy.i===O.spiders&&!f.attack)lines.push('Spiders of Mirkwood mendapat +1 serangan per karakter lelah milik pemain yang dihadapinya. Pembela yang dipilih sudah dihitung.');
+ if(troopBonus(f.enemy))lines.push('Goblin Troop memberi musuh ini +1 serangan dan +1 pertahanan karena keduanya menghadapi pemain yang sama.');
+ if(f.attack&&cavePillar(f.enemy))lines.push('Pertahanan tiang sama dengan ancamannya. Setelah ada 4 luka, kunjungi lokasi ini lalu tempatkan 2 kemajuan.');
+ if(f.attack&&caveChiefSafe(f.enemy))lines.push('Goblin Chieftain kebal sampai ada sedikitnya 8 kemajuan pada tahap IV.');
+ if(f.attack&&f.enemy.b.noCombat)lines.push('Lightless Passage membatalkan luka pertempuran terhadap musuh ini.');
+ if(!f.attack&&f.enemy.i===B.troll&&f.before!=null&&f.hits>f.before)lines.push('Great Cave-troll menghapus hingga '+(f.hits-f.before)+' kemajuan karena luka berlebih.');
  if(f.hidden)lines.push('Bayangan masih tertutup. Efeknya bisa mengubah hasil.');
  if(f.kind==='defend'&&f.seat!=null&&coop.supporters('sentinel',f.seat,f.enemy).length)lines.push('Untuk meminta Sentinel, kembali ke meja dan pilih Minta Sentinel.');
  if(f.kind==='sentinel')lines.push('Kamu menentukan apakah akan membela Pemain '+(f.seat+1)+'. Jika setuju, Sentinel milikmu menanggung luka yang lolos.');

@@ -1,0 +1,65 @@
+@media(min-width:1040px){
+ .sceneGrid.oathGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+ .sceneLine:has([data-act="co-scenario-4"]){grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(min-width:721px) and (max-width:1039px){
+ .sceneGrid.oathGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sceneGrid.oathGrid .sceneChoice{display:grid;grid-template-columns:30% 1fr}
+ .sceneGrid.oathGrid .vista{height:100%}
+}
+.sceneChoice[data-act="scenario4"] .vista,.sceneLine [data-act="co-scenario-4"] .vista,
+.dQuest.area3 .vista,.questbox.artNo139 .scenic,.questbox.artNo140 .scenic,.questbox.artNo141 .scenic{
+ background-image:linear-gradient(135deg,#3c110845,#ae5c193d),var(--land0);
+ background-size:cover;background-position:center
+}
+.sceneChoice[data-act="scenario4"] .cap{color:#f9ce86}
+.sampleArt:has(.oathMark),.fullArt:has(.oathMark){display:grid;overflow:hidden}
+.oathMark.green{background:radial-gradient(ellipse,#276046,#0f201e 80%)}
+.oathMark.red{background:radial-gradient(ellipse,#823e30,#231a21 80%)}
+.oathMark{height:100%;display:grid;place-items:center;color:#e7c488;background:radial-gradient(ellipse,#75492a,#121e20 80%)}
+.oathMark svg{width:38%;height:auto}
+
+.sceneChoice[data-act="scenario5"] .vista,.sceneLine [data-act="co-scenario-5"] .vista,
+.dQuest.area4 .vista,.questbox:is(.artNo161,.artNo162,.artNo163,.artNo164) .scenic{
+ background-image:linear-gradient(145deg,#07173551,#4985b133),var(--land2);
+ background-size:cover;background-position:center
+}
+.sceneChoice[data-act="scenario5"] .cap{color:#a6ddfa}
+@media(min-width:1040px){
+ .sceneGrid.oathGrid:has([data-act="scenario5"]){grid-template-columns:repeat(5,minmax(0,1fr))}
+ .sceneLine:has([data-act="co-scenario-5"]){grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media(min-width:721px) and (max-width:1039px){
+ .sceneLine:has([data-act="co-scenario-5"]){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+.journeyMap.miniRoute{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pathChoices .choice:has(small){
+ display:grid;grid-template-columns:1fr auto;gap:.3rem .6rem;text-align:left;align-items:center
+}
+.pathChoices .choice>span{color:#f0d8a3;font-size:1.05em}
+.pathChoices .choice>small{grid-column:1;text-align:left;max-width:100%;line-height:1.4}
+.pathChoices .choice>svg{grid-column:2;grid-row:1/3}
+.sceneLine [data-act="co-scenario-6"] .vista{background-image:linear-gradient(115deg,#31473344,#07163066),var(--land0);background-size:cover}
+.sceneLine [data-act="co-scenario-6"].chosen{order:-1}
+@media(min-width:1040px){
+ .sceneLine:has([data-act="co-scenario-6"]){grid-template-columns:repeat(7,minmax(0,1fr))}
+ .sceneLine:has([data-act="co-scenario-6"]) button {min-width:0;overflow-wrap:anywhere}
+}
+@media(max-width:720px){.journeyMap.miniRoute{grid-template-columns:1fr}}
+
+.journeyMap.pathRoute{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.journeyMap.pathRoute section{min-width:0;gap:10px;padding:10px}
+.journeyMap.pathRoute h3{font-size:clamp(14px,1.22vw,18px);line-height:1.2}
+.journeyMap.pathRoute .vista{flex:0 0 35px;width:35px}
+.journeyMap.pathRoute section:nth-child(4) .vista{background-image:var(--land0)}
+.journeyMap.pathRoute section:nth-child(5) .vista{background-image:var(--land2)}
+@media(max-width:1000px){
+ .journeyMap.pathRoute{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:640px){
+ .journeyMap.pathRoute{grid-template-columns:1fr 1fr}
+ .journeyMap.pathRoute section{padding:8px;gap:5px}
+ .journeyMap.pathRoute section:last-child{grid-column:1/-1}
+ .journeyMap.pathRoute .vista{display:none}
+}

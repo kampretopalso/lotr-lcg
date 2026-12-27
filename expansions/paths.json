@@ -1,0 +1,289 @@
+[
+  {
+    "id": "MEC102-041",
+    "name": "Stalking Goblin",
+    "type": "Enemy",
+    "category": "campaign",
+    "subtype": "Burden",
+    "traits": [
+      "Goblin",
+      "Orc"
+    ],
+    "unique": false,
+    "scenario": "The Oath",
+    "source": {
+      "name": "Stalking Goblin",
+      "number": "MEC102-041",
+      "text": "Forced: After Stalking Goblin engages you, search the encounter deck, discard pile, and your collection (in that order) for a Goblin Sniper and add it to the staging area. Shuffle the encounter deck.",
+      "traits": "Goblin. Orc.",
+      "keywords": "",
+      "shadow": "Shadow: Add Stalking Goblin to the staging area.",
+      "flavor": "",
+      "illustrator": "JB Casacop"
+    },
+    "copies": 1,
+    "shadow_summary": "Tambahkan Stalking Goblin ke area ancaman.",
+    "attack": 2,
+    "defense": 2,
+    "hit_points": 2,
+    "engagement_cost": 10,
+    "threat": 2,
+    "effect_summary": "Wajib — Setelah Stalking Goblin menghadapimu, cari satu Goblin Sniper secara berurutan di dek pertemuan, buangan, lalu koleksi. Tambahkan ke area ancaman. Kocok dek pertemuan."
+  },
+  {
+    "id": "MEC102-042",
+    "name": "Shiny Distraction",
+    "type": "Treachery",
+    "category": "campaign",
+    "subtype": "Burden",
+    "traits": [
+      "Treasure"
+    ],
+    "unique": false,
+    "scenario": "The Caves of Nibin-Dûm",
+    "source": {
+      "name": "Shiny Distraction",
+      "number": "MEC102-042",
+      "text": "Surge. Doomed 1.\nWhen Revealed: Each player may add 1 resource to each of their heroes' pools. Each player that does raises their threat by 5.",
+      "traits": "Treasure.",
+      "keywords": "Surge.; Doomed 1.",
+      "shadow": "",
+      "flavor": "",
+      "illustrator": "Andreas Zafiratos"
+    },
+    "copies": 1,
+    "shadow_summary": null,
+    "effect_summary": "Surge. Doomed 1. Saat dibuka — Tiap pemain boleh memberi 1 bekal kepada setiap pahlawannya. Pemain yang melakukannya menaikkan ancamannya 5."
+  },
+  {
+    "id": "MEC102-043",
+    "name": "Guilty Conscience",
+    "type": "Treachery",
+    "category": "campaign",
+    "subtype": "Burden",
+    "traits": [],
+    "unique": false,
+    "scenario": "The Caves of Nibin-Dûm",
+    "source": {
+      "name": "Guilty Conscience",
+      "number": "MEC102-043",
+      "text": "Surge.\nWhen Revealed: Attach to the hero with the highest threat cost. (Counts as an Adaptation attachment with the text: “Forced: Raise your threat by 2 at the end of the round. Action: Spend 2 resources from attached hero's pool to discard this card.”)",
+      "traits": "",
+      "keywords": "Surge.",
+      "shadow": "",
+      "flavor": "",
+      "illustrator": "Lin Hsiang"
+    },
+    "copies": 1,
+    "shadow_summary": null,
+    "effect_summary": "Surge. Saat dibuka — Pasang pada pahlawan dengan biaya ancaman tertinggi. Dihitung sebagai perlengkapan Adaptation. Wajib — Naikkan ancamanmu 2 di akhir ronde. Aksi — Bayar 2 bekal dari pahlawan ini untuk membuang kartu ini."
+  },
+  {
+    "id": "MEC102-044",
+    "name": "The Fervor of Lore",
+    "type": "Attachment",
+    "category": "campaign",
+    "subtype": "Boon",
+    "traits": [
+      "Adaptation"
+    ],
+    "unique": false,
+    "scenario": "The Oath · The Caves of Nibin-Dûm",
+    "source": {
+      "name": "The Fervor of Lore",
+      "number": "MEC102-044",
+      "text": "Setup. Attach to a hero.\nAttached hero gains the [Lore] resource icon.\nAction: Choose and discard 3 cards from your hand to heal all damage from a hero. (Limit once per campaign. Record in the Campaign Log when used.)",
+      "traits": "Adaptation.",
+      "keywords": "Setup.",
+      "shadow": "",
+      "flavor": "",
+      "illustrator": "Drazenka Kimpel"
+    },
+    "copies": 1,
+    "shadow_summary": null,
+    "icon": "Lore",
+    "cost": 0,
+    "sphere": "Neutral",
+    "effect_summary": "Persiapan — Pasang pada pahlawan. Ia memperoleh ikon bekal Lore. Aksi — Pilih dan buang 3 kartu tanganmu untuk memulihkan seluruh luka satu pahlawan. Batas sekali per kampanye. Catat pemakaian di jurnal."
+  },
+  {
+    "id": "MEC102-045",
+    "name": "The Might of Tactics",
+    "type": "Attachment",
+    "category": "campaign",
+    "subtype": "Boon",
+    "traits": [
+      "Adaptation"
+    ],
+    "unique": false,
+    "scenario": "The Oath · The Caves of Nibin-Dûm",
+    "source": {
+      "name": "The Might of Tactics",
+      "number": "MEC102-045",
+      "text": "Setup. Attach to a hero.\nAttached hero gains the [Tactics] resource icon.\nAction: Deal 1 damage to the attached hero to deal 3 damage to an enemy engaged with you. (Limit once per campaign. Record in the Campaign Log when used.)",
+      "traits": "Adaptation.",
+      "keywords": "Setup.",
+      "shadow": "",
+      "flavor": "",
+      "illustrator": "JB Casacop"
+    },
+    "copies": 1,
+    "shadow_summary": null,
+    "icon": "Tactics",
+    "cost": 0,
+    "sphere": "Neutral",
+    "effect_summary": "Persiapan — Pasang pada pahlawan. Ia memperoleh ikon bekal Tactics. Aksi — Beri 1 luka kepada pahlawan ini untuk memberi 3 luka pada satu musuh yang menghadapimu. Batas sekali per kampanye. Catat pemakaian di jurnal."
+  },
+  {
+    "id": "MEC102-046",
+    "name": "The Power of Spirit",
+    "type": "Attachment",
+    "category": "campaign",
+    "subtype": "Boon",
+    "traits": [
+      "Adaptation"
+    ],
+    "unique": false,
+    "scenario": "The Oath · The Caves of Nibin-Dûm",
+    "source": {
+      "name": "The Power of Spirit",
+      "number": "MEC102-046",
+      "text": "Setup. Attach to a hero.\nAttached hero gains the [Spirit] resource icon.\nAction: Exhaust the attached hero to place 3 progress on a location. (Limit once per campaign. Record in Campaign Log when used.)",
+      "traits": "Adaptation.",
+      "keywords": "Setup.",
+      "shadow": "",
+      "flavor": "",
+      "illustrator": "Drazenka Kimpel"
+    },
+    "copies": 1,
+    "shadow_summary": null,
+    "icon": "Spirit",
+    "cost": 0,
+    "sphere": "Neutral",
+    "effect_summary": "Persiapan — Pasang pada pahlawan. Ia memperoleh ikon bekal Spirit. Aksi — Lelahkan pahlawan ini untuk menempatkan 3 kemajuan di satu lokasi. Batas sekali per kampanye. Catat pemakaian di jurnal."
+  },
+  {
+    "id": "MEC102-047",
+    "name": "The Secret of Leadership",
+    "type": "Attachment",
+    "category": "campaign",
+    "subtype": "Boon",
+    "traits": [
+      "Adaptation"
+    ],
+    "unique": false,
+    "scenario": "The Oath · The Caves of Nibin-Dûm",
+    "source": {
+      "name": "The Secret of Leadership",
+      "number": "MEC102-047",
+      "text": "Setup. Attach to a hero.\nAttached hero gains the [Leadership] resource icon.\nAction: Spend 1 resource the attached hero's recource pool to ready a hero. (Limit once per campaign. Record in Campaign Log when used.)",
+      "traits": "Adaptation.",
+      "keywords": "Setup.",
+      "shadow": "",
+      "flavor": "",
+      "illustrator": "Borja Pindado"
+    },
+    "copies": 1,
+    "shadow_summary": null,
+    "icon": "Leadership",
+    "cost": 0,
+    "sphere": "Neutral",
+    "effect_summary": "Persiapan — Pasang pada pahlawan. Ia memperoleh ikon bekal Leadership. Aksi — Bayar 1 bekal dari pahlawan ini untuk menyiapkan satu pahlawan. Batas sekali per kampanye. Catat pemakaian di jurnal."
+  },
+  {
+    "id": "MEC102-048",
+    "name": "No Time to Waste!",
+    "type": "Event",
+    "category": "campaign",
+    "subtype": "Boon",
+    "traits": [],
+    "unique": false,
+    "scenario": "The Caves of Nibin-Dûm",
+    "source": {
+      "name": "No Time to Waste!",
+      "number": "MEC102-048",
+      "text": "When playing this card, choose one:\nQuest Action: Remove No Time to Waste! from the game and from the Campaign Pool to reduce each player's threat by 3. Reveal the top card of the encounter deck.\nQuest Action: Draw 1 card.",
+      "traits": "",
+      "keywords": "",
+      "shadow": "",
+      "flavor": "",
+      "illustrator": "Borja Pindado"
+    },
+    "copies": 4,
+    "shadow_summary": null,
+    "cost": 0,
+    "sphere": "Neutral",
+    "effect_summary": "Aksi misi — Pilih satu. Keluarkan kartu ini dari permainan dan kumpulan kampanye untuk menurunkan ancaman setiap pemain 3, lalu buka kartu pertemuan teratas. Atau tarik 1 kartu."
+  },
+  {
+    "id": "MEC102-049",
+    "name": "Ranger Sense",
+    "type": "Event",
+    "category": "campaign",
+    "subtype": "Boon",
+    "traits": [],
+    "unique": false,
+    "scenario": "The Caves of Nibin-Dûm",
+    "source": {
+      "name": "Ranger Sense",
+      "number": "MEC102-049",
+      "text": "When playing this card, choose one:\nAction: Remove Ranger Sense from the game and from the Campaign Pool to look at the top 4 cards of your deck. Add 1 to your hand and put the rest back in any order.\nAction: Draw 1 card.",
+      "traits": "",
+      "keywords": "",
+      "shadow": "",
+      "flavor": "",
+      "illustrator": "Andreas Zafiratos"
+    },
+    "copies": 4,
+    "shadow_summary": null,
+    "cost": 0,
+    "sphere": "Neutral",
+    "effect_summary": "Aksi — Pilih satu. Keluarkan kartu ini dari permainan dan kumpulan kampanye untuk melihat 4 kartu teratas dekmu, ambil 1 dan kembalikan sisanya dalam urutan pilihanmu. Atau tarik 1 kartu."
+  },
+  {
+    "id": "MEC102-050",
+    "name": "The Oath",
+    "type": "Campaign",
+    "category": "campaign",
+    "subtype": "",
+    "traits": [],
+    "unique": false,
+    "scenario": "The Oath",
+    "source": {
+      "name": "The Oath",
+      "number": "MEC102-050",
+      "text": "You are playing Campaign Mode.\nSetup: Each player chooses 1 Adaptation boon attachment and attaches it to one of their heroes. Shuffle the Stalking Goblin burden enemy into the encounter deck. Add Stalking Goblin and each attached Adaptation to the Campaign Pool.\nForced: At the end of each round, place 1 resource token here.\nResolution: If there are 6 or more resource tokens here, the thought of the captured villagers suffering weighs heavily on you. Add the Guilty Conscience treachery burden to the Campaign Pool.",
+      "traits": "",
+      "keywords": "",
+      "shadow": "",
+      "flavor": "",
+      "illustrator": "Stanislav Dikolenko"
+    },
+    "copies": 1,
+    "shadow_summary": null,
+    "effect_summary": "Persiapan — Setiap pemain memilih 1 bantuan Adaptation dan memasangnya pada pahlawannya. Kocok Stalking Goblin ke dek pertemuan. Catat semuanya di jurnal. Wajib — Tambahkan 1 token di akhir tiap ronde. Penyelesaian — Jika ada 6 token atau lebih, tambahkan Guilty Conscience ke kumpulan kampanye."
+  },
+  {
+    "id": "MEC102-051",
+    "name": "The Caves of Nibin-Dûm",
+    "type": "Campaign",
+    "category": "campaign",
+    "subtype": "",
+    "traits": [],
+    "unique": false,
+    "scenario": "The Caves of Nibin-Dûm",
+    "source": {
+      "name": "The Caves of Nibin-Dûm",
+      "number": "MEC102-051",
+      "text": "You are playing Campaign Mode.\nSetup: Each player adds a copy of the “No Time to Waste!” boon to their hand after drawing their starting hand (including taking a mulligan). Add each copy of “No Time to Waste!” in a player's hand to the Campaign Pool. Shuffle the Shiny Distraction burden into the encounter deck and add it to the Campaign Pool.\nResolution: Check the final threat of the player with the highest threat: If it is under 40, you have rescued a retired Ranger who shares his wisdom with you. Each player may add 1 copy of Ranger Sense to their deck and to the Campaign Pool. At the start of your next campaign, each player may also shuffle 1 copy of Ranger Sense into their deck and add it to the Campaign Pool.",
+      "traits": "",
+      "keywords": "",
+      "shadow": "",
+      "flavor": "That, of course, is the dangerous part about caves: you don't know how far they go back...\n–The Hobbit",
+      "illustrator": "Jason Jenicke"
+    },
+    "copies": 1,
+    "shadow_summary": null,
+    "effect_summary": "Persiapan — Setelah tangan awal dan kesempatan menukar, tiap pemain menerima No Time to Waste! Kocok Shiny Distraction ke dek pertemuan. Catat semuanya di jurnal. Penyelesaian — Jika ancaman tertinggi di bawah 40, tiap pemain boleh menambahkan Ranger Sense ke dek dan kumpulan kampanye sekarang dan pada awal kampanye berikutnya."
+  }
+]

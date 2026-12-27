@@ -39,7 +39,40 @@ function setCoach12(enabled,graduate=false){
  if(duoPlaying&&graduate)return duoAction('do-0');
  if(duoPlaying){duoSave();showDuo()}else{save();paint(false)}
 }
+function pillarLabel(){
+ const c=locations().find(cavePillar);
+ return !c?'Cracked Pillar':S.loc===c?c.p+' / 2 kemajuan':c.d>=4?'Kunjungi tiang':c.d+' / 4 luka'
+}
+function cavesTask(){
+ let task='';
+ if(S.q===B.dark)task='Kumpulkan 8 kemajuan. Gunakan Cave Torch pada lokasi Dark.';
+ if(S.q===B.surprise)task=enemies().length+' musuh × 4 = '+goal()+' kemajuan. Semua ambang menjadi 0 saat fase pertemuan. Kalahkan musuh lain untuk menurunkan target.';
+ if(S.q===B.chasm)task='Buka satu kartu tambahan saat misi. '+(cavePillar(S.loc)?'Selesaikan 2 kemajuan di Cracked Pillar.':pillarLabel()==='Kunjungi tiang'?'Kunjungi Cracked Pillar pada fase perjalanan.':'Pemain pertama dapat menyerang Cracked Pillar saat pertempuran. Kumpulkan 4 luka untuk bepergian ke sana.');
+ if(S.q===B.keepers)task=(S.progress>=8?'Goblin Chieftain dapat dilukai.':'Goblin Chieftain kebal sampai ada 8 kemajuan.')+' Kalahkan dia dan penuhi target untuk menang.';
+ if(S.cave?.lost)task+=' Lost in the Dark mencegah kemajuan misi selama fase ini.';
+ if(Number.isFinite(caveStageCap()))task+=' Collapsed Mine membatasi tambahan kemajuan misi menjadi '+caveStageCap()+' lagi ronde ini.';
+ return task
+}
+function stageLabel(){
+ if(S.sc===4)return S.q===B.chasm?'III · Cracked Pillar':S.q===B.surprise?enemies().length+' musuh × 4':S.q===B.keepers?(S.progress<8?'Chieftain kebal':'Serang Chieftain'):'Nibin-Dûm';
+ if(S.sc===3&&darkChapter(S.cfg?.camp,S.sc))return 'Bab '+chapterNo(S.cfg.camp,S.sc)+' · '+S.paths.tokens+' token';
+ if(S.sc===3&&oathBlocked())return S.q===O.forest?'Jelajahi Goblin Trail':'Kalahkan Goblin Troop';
+ return scenarios[S.sc]
+}
+function oathObjective(){
+ if(S.sc===4){
+  const t=caveTorch(),owner=heroes().find(h=>has(h,B.torch));
+  return '<div class="cap">Nibin-Dûm · '+(S.q===B.chasm?pillarLabel():S.progress+' / '+goal())+'</div>'+note12(cavesTask())+
+   changeRow12('Cave Torch',t?seatName12(owner)+' · '+(t.t?'Lelah':'Siap'):'Tidak terpasang')
+ }
+ if(S.sc!==3)return '';
+ const task=oathBlocked()||(S.q===O.raid?'Mulai dari tepi hutan. Kumpulkan 9 kemajuan.':'Syarat tambahan terpenuhi. Kumpulkan sisa kemajuan misi.');
+ return '<div class="cap">The Oath · '+S.progress+' / '+goal()+'</div>'+note12(task)+
+ (S.paths?note12(S.paths.tokens+' token akhir ronde. '+(S.paths.tokens>=6?'Guilty Conscience ikut ke gua.':'Mulai 6 token, Guilty Conscience ikut ke gua.')):'')+
+ (S.loc?.i===O.eaves?note12('The Eaves of Mirkwood aktif. Efek pertemuan dan bayangan tidak bisa dibatalkan.'):'')
+}
 function scenarioNotes12(){
+ if(S.sc===3||S.sc===4)return oathObjective();
  if(S.sc===1){
   const troll=S.stage.find(by(93));
   if(!troll)return '';
@@ -86,10 +119,38 @@ function advice(){
  const get=(i,list=cards)=>list.find(o=>o.c.i===i);
  const enemiesHere=S.fight.filter(own),troll=S.stage.find(by(93));
  const hasGuard=c=>S.stage.some(o=>objective(o)&&o.guard===c);
+ if(S.paths){
+  if(P.title==='Pilih Adaptation'){
+   const o=best(cards,a=>heroes().some(h=>own(h)&&match(h,a.icon))?0:1);
+   return tip(o,'Ikon '+o.c.icon+' memberi pilihan pembayaran untuk kartu bidang itu.',o.c.effect_summary)
+  }
+  if(P.title==='Shiny Distraction'&&skip)return tip(skip,'Jaga jarak dari batas ancaman 40 untuk Ranger Sense.','Lewati tambahan bekal dan +5 ancaman. Doomed dan Surge tetap berlaku.');
+  if(P.title==='Ranger Sense'&&first.v===true)return tip(first,'Kamu bisa memilih kartu yang dibutuhkan.',P.desc);
+  if(P.title==='No Time to Waste!'&&first.v===true)return tip(threat>=37?first:opts[1],threat>=37?'Tekan ancaman tim untuk mengejar hadiah.':'Hindari membuka kartu pertemuan ekstra.',threat>=37?'Semua pemain menurunkan ancaman 3. Buka satu kartu tambahan.':'Tarik 1 kartu. Bantuan tetap tercatat.');
+  if((P.mode==='action'||P.mode==='window')&&get(M.guilt,fieldCards))return tip(get(M.guilt,fieldCards),'Guilty Conscience menaikkan ancaman 2 tiap akhir ronde.','Bayar 2 bekal dari pembawa untuk membuang beban ini.');
+ }
  const lastCoin=v=>v.rows.some(r=>r.h.i===0&&r.before>0&&r.after===0&&!r.h.q&&S.phase<=2);
  const paid=v=>v.rows.filter(r=>r.before!==r.after).map(r=>r.h.name+' '+r.before+' → '+r.after).join(', ');
  const cost=v=>v.variable?'Biaya mengikuti pilihan berikutnya.':v.cost?'Bekal '+paid(v)+'.'+(lastCoin(v)?' Aragorn perlu 1 bekal lagi untuk siap setelah ikut misi.':''):'Tidak memakai bekal.';
  const play=(o,why,effect)=>tip(o,why,cost(paymentProjection(o.c,p))+' '+effect,'Mainkan '+o.c.name);
+ if(S.sc===4){
+  if(P.title==='Cave Torch'&&cards.length){
+   if(cards[0].c.type==='Hero')return tip(best(cards,h=>life(h)),'Utamakan pahlawan yang bisa bertahan lama.','Obor memakai satu slot Restricted. Obor bisa lelah terpisah dari pahlawannya.');
+   const o=best(cards,l=>l===S.loc?50:l.i===B.mine?20:l.i===B.paths?15:risk(l));
+   return tip(o,'Cave Torch bisa menambah hingga 3 kemajuan pada lokasi Dark.','Obor lelah. Jika kartu pertemuan teratas adalah musuh, ia masuk area ancaman.')
+  }
+  if(P.title==='Cave Torch'&&typeof first.v==='number')return tip(first,'Gunakan kemajuan yang tersedia sebelum obor lelah.','Tambahkan '+first.v+' kemajuan pada lokasi pilihan.');
+  if(P.title===C[B.dark].name&&cards.length)return tip(best(cards,c=>c.i===B.tunnels?8:c.i===B.paths?6:-risk(c)),'Utamakan lokasi yang bisa dijelajahi tim dengan bantuan obor.','Lokasi masuk area ancaman. Pemain berikutnya harus memilih nama berbeda.');
+  if(P.title==='Surprise Attack'&&cards.length)return tip(best(cards,e=>-life(e)-def(e)-atk(e)),'Musuh ini relatif mudah disingkirkan.','Setiap musuh menambah 4 pada target misi. Ambang menjadi 0 saat pertemuan.');
+  if(P.title==='Pilih lokasi'&&get(B.pillar))return tip(get(B.pillar),'Tiang sudah menerima 4 luka.','Hapus 4 luka untuk bepergian. Setelah 2 kemajuan di lokasi ini, tim masuk tahap IV.');
+  if(P.title==='Pilih musuh'&&get(B.pillar))return tip(get(B.pillar),'Tiang ini harus menerima 4 luka agar bisa dikunjungi.','Kerahkan serangan melebihi '+def(get(B.pillar).c)+' pertahanan. Luka yang sudah ada tetap tersimpan.');
+  if(P.title==='Pilih musuh'&&skip&&cards.every(o=>caveChiefSafe(o.c)||o.c.b.noCombat))return tip(skip,'Semua sasaran kebal terhadap serangan ini.','Simpan karakter tetap siap.');
+  if(P.title==='Hadapi musuh'&&get(B.chief)&&S.q===B.keepers&&S.progress>=12&&!enemiesHere.length)return tip(get(B.chief),'Goblin Chieftain bisa dilukai dan tim memiliki cadangan kemajuan.','Setelah ia menyerang, hapus 4 kemajuan agar ia tetap bisa diserang.');
+  if(P.title==='Goblin Chieftain'&&S.q===B.keepers&&S.progress>=12)return tip(first,'Pertahankan Goblin Chieftain di hadapanmu untuk serangan balasan.','Hapus 4 kemajuan. Dengan sisa '+(S.progress-4)+', ia tetap bisa dilukai.');
+  if(P.title==='Goblin Chieftain'&&skip)return tip(skip,'Pertahankan kemajuan misi.','Musuh kembali ke area ancaman. Ia bisa dihadapi lagi pada fase pertemuan.');
+  if(P.title==='Lost in the Dark')return tip(first,'Jaga peluang menambah kemajuan misi.','Obor lelah dan musuh dari atas dek bisa masuk area ancaman.');
+  if(P.title==='Cavern Warg')return tip(first,'Cegah serangan ini tanpa melelahkan pembela.','Obor lelah dan Cavern Warg kembali ke area ancaman.');
+ }
  if(P.title==='Tangan awal'){
   const cheap=hand.filter(c=>c.type!=='Event'&&c.cost<=2);
   const combo=hand.some(by(24))&&hand.some(by(72));
@@ -101,9 +162,11 @@ function advice(){
   const reserve=q.defenders.length<=1&&(enemiesHere.length||S.stage.some(e=>e.type==='Enemy'));
   const active=unused.filter(o=>wp(o.c)>0&&(!reserve||!able(o.c)));
   const pick=best(active,h=>wp(h)*5+(h.i===0&&h.r?4:0)+(h.i===1?2:0)-def(h));
-  const margin=q.reveal?Math.max(2,q.reveal):0;
+  // Forest locations accumulate quickly in The Oath. Allow for the
+  // public number of reveals only, never the identities of hidden cards.
+  const margin=q.reveal?(S.sc>=3?3*q.reveal+1:Math.max(2,q.reveal)):0;
   const top=q.force+' tekad menghadapi '+q.opposition+' ancaman.';
-  const warning=q.reveal?' '+q.reveal+' kartu pertemuan dijadwalkan dibuka. Hasil bisa berubah.':'';
+  const warning=q.reveal?' '+q.reveal+' kartu pertemuan dijadwalkan dibuka.'+(S.sc===3?' Usahakan selisih sekitar '+margin+' tekad sebagai cadangan.':' Hasil bisa berubah.'):'';
   if(pick&&q.delta<margin){
    const h=pick.c,next=questProjection(P,h);
    return tip(pick,top+' '+h.name+' menambah '+wp(h)+' tekad.',next.force+' tekad memberi perkiraan '+questOutcome12(next)+'. '+h.name+' akan lelah. Tersisa '+next.defenders.length+' pembela siap.'+warning,'Sertakan '+h.name)
@@ -159,6 +222,10 @@ function advice(){
   const e=f.enemy;
   if(f.attack){
    const o=best(unused,h=>atk(h,e));
+   if(cavePillar(e)){
+    if(!o||f.after===0)return tip(skip||first,'Serangan tim saat ini memberi '+f.hits+' luka.',f.after?'Luka tetap tersimpan untuk ronde selanjutnya.':'Tiang bisa dikunjungi pada fase perjalanan.');
+    return tip(o,o.c.name+' menyumbang '+atk(o.c,e)+' serangan terhadap '+f.armor+' pertahanan.','Sasaran perjalanan terbuka setelah 4 luka terkumpul.')
+   }
    if(!o||f.after===0||f.kind==='ranged'&&atk(o.c,e)===0)return tip(skip||first,f.after===0?'Serangan sudah cukup untuk mengalahkan '+e.name+'.':'Tidak ada tambahan serangan yang berguna.',f.power+' serangan melawan '+f.armor+' pertahanan memberi '+f.hits+' luka. Karakter yang ikut menyerang akan lelah.');
    const next=forecast12(P,o.c);
    return tip(o,e.name+' memiliki '+f.before+' nyawa dan '+f.armor+' pertahanan. '+o.c.name+' menambah '+(next.power-f.power)+' serangan.',next.power+' serangan menghasilkan '+next.hits+' luka. '+(next.after?'Sisa nyawa musuh '+next.after+'.':'Musuh diperkirakan kalah.')+' Saat menyerang, '+o.c.name+' lelah.',(f.kind==='ranged'?'Bantu dengan ':'Serang dengan ')+o.c.name)
@@ -191,6 +258,7 @@ function advice(){
  }
  if(P.mode==='window'||P.mode==='action'){
   const host=a=>S.team.find(h=>h.a.includes(a));
+  if(get(B.torch,fieldCards)&&S.phase===2)return tip(get(B.torch,fieldCards),'Ada lokasi Dark yang dapat dijelajahi.','Obor memberi hingga 3 kemajuan. Musuh di atas dek akan masuk area ancaman dan obor tidak bisa dipakai lagi sebelum siap.');
   const steward=get(19,fieldCards),courage=get(71,fieldCards),heal=get(35,fieldCards);
   if(steward&&host(steward.c)){
    const h=host(steward.c);
@@ -227,20 +295,41 @@ function advice(){
   if(f)return tip(first,f.enemy.name+' menyerang dengan kekuatan '+f.power+' melawan '+f.armor+' pertahanan.',f.hits+' luka jika tidak ada perubahan.'+(f.target&&!f.after?' Pembela akan gugur. Periksa aksi penyelamatan sebelum melanjutkan.':''));
   return tip(first,'Kamu punya '+sum(heroes().filter(own),h=>h.r)+' bekal dan '+S.team.filter(h=>own(h)&&able(h)).length+' karakter siap bertarung.','Lewati kesempatan aksi ini. Bekal tersisa tetap tersimpan.'+(troll&&threat>=troll.engagement_cost&&S.q!==123?' Waspadai Hill Troll saat pemeriksaan pertemuan.':''))
  }
+ if(S.sc===3){
+  if(P.title==='Mirkwood Forest'&&get(O.trail)&&oathBlocked()&&!locations().some(by(O.trail)))
+   return tip(get(O.trail),'Tahap II memerlukan Goblin Trail di area kemenangan.','Lokasi ini menambah 3 ancaman. Jelajahi untuk membuka jalan ke tahap III.');
+  if(P.title==='Mirkwood Forest'&&cards.length){
+   const o=best(cards,c=>c.i===O.eaves?9:c.i===O.gate?8:c.i===O.camp?7:c.i===O.grove?-1:0);
+   return tip(o,'Batasi tambahan ancaman dari lokasi Forest.','Tambahkan '+o.c.name+' ke area ancaman. Efek perjalanan menunggu sampai lokasi dipilih.')
+  }
+  if(P.title==='Pilih lokasi'&&get(O.trail)&&S.q===O.forest&&oathBlocked())
+   return tip(get(O.trail),'Kamu perlu menyelesaikan Goblin Trail untuk melewati tahap II.','Buka satu kartu pertemuan sebelum bepergian. Setelah dijelajahi, kamu bisa menambah 6 kemajuan pada misi.');
+  if(P.title==='Goblin Trail'&&first.v===true)return tip(first,'Jalur sudah dijelajahi.','Tambahkan 6 kemajuan.'+(S.loc?' Lokasi aktif menyerap kemajuan lebih dulu.':''));
+  if(P.title==='Hadapi musuh'&&get(O.troop)&&!enemiesHere.length&&threat<35){
+   const party=ready().filter(h=>own(h)&&able(h));
+   const guard=party.find(h=>def(h)+life(h)>5||h.type==='Ally');
+   if(guard&&sum(party.filter(h=>h!==guard),h=>atk(h,get(O.troop).c))>3)
+    return tip(get(O.troop),'Goblin Troop menghalangi kemenangan dan ambangnya belum tercapai.','Siapkan pembela untuk 5 serangan sebelum bayangan. Goblin lain yang menghadapimu ikut menguat.')
+  }
+  }
+ if(S.sc>=3){
+  if(P.title==='Eyes in the Dark'&&skip&&threat+cards.length<50)
+   return tip(skip,'Kamu masih bisa menanggung kenaikan ancaman tanpa tereliminasi.','Ancamanmu naik '+cards.length+' dan peserta misi tetap di meja.')
+ }
  if(cards.length&&(P.title==='Pilih lokasi'||P.title==='The East Bight')&&cards.every(o=>o.c.type==='Location')){
   const o=best(cards,l=>risk(l)*2-(l.quest_points-l.p)+(hasGuard(l)?6:0)+(l.i===90&&tired().length?5:0)-([76,77,85,114].includes(l.i)?4:0));
   if(o){
-   const l=o.c,extra=({76:'Lelahkan satu pahlawan.',77:'Buka satu kartu pertemuan tambahan.',85:'Buang dua kartu acak.',90:'Ada kesempatan menyiapkan karakter lelah.',91:'Ada kesempatan menarik dua kartu.',114:'Orc Guard muncul.'})[l.i];
+   const l=o.c,extra=({76:'Lelahkan satu pahlawan.',77:'Buka satu kartu pertemuan tambahan.',85:'Buang dua kartu acak.',90:'Ada kesempatan menyiapkan karakter lelah.',91:'Ada kesempatan menarik dua kartu.',114:'Orc Guard muncul.',[O.eaves]:'Efek pertemuan tidak dapat dibatalkan selama lokasi ini aktif.',[O.grove]:'Setiap pemain membuang satu kartu acak.',[O.gate]:'Pemain pertama boleh menarik dua kartu.',[O.trail]:'Buka kartu pertemuan untuk bepergian ke sini.',[O.camp]:'Buang kartu pertemuan teratas. Musuh masuk ke area ancaman.',[B.dungeon]:'Buka satu kartu pertemuan sebelum bepergian.',[B.passage]:'Lelahkan Cave Torch dan buang kartu pertemuan teratas. Musuh masuk ke area ancaman.'})[l.i];
    return tip(o,(hasGuard(l)?'Lokasi ini menjaga objektif. ':'')+'Ancaman area berkurang '+risk(l)+' saat lokasi ini aktif.','Lokasi menyerap '+(l.quest_points-l.p)+' kemajuan sebelum misi.'+(extra?' '+extra:''))
   }
  }
  if(P.title==='Hadapi musuh'&&skip){
-  const auto=cards.filter(o=>o.c.engagement_cost<=threat&&S.q!==123);
+  const auto=cards.filter(o=>effectiveCost(o.c)<=threat&&S.q!==123);
   return tip(skip,'Hindari menarik musuh tambahan secara sukarela.',S.q===123?'Tahap ini melewati pemeriksaan otomatis.':auto.length?auto.map(o=>o.c.name).join(', ')+' masih dapat mendekat saat pemeriksaan.':'Ancamanmu saat ini di bawah ambang musuh yang ditawarkan.')
  }
  if(P.title==='Pilih musuh'&&cards.length){
   const power=e=>strikePower(S.team.filter(h=>own(h)&&able(h)&&(S.stage.includes(e)?h.i===8:!duoPlaying||own(e)||ranged(h))),e);
-  const o=best(cards,e=>(power(e)>=life(e)+def(e)?100:0)+(hasGuard(e)?20:0)+atk(e)-life(e)),e=o.c;
+  const o=best(cards,e=>caveChiefSafe(e)||e.b.noCombat?-1000:(power(e)>=life(e)+def(e)?100:0)+(hasGuard(e)?20:0)+atk(e)-life(e)),e=o.c;
   if(skip&&power(e)<=def(e)&&!duoPlaying)return tip(skip,'Bahkan serangan gabungan saat ini belum menembus pertahanan '+e.name+'.','Akhiri kesempatan menyerang tanpa melelahkan penyerang.');
   return tip(o,(hasGuard(e)?'Musuh ini menjaga objektif. ':'')+'Butuh '+(life(e)+def(e))+' serangan untuk mengalahkannya.','Kamu bisa mengerahkan hingga '+power(e)+' serangan sendiri. Pilih penyerang setelah menentukan sasaran.')
  }

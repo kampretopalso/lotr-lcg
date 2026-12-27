@@ -18,11 +18,14 @@ for (const folder of ['ambience','music','sfx']) {
   tracks[key]=fs.readFileSync(dir+'/'+name).toString('base64')
  }
 }
-let html=`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Lord of the Rings · Solo & Kooperatif 1.2</title><style>${fonts}:root{--grain:url(data:image/svg+xml;base64,${grain})}${['base.css','table.css','hub.css','scenes.css','release.css','realm.css','forecast.css','planning.css','coach.css','cooperation.css','history.css'].map(read).join('\n')}
+let html=`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Lord of the Rings · The Dark of Mirkwood · Skenario mandiri</title><style>${fonts}:root{--grain:url(data:image/svg+xml;base64,${grain})}${['base.css','table.css','hub.css','scenes.css','release.css','realm.css','forecast.css','planning.css','coach.css','cooperation.css','history.css','expansions/oath.css'].map(read).join('\n')}
 ${pictures.css}</style></head>
 <body><div id="realm" aria-hidden="true"><div class="engraving"></div></div><div id="app"></div><dialog id="modal"></dialog><aside hidden id="tip"></aside>
 <script id="soundBank" type="application/json">${JSON.stringify(tracks)}</script>
-<script>const data=${JSON.stringify(require('./cards.json')).replaceAll('<','\\u003c')};
+<script>const data=${JSON.stringify({...require('./cards.json'),oath:require('./expansions/oath.json'),caves:require('./expansions/caves.json'),paths:require('./expansions/paths.json')}).replaceAll('<','\\u003c')};
+${read('expansions/oath.js')}
+${read('expansions/caves.js')}
+${read('expansions/paths.js')}
 ${read('engine.js')}
 ${read('art.js')}
 ${read('coach.js')}
@@ -41,4 +44,4 @@ main8()
 </script><!--
 ${license.replaceAll('--','- -')}
 --></body></html>`;
-fs.writeFileSync('dist/LOTR-v1.2.html',html)
+fs.writeFileSync('dist/LOTR-Dark-of-Mirkwood.html',html)

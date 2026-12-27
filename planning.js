@@ -12,7 +12,7 @@ function questProjection(prompt,candidate=null){
  const players=S.players?coop.order():[null];
  const reveal=choosing?questReveals(players.length):0;
  const defenders=S.team.filter(h=>able(h)&&!picked.includes(h));
- const loc=locationShare(S.loc,delta),stage=takesProgress()?Math.max(0,delta-loc):0;
+ const loc=locationShare(S.loc,delta),stage=allowedProgress(delta-loc);
  const threats=players.map(p=>{
   const before=p==null?S.threat:coop.seat(p).threat;
   return {p,before,after:before+Math.max(0,-delta)}
@@ -24,6 +24,8 @@ function questOutcome12(q){
  return !q.delta?'Seimbang':q.loc&&q.stage?'+'+q.loc+' lokasi · +'+q.stage+' misi':q.loc?'+'+q.loc+' lokasi':q.stage?'+'+q.stage+' misi':'Tanpa kemajuan'
 }
 function questCondition12(){
+ if(S.sc===4)return cavesTask();
+ if(S.sc===3)return oathBlocked();
  switch(S.q){
  case 120:return 'Kalahkan Ungoliant’s Spawn untuk menyelesaikan tahap ini.';
  case 121:if(enemies().some(by(75)))return 'Ungoliant’s Spawn masih menghalangi penyelesaian misi.';break;
@@ -50,7 +52,7 @@ function questDetail12(q){
  if(takesProgress()){
   const next=S.progress+q.stage;
   out+=changeRow12(C[S.q].name,S.progress+' → '+next+' / '+goal());
-  if(next>=goal()&&!condition)out+=note12((S.q===121||S.q===127?'Misi bisa selesai.':'Bisa maju ke tahap berikutnya.')+(next>goal()?' Kelebihan kemajuan tidak ikut dibawa.':''));
+  if(next>=goal()&&!condition)out+=note12((S.q===121||S.q===127||S.q===O.rear?'Misi bisa selesai.':'Bisa maju ke tahap berikutnya.')+(next>goal()?' Kelebihan kemajuan tidak ikut dibawa.':''));
   if(S.q===126&&S.prison&&q.stage)out+=note12('Kemajuan ini membuka pilihan untuk membebaskan tawanan. Ia akan menerima 1 luka dan Nazgûl akan muncul.')
  }
  out+=note12(condition);

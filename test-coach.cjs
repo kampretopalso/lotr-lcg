@@ -2,7 +2,7 @@ const fs=require('fs'),assert=require('node:assert/strict');
 let mem=new Map,localStorage={getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k),key:i=>[...mem.keys()][i],get length(){return mem.size}};
 let stub=()=>({value:'',style:{setProperty(){}},setAttribute(){},classList:{add(){},remove(){},toggle(){}},addEventListener(){},close(){this.open=false},showModal(){this.open=true},toDataURL(){return ''},querySelectorAll(){return []},querySelector(){return null}});
 let nodes={},document={body:stub(),documentElement:stub(),querySelector:k=>nodes[k]??=stub(),createElement:stub,querySelectorAll(){return []},addEventListener(){}},window={scrollTo(){},addEventListener(){}},addEventListener=()=>{};
-let file=fs.readFileSync('dist/LOTR-v1.2.html','utf8'),script=file.split('<script>')[1].split('</script>')[0];
+let file=fs.readFileSync('dist/LOTR-Dark-of-Mirkwood.html','utf8'),script=file.split('<script>')[1].split('</script>')[0];
 new Function('assert','mem','localStorage','document','window',script.replace("landscape($('#world'))","void 0").replace("landscape(mini,true)","void 0")+`
 const state=()=>JSON.stringify([S,P,hist,coHist,...mem]);
 const playIndex=k=>action(duoPlaying?'co-do-'+k:'o'+k);
@@ -75,7 +75,7 @@ for(const n of [1,2,3,4]){
 
 // Cover all player counts, scenarios, difficulty and action-window settings.
 let runs=0,tipTotal=0;
-for(const n of [1,2,3,4])for(const sc of [0,1,2])for(const easy of [true,false])for(const detail of [true,false]){
+for(const n of [1,2,3,4])for(const sc of [0,1,2,3,4])for(const easy of [true,false])for(const detail of [true,false]){
  const config={seed:760+n*10+sc,d:0,sc,easy,detail,first:0};
  if(n>1)config.seats=Array.from({length:n},(_,i)=>{const ids=[i*3,i*3+1,i*3+2];return {ids,list:buildDeck(ids,sc)}});
  duoPlaying=n>1;inHub=selecting=false;
@@ -108,5 +108,36 @@ for(const n of [1,2,3,4])for(const sc of [0,1,2])for(const easy of [true,false])
  assert(expected===position(),'Different results with help off: '+[n,sc,easy,detail]);
  runs++;tipTotal+=steps
 }
-assert.equal(runs,48);console.log(runs,'scenarios and settings,',tipTotal,'legal suggestions');
+// Fixed winning shuffles, with no changes to the deck or control of the draw.
+// Resume inside both searches, using the same archive path as the user.
+let recovered=0;
+function restoreWin(sc,n,easy,seed){
+ const config={id:sc+'-'+n,first:0,sc,d:4,easy,seed,detail:false};
+ if(n>1)config.seats=[trios[4],trios[5],[3,5,7],[2,8,10]].slice(0,n).map(ids=>({ids,list:buildDeck(ids,sc)}));
+ inHub=selecting=false;prefs.forecast=true;
+ if(n===1)start(config);else startDuo(config);
+ const found=new Set;
+ for(let i=0;i<3000&&!S.end;i++){
+  if(S.q!==(sc===3?O.raid:B.dark)&&!found.has(S.q)){
+   found.add(S.q);
+   const key=n===1?soloSlot(cfg):coopSlot(coConfig);
+   const before=JSON.stringify([P,S.seed,S.stage,S.fight,S.players||S.hand,S.victory,S.enc,S.q,S.progress]);
+   if(n===1){save();resumeStory(read8(key));input12('close')}
+   else{duoSave();duoLoad(read8(key));assert.equal(seenBy,null)}
+   assert.equal(before,JSON.stringify([P,S.seed,S.stage,S.fight,S.players||S.hand,S.victory,S.enc,S.q,S.progress]));
+   recovered++
+  }
+  seenBy=P.p??null;
+  const tip=advice();assert(tip);
+  (n===1?hist:coHist).push(tip.k);
+  P=(n===1?it:coIt).next(tip.k).value
+ }
+ assert(S.end?.win&&(sc===3?S.q===O.rear&&S.victory.some(by(O.trail))&&!oathBlocked():S.q===B.keepers&&S.progress>=8&&!enemies().some(by(B.chief))),JSON.stringify([n,easy,seed]));
+ assert.equal(found.size,sc===3?2:3)
+}
+for(const args of [[1,true,1],[1,false,4],[2,true,1],[2,false,20],[3,true,16],[3,false,63],[4,true,131],[4,false,638]])restoreWin(3,...args);
+assert.equal(recovered,16);console.log('The Oath · 8 wins with 16 mid-game restores');
+restoreWin(4,1,true,415);
+assert.equal(recovered,19);console.log('The Caves · solo win with 3 mid-game restores');
+assert.equal(runs,80);console.log(runs,'scenarios and settings,',tipTotal,'legal suggestions');
 `)(assert,mem,localStorage,document,window)

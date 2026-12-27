@@ -16,7 +16,7 @@ function delta8(c,i,v){
 }
 function inspect(c,text){
  const marks=[c.q?'Ikut misi':'',c.u&&['Hero','Ally'].includes(c.type)?c.t?'Lelah':'Siap':'',c.d?c.d+' luka':'',c.guard?'Dijaga':'',c.used?'Sudah dipakai':'',c.sh?.length?c.sh.length+' bayangan':''].filter(Boolean);
- let amount=c.type==='Hero'?(c.u?icon('coin')+c.r:icon('eye')+c.threat_cost):c.cost??c.engagement_cost;
+ let amount=c.type==='Hero'?(c.u?icon('coin')+c.r:icon('eye')+c.threat_cost):c.cost??effectiveCost(c);
  return `<div class="inspection"><section class="showcase8 ${c.i>=118&&c.i<=130?'wideArt':''} artNo${c.i} ${colour(c)} ${c.t?'tapped8':''}">${edgeMesh}${portrait(c)}${frame}
  ${!hasImage(c)?icon(trait(c,'Spider')?'spider':emblem(c.type),'vacant8'):''}
  ${amount!=null?'<div class="medal8">'+amount+'</div>':''}
@@ -86,8 +86,9 @@ function load8(i){
 function new8(){
  const modes=[
   ['train','book','Latihan satu ronde','Pelajari tujuh fase dengan petunjuk langkah demi langkah.'],
-  ['single','flag','Permainan mandiri','Pilih satu dari tiga skenario dan siapkan dekmu.'],
-  ['story','mount','Kampanye','Tempuh tiga skenario berurutan. Atur kembali rombongan dan dek di antara bab.']
+  ['single','flag','Permainan mandiri','Pilih satu dari lima skenario, termasuk dua petualangan The Dark of Mirkwood.'],
+  ['story','mount','Mirkwood Paths · 5 bab','Mulai dari Passage Through Mirkwood. Bawa rombongan dari Dol Guldur ke The Oath dan The Caves of Nibin-Dûm.'],
+  ['mini','tree','Mini-kampanye · The Dark of Mirkwood','Dua bab dengan jurnal baru. Bawa Adaptation dari The Oath ke The Caves of Nibin-Dûm.']
  ];
  const choices=modes.map(([action,mark,title,description])=>
   btn('v8-'+action,icon(mark)+'<span><strong>'+title+'</strong><small>'+description+'</small></span>'+icon('next'),'modeChoice')
@@ -97,10 +98,10 @@ function new8(){
 
 function partyList(campaign){
  const names=['Solo','Dua pemain','Tiga pemain','Empat pemain'];
- const prefix=campaign?'v8-camp-':'v8-party-';
+ const prefix=campaign==='mini'?'v8-dark-':campaign?'v8-camp-':'v8-party-';
  const choices=names.map((name,i)=>btn(prefix+(i+1),icon(seatIcons[i])+name+icon('next'),'choice')).join('');
- const description=campaign?'Mulai dari Passage Through Mirkwood. Gunakan Simpan / Muat untuk melanjutkan kampanye lama.':'Pilih jumlah pemain. Setiap pemain memakai tiga pahlawan dan satu dek.';
- popup(campaign?'Kampanye':'Permainan mandiri','<div class="modes8"><p>'+description+'</p>'+choices+'</div>'+btn('v8-play','Kembali','textAction'),'setup8')
+ const description=campaign==='mini'?'Mulai dari The Oath dengan jurnal kosong. Tiap pemain memilih satu Adaptation. Setelah menang, sunting dek sebelum memasuki gua.':campaign?'Mulai perjalanan lima bab dari set inti. Sudah menamatkan tiga bab? Buka Simpan / Muat dan pilih Lanjut ke The Oath di jurnal lama.':'Pilih jumlah pemain. Setiap pemain memakai tiga pahlawan dan satu dek.';
+ popup(campaign==='mini'?'The Dark of Mirkwood':campaign?'Mirkwood Paths':'Permainan mandiri','<div class="modes8"><p>'+description+'</p>'+choices+'</div>'+btn('v8-play','Kembali','textAction'),'setup8')
 }
 
 function openParty(count,campaign){
@@ -163,6 +164,8 @@ function hubAction(op){
  case 'shelf':return gallery(+b);
  case 'single':return partyList(false);
  case 'story':return partyList(true);
+ case 'mini':return partyList('mini');
+ case 'dark':return openParty(+b,'mini');
  case 'party':return openParty(+b,false);
  case 'camp':return openParty(+b,true);
  case 'train':return train8();
@@ -198,6 +201,6 @@ function main8(){
  <nav>${entries.map(([a,i,t])=>btn('v8-'+a,icon(i)+'<span>'+t+'</span>'+icon('next'),'mainItem8')).join('')}</nav>
  <div class="homeExtras">${btn('v8-train',icon('book')+' Latihan satu ronde','practice8')+btn('v8-gallery',icon('cards')+' Koleksi kartu','practice8')}</div>
  </section>
- <footer><span>Revised Core Set</span><span>V1.2 &nbsp; · &nbsp; 1–4 pemain</span></footer>
+ <footer><span>Revised Core Set · The Dark of Mirkwood</span><span>V1.2 &nbsp; · &nbsp; 1–4 pemain</span></footer>
  </main>`
 }

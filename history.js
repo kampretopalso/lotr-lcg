@@ -72,7 +72,7 @@ function roundPage12(n){
  const status=r.end?'Selesai':S.end?S.end.win?'Menang':'Kalah':P?.mode==='graduated'?'Latihan selesai':'Berjalan';
  const nav=(k,label)=>k<1||k>book.length?'<span></span>':btn('v8-round-'+k,label,'quiet');
  let html='<nav class="roundNav12">'+nav(n-1,'‹ Sebelumnya')+'<b>Ronde '+n+'</b>'+nav(n+1,'Berikutnya ›')+'</nav>';
- html+='<div class="recapTitle12"><div class="cap">'+attr(scenarios[S.sc])+' · '+status+'</div><h3>'+attr(C[end.q].name)+(C[end.q].quest_points?' · '+end.progress+' / '+C[end.q].quest_points:'')+'</h3></div>';
+ html+='<div class="recapTitle12"><div class="cap">'+attr(scenarios[S.sc])+' · '+status+'</div><h3>'+attr(C[end.q].name)+((end.target??C[end.q].quest_points)?' · '+end.progress+' / '+(end.target??C[end.q].quest_points):'')+'</h3></div>';
  html+='<div class="roundTotals12">'+[[m.progress,'Kemajuan misi'],[m.loc,'Kemajuan lokasi'],[m.kills,'Musuh kalah'],[m.hits,'Luka diterima'],[m.healed,'Luka pulih']].map(([amount,label])=>'<div><b>'+amount+'</b>'+label+'</div>').join('')+'</div>';
  html+='<div class="cap">Awal ronde → '+(r.end||S.end?'akhir ronde':'sekarang')+'</div>';
  for(const [p,s] of end.players.entries()){
