@@ -124,7 +124,7 @@ function run(){
  for(const n of [1,2,3,4])for(const legacy of [false,true]){
   start(n,true);
   markSession(S.cfg,legacy?{rules:11}:null);
-  assert.equal(rulesFor(S.cfg),legacy?11:12);
+  assert.equal(rulesFor(S.cfg),legacy?11:14);
   const engageHere=(c,p=0)=>runAll(n===1?engage(c):t.engage2(c,p));
   const troop=card(O.troop),scout=card(O.scavengers),wargs=card(O.wargs);
   S.enc=[scout,card(B.mine)];S.stage=[troop,wargs];

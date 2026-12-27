@@ -84,7 +84,7 @@ function activeMods(c,key){
 
 
 function header(){
- return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.2</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
+ return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.3 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
 }
 function stats(c){
  let stat=(i,v,t)=>stat9(c,i,v,t),v='';
@@ -392,7 +392,7 @@ function branchForOath(config){
  copy.camp.full=true;
  copy.camp.origin??=config.seats?config.id:config.camp.id;
  if(copy.seats)copy.id=id;else copy.camp.id=id;
- if(priorSessions.has(config))priorSessions.add(copy);
+ markSession(copy,{rules:rulesFor(config)});
  S.cfg=copy;
  return copy
 }
@@ -400,7 +400,7 @@ function journalAction(a){
  try{
  if(a==='archive')return archives();
  if(a.startsWith('export-')){let f=campaignCopies().find(x=>x.cfg.camp.id===a.slice(7));if(f)return exportStory(f);return}
- if(a==='backup')return exportStory({cfg,hist,rest,editor:editRest?restDraft:null});
+ if(a==='backup')return exportStory({cfg,hist,rules:rulesFor(cfg),round:S.round,phase:S.phase,win:S.end?.win??null,rest,editor:editRest?restDraft:null});
  if(a==='support'&&rest?.camp.support){rest.camp.include=rest.camp.include===false;return showRest()}
  if(a.startsWith('load-')){let f=campaignCopies().find(x=>x.cfg.camp.id===a.slice(5));if(f)resumeStory(f);return}
  if(a==='book')return openJournal();
@@ -708,7 +708,7 @@ function dismissSetup(){
 function caps(n,label){return `<span class="num">${n}</span> ${label}`}
 function setupNav(){
  let {step,ids}=buildState;
- return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.2</small></div></div>
+ return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.3 UJI</small></div></div>
  <div class="trail" aria-label="Tahap persiapan">${['Pahlawan','Skenario','Dek'].map((s,i)=>`<button data-act="step${i}" class="${i===step?'active':i<step?'finished':''}" ${ids.length<3&&i?'disabled':''} ${i===step?'aria-current="step"':''}>${caps(i<step?icon('check'):i+1,s)}</button>`).join('<i></i>')}</div>
  <div class="toptools">${util("v8-home","home8","Menu utama")}${btn("co-home",icon("swap")+"Kooperatif · 2–4 pemain","dbGold coEntry")}${cfg?btn('returnTable',icon('undo')+'Lanjutkan','quiet','Kembali ke permainan yang sedang berlangsung'):btn('trainIntro',icon('book')+'Latihan','quiet','Latihan satu ronde')}${util('setupHelp','info','Cara bermain')}</div></div>`
 }
@@ -1174,19 +1174,15 @@ function dbAction(a){
 
 // Store decisions, never executable state or pre-rendered journal entries.
 function encodeChapter(cfg,hist,rules=rulesFor(cfg)){
- return {...([11,12].includes(rules)?{rules}:{}),heroes:[...heroSet(cfg)],list:[...listFor(cfg)],name:cfg.customName||'Dek rombongan',seed:cfg.seed,attempt:cfg.attempt||1,detail:!!cfg.detail,include:cfg.camp.include!==false,hist:[...hist]}
+ return {...([11,12,13,14].includes(rules)?{rules}:{}),heroes:[...heroSet(cfg)],list:[...listFor(cfg)],name:cfg.customName||'Dek rombongan',seed:cfg.seed,attempt:cfg.attempt||1,detail:!!cfg.detail,include:cfg.camp.include!==false,hist:[...hist]}
 }
 function encodeCampaign(file){
  const c=file.cfg.camp,r=file.rest;
- return {format:'lotr-campaign-06',easy:!!file.cfg.easy,legacy:!!c.legacy,...(c.mini?{mini:true,origin:c.origin||c.id}:c.full?{full:true,origin:c.origin||c.id}:{}),...(c.rangerFrom?{ranger:true,rangerFrom:c.rangerFrom}:{}),
+ return {format:'lotr-campaign-06',easy:!!file.cfg.easy,legacy:!!c.legacy,...(c.legacyFrom?{legacyFrom:c.legacyFrom}:{}),...(c.mini?{mini:true,origin:c.origin||c.id}:c.full?{full:true,origin:c.origin||c.id}:{}),...(c.rangerFrom?{ranger:true,rangerFrom:c.rangerFrom}:{}),
  chapters:[...(c.history||[]),encodeChapter(file.cfg,file.hist,file.rules??null)],
  prep:r?{ids:r.ids,list:r.list,name:r.name,include:r.camp.include!==false,editor:file.editor}:null}
 }
-function exportStory(file){
- const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob([JSON.stringify(encodeCampaign(file))],{type:'application/json'}));
- a.download='LOTR-Kampanye-'+file.cfg.camp.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
-}
+function exportStory(file){return downloadJournal(file)}
 function readCampaign(x){
  const last=S;let conf,between=null,editor=null,choices;
  const check=v=>{if(!v)throw Error('Data kampanye tidak valid atau berbeda versi.')};
@@ -1201,11 +1197,12 @@ function readCampaign(x){
  }
  try{
  check(x?.format==='lotr-campaign-06'&&Array.isArray(x.chapters)&&x.chapters.length>=1&&!(x.mini&&x.full)&&x.chapters.length<=campaignLength(x));
+ check(!x.origin||jId(x.origin));check(!x.rangerFrom||jId(x.rangerFrom));check(x.legacyFrom==null||jId(x.legacyFrom));
  let id=chronicleId();
  for(const [sc,d] of x.chapters.entries()){
- validateHeroes(d.heroes);check(Number.isInteger(d.seed)&&d.seed>=0&&d.seed<4294967296);
+ check([undefined,11,12,13,14].includes(d.rules));validateHeroes(d.heroes);check(Number.isInteger(d.seed)&&d.seed>=0&&d.seed<4294967296);
  check(Array.isArray(d.hist)&&d.hist.length<=10000&&Number.isSafeInteger(d.attempt)&&d.attempt>0);
- if(!sc)conf=setupRoster({sc:x.mini?3:0,seed:d.seed,easy:!!x.easy,build:'custom',party:d.heroes,camp:{...freshCamp(d.heroes,id,!x.mini&&!!x.legacy),...(x.mini||x.full?{...(x.mini?{mini:true}:{full:true}),origin:typeof x.origin==='string'?x.origin:id}:{}),rangerFrom:x.ranger&&typeof x.rangerFrom==='string'?x.rangerFrom:undefined},list:readDeck(d.heroes,d).list,customName:d.name});
+ if(!sc)conf=setupRoster({sc:x.mini?3:0,seed:d.seed,easy:!!x.easy,build:'custom',party:d.heroes,camp:{...freshCamp(d.heroes,id,!x.mini&&!!x.legacy),...(x.legacyFrom?{legacyFrom:x.legacyFrom}:{}),...(x.mini||x.full?{...(x.mini?{mini:true}:{full:true}),origin:typeof x.origin==='string'?x.origin:id}:{}),rangerFrom:x.ranger&&typeof x.rangerFrom==='string'?x.rangerFrom:undefined},list:readDeck(d.heroes,d).list,customName:d.name});
  else{changeParty(between,d);conf=nextConfig(between,d.seed)}
  Object.assign(conf,{explain:true,detail:!!d.detail,attempt:d.attempt});
  choices=d.hist;markSession(conf,d);
@@ -1223,13 +1220,3 @@ function readCampaign(x){
  return {cfg:conf,hist:choices,rules:x.chapters.at(-1).rules,rest:between,editor,sound}
  }finally{S=last}
 }
-document.addEventListener('change',async e=>{
- if(e.target.id!=='journalFile')return;
- const file=e.target.files?.[0];if(!file)return;
- try{
- if(file.size>500000)throw Error('Ukuran berkas kampanye melebihi 500 KB.');
- const copy=readCampaign(JSON.parse(await file.text()));
- resumeStory(copy);
- if(!saved)throw Error('Ruang penyimpanan browser tidak cukup. Simpan berkas cadanganmu.')
- }catch(err){popup('Periksa berkas kampanye','<p>'+attr(err.message)+'</p>'+btn('jr-archive','Kembali','choice'))}
-})

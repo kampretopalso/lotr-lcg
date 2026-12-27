@@ -132,7 +132,7 @@ function oathRules({players,seat,log,pick,yes,engage,hit,discard,remove,advance,
    }
    case O.speed:ctx.extra++;ctx.oathReturn=true;break;
    case O.troop:ctx.extra+=2;break;
-   case O.runners:ctx.oathRepeat=true;break;
+   case O.runners:ctx.oathRepeat=batchRules()?(ctx.oathRepeat||0)+1:true;break;
    case O.upon:ctx.extra+=oathMine(p,S.fight).filter(e=>trait(e,'Goblin')).length;break;
    case O.eyes:if(un){
     const a=yield* pick(p,title,'Buang satu sekutumu karena serangan tidak dibela.',oathMine(p,allies()));

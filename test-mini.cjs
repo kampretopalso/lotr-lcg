@@ -141,7 +141,10 @@ for(const [n,seed] of [[2,14],[3,2],[4,19]]){
  assert.equal(S.paths.tokens,S.round-1);
  action('co-next');assert.equal(lobby.sc,4);assert.equal(lobby.camp.log.length,1);
  assert.equal(lobby.camp.paths.burdens.includes(M.guilt),n===3);
- const f=read8(coopSlot(coConfig));duoLoad(f);
+ const f=read8(coopSlot(coConfig));
+ const restored=unpackJournal(JSON.parse(JSON.stringify(packJournal(f))));
+ assert.deepEqual(restored.prep.camp.paths,lobby.camp.paths);
+ duoLoad(restored);
  assert.equal(lobby.sc,4);action('co-start');assert.equal(S.sc,4);assert(S.paths.burdens.includes(M.shiny));
  for(let i=0;i<n;i++){
   assert.equal(P.title,C[S.paths.adapt[P.p]].name);

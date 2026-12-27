@@ -44,8 +44,9 @@ document.addEventListener('input',e=>{if(e.target.id==='volume8'){
 document.addEventListener('change',e=>{if(e.target.id==='volume8'){ding()}});
 function hubControls(){return coachSwitch12()+btn('keys9','Kontrol keyboard · ?','choice')+btn('v8-snapshot',icon('save8')+' Simpan salinan','choice')+btn('v8-files','Simpan / Muat','choice')+btn('v8-prefs','Pengaturan','choice')+btn('v8-home',icon('home8')+' Menu utama','choice')}
 function archive8(note=''){
- saveRows=archiveRows();
+ journalPending=null;saveRows=archiveRows();
  popup('Simpan / Muat',`<p>${note||'Pilihanmu tersimpan otomatis di browser ini. Latihan dan permainan tersimpan terpisah. Buat salinan sebelum memulai sesi baru di slot yang sama.'}</p>
+ <div class="journalImport"><label class="dbGold importJourney">Impor jurnal<input id="journalFile" aria-label="Impor jurnal kampanye" type="file" accept=".json,application/json"></label><small>JSON · hingga 500 KB<br>Solo atau 2–4 pemain</small></div>
  ${!inHub&&!selecting?btn('v8-snapshot','Simpan salinan sekarang','primary'):''}
  ${archiveGroup(false)+archiveGroup(true)||'<div class="empty8">'+icon('book')+'Belum ada simpanan di sini. Untuk melanjutkan v0.9, gunakan profil browser dan alamat yang sama, termasuk port atau lokasi berkas HTML.</div>'}`,'setup8')
 }
@@ -180,6 +181,8 @@ function hubAction(op){
  case 'free':coConfig.unguided=true;return duoAction('do-'+b);
  case 'snapshot':return snapshot8();
  case 'files':return archive8();
+ case 'export':return downloadJournal(saveRows[+b]);
+ case 'recover':return recoverJournal();
  case 'load':return load8(+b);
  case 'prefs':return settings8();
  case 'preview':return previewScene();
@@ -201,6 +204,6 @@ function main8(){
  <nav>${entries.map(([a,i,t])=>btn('v8-'+a,icon(i)+'<span>'+t+'</span>'+icon('next'),'mainItem8')).join('')}</nav>
  <div class="homeExtras">${btn('v8-train',icon('book')+' Latihan satu ronde','practice8')+btn('v8-gallery',icon('cards')+' Koleksi kartu','practice8')}</div>
  </section>
- <footer><span>Revised Core Set · The Dark of Mirkwood</span><span>V1.2 &nbsp; · &nbsp; 1–4 pemain</span></footer>
+ <footer><span>Revised Core Set · The Dark of Mirkwood</span><span>V1.3 UJI &nbsp; · &nbsp; 1–4 pemain</span></footer>
  </main>`
 }

@@ -2,7 +2,7 @@
 
 Permainan kartu berbahasa Indonesia untuk 1–4 pemain di satu perangkat. Tersedia mode solo, kooperatif bergantian, lima skenario mandiri, Mirkwood Paths lima bab, mini-kampanye dua bab, penyusun dek, dan latihan satu ronde.
 
-[Hasil uji kooperatif bab V](UJI-BAB-V.md) · [Status v1.2 dan usulan sampai v2.0](ROADMAP-2.0.md)
+[Panduan jurnal dan audit v1.3](JURNAL-1.3.md) · [Hasil uji kooperatif bab V](UJI-BAB-V.md) · [Status v1.2 dan usulan sampai v2.0](ROADMAP-2.0.md)
 
 ## Mirkwood Paths · Lima bab
 

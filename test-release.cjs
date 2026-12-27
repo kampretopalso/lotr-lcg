@@ -358,11 +358,15 @@ function testCurrentJournal(fromOld) {
   game.soloCampaign(routes[0].seed);
   for (const [chapter,route] of routes.entries()) {
     if(chapter)game.nextChapter(route.seed);
-    for(const k of route.seq)game.choose(k);
+    for(const k of route.seq){
+      // Explicit end-of-round ordering is new in v1.3.
+      while(['Efek akhir ronde','Urutan bayangan','Urutan buangan'].includes(game.prompt?.title))game.choose(0);
+      game.choose(k)
+    }
     assert.equal(game.state.end?.win,true);
     game.action('jr-next');
     const data = JSON.parse(JSON.stringify(game.exportSolo()));
-    assert.equal(data.chapters.at(-1).rules,fromOld&&!['1.1','1.2'].includes(previous)&&!chapter?undefined:11);
+    assert.equal(data.chapters.at(-1).rules,fromOld&&!['1.1','1.2'].includes(previous)&&!chapter?undefined:fromOld&&!chapter?11:14);
     game=newGame();
     game.importSolo(data);
     assert.deepEqual(game.exportSolo(),data)

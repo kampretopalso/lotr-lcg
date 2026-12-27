@@ -26,7 +26,8 @@ localStorage.removeItem(duoKey+coConfig.id);localStorage.removeItem(marker);
 
 for(let [sc,r] of routes.entries()){
  let config=sc?{...coConfig,seed:r.config.seed}:{...r.config,seats:r.config.seats.map(x=>({...x,name:'Uji',support:true}))};
- startDuo(config);
+ // Archived v1.1 option indices predate the response-order prompts.
+ startDuo(config,[],{rules:11});
  for(let k of r.seq){
  if(n%31===12){
  let before=JSON.stringify([S,P]);duoLoad(duoList()[0]);assert.equal(JSON.stringify([S,P]),before);assert.equal(seenBy,null)

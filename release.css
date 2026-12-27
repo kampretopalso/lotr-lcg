@@ -67,3 +67,10 @@ button{scroll-margin:10px}
  .setupbar .toptools .util{flex:none;width:32px;height:32px}
  .setupbar .toptools .coEntry{min-height:32px}
 }
+.journalImport,.journalActions{display:flex;align-items:center;gap:10px}
+.journalImport{margin:12px 0 18px;flex-wrap:wrap}
+.journalImport small{color:#bcd1ce;font:14px/1.4 var(--ui)}
+.journalImport label{display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:5px}
+.journalActions{flex:none;flex-wrap:wrap}
+.journalActions button{min-height:42px}
+@media(max-width:560px){.journalActions{flex-direction:column;align-items:stretch;gap:5px}.journalActions button{padding:6px 10px}.slot8 .journalActions{flex-shrink:0}}

@@ -45,7 +45,7 @@ function archiveGroup(lesson){
   const config=file.config||file.cfg;
   const mode=lesson?'Latihan':config.camp?.mini?'Mini-kampanye':config.camp?.full?'Mirkwood Paths':config.camp?'Kampanye inti':'Mandiri';
   const players=config.seats?.length||1;
-  const oldSession=file.rules!==(config.sc===4?12:11)&&!file.rest&&!file.prep&&file.win==null;
+  const oldSession=file.rules!==14&&!lesson&&!file.rest&&!file.prep&&file.win==null;
   const meta=mode+' · '+players+' pemain'+(file.copy?' · Salinan':'')+(oldSession?' · Aturan lama sampai skenario selesai atau diulang':'');
   const between=file.prep||file.rest;
   const completed=file.win===true&&config.camp&&config.sc+1===campaignEnd(config.camp);
@@ -60,8 +60,9 @@ function archiveGroup(lesson){
   else if(completed&&!config.camp.mini)state+=' · Bisa lanjut ke The Oath';
   const when=new Date(file.time).toLocaleString('id-ID');
   const load=btn('v8-load-'+index,'Muat','dbGold','Muat '+title+' · '+meta+' · '+state+' · '+when);
+  const actions=config.camp?'<div class="journalActions">'+load+btn('v8-export-'+index,'Ekspor','quiet','Ekspor jurnal '+title+' · '+meta+' · '+when)+'</div>':load;
   cards.push('<article class="slot8"><div><div class="cap">'+meta+'</div><h3>'+title+
-    '</h3><small>'+state+' · '+when+'</small></div>'+load+'</article>');
+    '</h3><small>'+state+' · '+when+'</small></div>'+actions+'</article>');
  });
  if(!cards.length)return '';
  return '<h3 class="group9">'+(lesson?'Latihan':'Permainan')+'</h3>'+cards.join('')

@@ -76,7 +76,7 @@ function pathRules({players,seat,pick,yes,choice,make,attach,detach,hit,heal,pro
    const n=++S.paths.tokens;
    log('The Oath · '+n+' token akhir ronde. '+(n>=6?'Kemenangan akan membawa Guilty Conscience.':'Sisa '+(6-n)+' ronde sebelum beban tambahan.'),M.oath)
   }
-  for(const h of heroes())if(has(h,M.guilt))raise(h.ctrl??0,2,C[M.guilt].name)
+  if(!timing13())for(const h of heroes())if(has(h,M.guilt))raise(h.ctrl??0,2,C[M.guilt].name)
  }
  function actions(p){
   if(!S.paths)return [];

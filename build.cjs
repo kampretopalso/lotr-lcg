@@ -36,6 +36,7 @@ ${read('hub.js')}
 ${read('realm.js')}
 ${read('scenes.js')}
 ${read('release.js')}
+${read('journal.js')}
 ${read('forecast.js')}
 ${read('planning.js')}
 ${read('cooperation.js')}

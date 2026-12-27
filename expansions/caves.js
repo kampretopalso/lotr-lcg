@@ -143,7 +143,7 @@ function caveRules({players,seat,pick,yes,choose,log,attach,enter,leave,progress
    case B.warg:ctx.returnOnKill=true;break;
    case B.tunnels:ctx.extra+=trait(e,'Goblin')?3:1;break;
    case B.passage:e.b.noCombat=true;break;
-   case B.mine:ctx.threatOnHit=true;break;
+   case B.mine:ctx.threatOnHit=batchRules()?(ctx.threatOnHit||0)+1:true;break;
    case B.lost:{
     const a=defs.filter(h=>S.team.includes(h));
     const h=a.length>1?yield* pick(p,s.name,'Satu pembela menerima 1 luka.',a):a[0];
@@ -153,7 +153,7 @@ function caveRules({players,seat,pick,yes,choose,log,attach,enter,leave,progress
  }
  function* after(e,p,ctx,n,remaining,killed){
   if(e.i===B.troll)lose(Math.max(0,n-remaining),e.name);
-  if(ctx.threatOnHit&&n)raise(p,n,'Collapsed Mine');
+  if(n)for(let i=0;i<ctx.threatOnHit&&players().includes(p);i++)raise(p,n,'Collapsed Mine');
   if(!players().includes(p)||!enemies().includes(e))return;
   if(e.i===B.chief){
    const x=caveStage();

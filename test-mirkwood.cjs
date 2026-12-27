@@ -15,13 +15,13 @@ function core(n,full=false){
  const routes=readRoutes(n);
  for(const [sc,r] of routes.entries()){
   if(n===1){
-   if(!sc)start(setupRoster({party:trios[4],build:'preset',sc:0,easy:true,seed:r.seed,camp:{...freshCamp(trios[4],'solo-test'),...(full?{full:true}: {})}}));
-   else start(nextConfig(rest,r.seed));
+   if(!sc)start(setupRoster({party:trios[4],build:'preset',sc:0,easy:true,seed:r.seed,camp:{...freshCamp(trios[4],'solo-test'),...(full?{full:true}: {})}}),[],{rules:11});
+   else start(nextConfig(rest,r.seed),[],{rules:11});
   }else if(!sc){
    if(full)r.config.camp.full=true;
-   startDuo(r.config)
+   startDuo(r.config,[],{rules:11})
   }else{
-   action('co-start');startDuo({...coConfig,seed:r.config.seed})
+   action('co-start');startDuo({...coConfig,seed:r.config.seed},[],{rules:11})
   }
   for(const k of r.seq){
    assert(P?.opts[k],'Illegal '+[n,sc,k,P?.title]);(n===1?hist:coHist).push(k);
@@ -40,7 +40,7 @@ function extend(n){
 }
 function launch(n,seed){
  if(n===1)start(nextConfig(rest,seed));
- else{action('co-start');startDuo({...coConfig,seed})}
+ else{action('co-start');startDuo({...coConfig,seed},[],{rules:11})}
 }
 function refillHeroes(){
  for(const [p,seat] of lobby.seats.entries())for(let j=0;j<3;j++){
@@ -59,10 +59,20 @@ function advanceStory(k){
  (duoPlaying?coHist:hist).push(k);
  P=(duoPlaying?coIt:it).next(k).value
 }
+function portable(file){
+ const before=[S,P,lobby],slots=[...mem];
+ const packet=JSON.parse(JSON.stringify(packJournal(file)));
+ const restored=unpackJournal(packet);
+ assert(restored.copy);assert.deepEqual(restored.hist,file.hist);
+ assert.deepEqual([restored.round,restored.phase,restored.win],[file.round,file.phase,file.win]);
+ assert.deepEqual([...mem],slots);
+ assert.equal(S,before[0]);assert.equal(P,before[1]);assert.equal(lobby,before[2]);
+ return restored
+}
+const promptRestores=new Set();
 // These are ordinary option indices from the beginning of chapter V.
 // Run via the same handoff, choice and save handlers as the local table.
-function finishCaves(n,original,before){
- const {seed,seq,legacy}=require('./routes-caves.json')[n];
+function checkLegacy(legacy){
  // The pre-fix HTML produced these choices. Resume across a second save,
  // then start a fresh chapter without inheriting the legacy rules.
  const split=Math.floor(legacy.seq.length/2);
@@ -71,17 +81,46 @@ function finishCaves(n,original,before){
  duoLoad(mid);assert.equal(seenBy,null);
  for(const k of legacy.seq.slice(split)){assert(P?.opts[k]);advanceStory(k)}
  assert.deepEqual([S.q,S.round,S.end?.win],[legacy.q,legacy.round,legacy.win]);
+}
+function finishCaves(n,{seed,seq,legacy,seq12,seq13},standard=false){
+ if(legacy)checkLegacy(legacy);
+ for(const [rules,prior] of [[12,seq12],[13,seq13]])if(prior){
+  const split=Math.floor(prior.length/2);
+  duoLoad({config:{...coConfig,seed},hist:prior.slice(0,split),rules});
+  const before=portable(read8(coopSlot(coConfig)));
+  assert.equal(before.rules,rules);duoLoad(before);
+  for(const k of prior.slice(split)){assert(P?.opts[k]);advanceStory(k)}
+  assert(S.end?.win)
+ }
  startDuo({...coConfig,seed});
  const slot=coopSlot(coConfig),stages=new Set();
  let closed=0,helpers=0,visits=0,blows=0;
- assert(S.setting&&S.round===1&&coConfig.easy);
+ assert(S.setting&&S.round===1);
+ assert.equal(S.easy,!standard);
+ assert.equal(S.players.length,n);
+ if(standard){
+  assert(heroes().every(h=>h.r===0));
+  for(const [id,count] of [[B.troll,2],[B.paths,2],[B.eyes,1],[O.runners,2],[O.upon,1]])assert.equal(S.enc.filter(by(id)).length,count)
+ }
  for(const [index,k] of seq.entries()){
   assert(P?.opts[k]&&!S.end,'Opsi tidak tersedia '+[n,index,P?.title,k]);
+  if(['Urutan buangan','Urutan bayangan'].includes(P.title)&&!promptRestores.has(P.title)){
+   const visible=seenBy!==null,snap=JSON.stringify([S,P,coHist]);
+   duoLoad(read8(slot));assert.equal(seenBy,null);
+   assert(snap===JSON.stringify([S,P,coHist]));promptRestores.add(P.title);
+   console.log('Pemulihan tepat pada pilihan · '+P.title);
+   if(visible)action('co-open')
+  }
   if(!stages.has(S.q)){
    stages.add(S.q);
    const saved=read8(slot);
-   assert.equal(saved.rules,12);
+   assert.equal(saved.rules,14);
    const snap=JSON.stringify([S,P,coHist]);
+   const copy=portable(saved);assert.deepEqual(copy.config.camp.log,coConfig.camp.log);
+   if(standard){
+    const pos=()=>JSON.stringify([P,S.team,S.players,S.paths,S.stage,S.enc,S.seed,S.q,S.progress]);
+    const beforeRestore=pos();duoLoad(copy);assert.equal(seenBy,null);assert.deepEqual(JSON.parse(pos()),JSON.parse(beforeRestore))
+   }
    duoLoad(saved);assert.equal(seenBy,null);assert(snap===JSON.stringify([S,P,coHist]))
   }
   if(seenBy===null){
@@ -103,13 +142,13 @@ function finishCaves(n,original,before){
  assert(S.players.every(s=>!s.out&&s.threat<50));
  const archived=read8(slot),result=coop.summary();
  assert(archived.win&&archived.completed.completed);
+ assert.deepEqual(portable(archived).completed.log,result.log);
  assert.deepEqual(result.log.map(l=>l.sc),[0,1,2,3,4]);
  assert.equal(result.paths.high,Math.max(...S.players.map(s=>s.threat)));
  assert.deepEqual(archived.completed.log,result.log);
  duoLoad(archived);assert.deepEqual(coop.summary(),result);
  assert(app.innerHTML.includes('Kampanye selesai · 5 bab'));
- assert.equal(mem.get(original),before);
- console.log('Bab V',n,'pemain ·',seq.length,'keputusan ·',closed,'layar tertutup ·',helpers,'Ranged · ronde',S.round,'· ancaman',result.log[4].threat,'· kemajuan',S.progress)
+ console.log(standard?'Standar':'Mudah','Bab V',n,'pemain ·',seq.length,'keputusan ·',closed,'layar tertutup ·',helpers,'Ranged · ronde',S.round,'· ancaman',result.log[4].threat,'· kemajuan',S.progress)
 }
 function assertPool(c){
  assert(S.paths&&S.campaign);
@@ -190,6 +229,7 @@ for(const [sc,seed] of [[3,1],[4,275]]){
  assert.equal(rest.camp.reward,true);
  const exported=JSON.parse(JSON.stringify(encodeCampaign(read8(key))));
  assert.equal(exported.chapters.length,sc+1);assert(exported.full&&!exported.mini);
+ assert.deepEqual(portable(read8(key)).rest.camp.log,rest.camp.log);
  const restored=readCampaign(exported);
  assert.deepEqual(restored.rest.camp.log,rest.camp.log);
  assert.deepEqual(restored.rest.camp.paths,rest.camp.paths);
@@ -247,7 +287,8 @@ for(const [n,seed4] of [[2,47],[3,256],[4,14]]){
  duoSave();duoLoad(read8(coopSlot(coConfig)));assert.equal(seenBy,null);
  assert.equal(mem.get(original),before);
  console.log(n,'pemain · bab 4 menang dan bab 5 dipulihkan');
- finishCaves(n,original,before);
+ finishCaves(n,require('./routes-caves.json')[n]);
+ assert.equal(mem.get(original),before);
  // Controlled finale on the five-chapter journal. Give seat 0 the unused Tactics action.
  const conf=structuredClone(coConfig);
  conf.detail=true;conf.first=0;
@@ -275,5 +316,73 @@ for(const [n,seed4] of [[2,47],[3,256],[4,14]]){
  assert.equal(finalCamp.burden,coConfig.camp.burden);
  console.log(n,'pemain · resolusi terkendali, hadiah per pemain dan lima bab tercatat');
 }
+
+// All five chapters start from the Standard lobby. Only the shuffle seed
+// is fixed. Custom decks go through the deck builder between chapters.
+function playStandard(n,chapters){
+ main8();clear8();prefs.forecast=true;
+ duoHome(true);action('co-size-'+(n-2));action('co-level-1');
+ assert.equal(chapters.length,5);
+ let journey;
+ for(const [sc,route] of chapters.entries()){
+  if(sc){
+   action('co-next');refillHeroes();
+   for(let p=0;p<n;p++){
+    action('co-fill-'+p);
+    const list=route.lists?.[p];
+    if(!list)continue;
+    assert.equal(list.length,50);
+    assert(deckStatus(lobby.seats[p].ids,list).ready);
+    action('co-edit-'+p);dbChange([...list]);action('db-use');
+    assert.deepEqual(lobby.seats[p].list,list);
+   }
+  }
+  assert(lobbyValid());
+  if(sc){
+   const prep=portable(read8(coopSlot(coConfig))).prep;
+   assert.deepEqual(prep.seats,lobby.seats);assert.deepEqual(prep.camp.log,lobby.camp.log)
+  }
+  const offer=!sc&&lobby.gift;
+  action('co-start');
+  if(offer){
+   assert(modal.innerHTML.includes('co-legacy-0'));
+   action('co-legacy-0')
+  }
+  assert.equal(coConfig.sc,sc);assert.equal(coConfig.easy,false);
+  assert(coConfig.camp.full&&coConfig.camp.log.length===sc);
+  assert.equal(coConfig.seats.length,n);
+  if(!sc)journey=coConfig.id;
+  assert.equal(coConfig.camp.origin,journey);
+  if(sc===4){
+   assertPool(coConfig.camp);
+   finishCaves(n,route,true);
+   continue
+  }
+  startDuo({...coConfig,seed:route.seed});
+  for(const [step,k] of route.seq.entries()){
+   if(P?.title==='Urutan bayangan'&&!promptRestores.has(P.title)){
+    const snap=JSON.stringify([S,P,coHist]);
+    duoSave();duoLoad(read8(coopSlot(coConfig)));
+    assert.equal(seenBy,null);assert(snap===JSON.stringify([S,P,coHist]));
+    promptRestores.add(P.title);console.log('Pemulihan tepat pada pilihan · '+P.title)
+   }
+   assert(P?.opts[k]&&!S.end,'Bab '+(sc+1)+' pilihan '+step);advanceStory(k)
+  }
+  assert(S.end?.win);duoSave();
+  const bookmark=read8(coopSlot(coConfig));
+  assert(bookmark.win&&!bookmark.config.easy);
+  duoLoad(bookmark);assert(S.end?.win)
+ }
+}
+mem.clear();
+const standardRoutes=require('./routes-standard.json'),journals=new Map();
+for(const n of [2,3,4]){
+ playStandard(n,standardRoutes[n]);
+ for(const [slot,file] of journals)assert.equal(mem.get(slot),file);
+ const slot=coopSlot(coConfig);
+ assert(!journals.has(slot));
+ journals.set(slot,mem.get(slot))
+}
+assert(promptRestores.has('Urutan bayangan')&&promptRestores.has('Urutan buangan'));
 
 `)(require,assert,mem,localStorage,document,window)

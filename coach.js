@@ -404,6 +404,14 @@ function advice(){
   const o=best(cards,h=>-atk(h));
   return tip(o,'Ambang pertemuan sama. Dahulukan musuh dengan serangan lebih kecil.',P.desc+' '+o.c.name+' memiliki '+atk(o.c)+' serangan.')
  }
+ if(P.title==='Urutan bayangan')return tip(first,'Kartu masih tertutup. Mulai dari yang dibagikan lebih dahulu.','Selesaikan efeknya, lalu periksa kembali pembela sebelum membuka kartu selanjutnya.');
+ if(P.title==='Urutan buangan')return tip(first,'Urutan dari atas ke bawah tercantum di pilihan pertama.','Pilih nama kartu bila ingin menaruhnya paling atas untuk diambil kembali nanti.');
+ if(P.mode==='priority'){
+  const preferred=[1,0,4,43,53,59,58].map(i=>opts.find(o=>o.label===C[i].name||o.label.startsWith(C[i].name+' · '))).find(Boolean)||first;
+  if(preferred.label===C[1].name)return tip(preferred,'Tentukan penerima bekal sebelum membayar kemampuan lain.','Aragorn bisa memakai bekal itu untuk siap kembali.');
+  return tip(preferred,preferred.sub,'Pemain berikutnya yang punya respons mendapat kesempatan. Setelah semua lewat, kesempatan ini berakhir.')
+ }
+ if(P.title==='Efek akhir ronde'||P.title==='Akhir pertempuran')return tip(first,first.sub,'Semua efek wajib diselesaikan satu per satu. Urutan dipilih oleh pemain pertama.');
  if(P.title==='Respons peserta misi'){
   const gift=opts.find(o=>o.label===C[1].name);
   if(gift)return tip(gift,'Selesaikan pembagian bekal sebelum memakai kemampuan lain.','Théodred dapat memberi 1 bekal kepada satu pahlawan peserta misi.')
