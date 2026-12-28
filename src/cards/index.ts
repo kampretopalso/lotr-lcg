@@ -1,4 +1,5 @@
 import { cardHooks } from "../engine/card-hooks"
+export * from "./durin"
 export { O, B, M } from "./mirkwood/ids"
 export * from "./core/setup"
 export * from "./timing"

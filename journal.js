@@ -63,6 +63,7 @@ function jCamp(c,sc,n,id){
   &&jNum(c.penalty??0)&&(!c.personal||jArray(c.personal,v=>jNum(v),n)&&c.personal.length===n)
   &&(c.prison==null||jHero(c.prison))&&(c.burden==null||[135,136].includes(c.burden)));
  const out={log,fallen:c.fallen,items:c.items,penalty:c.penalty??0,support:!!c.support,origin:jId(c.origin)?c.origin:id};
+ if('durin' in c){journalCheck(typeof c.durin==='boolean');out.durin=c.durin}
  if(mini)out.mini=true;
  if(full)out.full=true;
  for(const k of ['legacyFrom','rangerFrom'])if(c[k]!=null){journalCheck(jId(c[k]));out[k]=c[k]}

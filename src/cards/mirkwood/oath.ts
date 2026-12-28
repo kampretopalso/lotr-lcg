@@ -2,7 +2,7 @@ import { requiredAt } from '../../engine/table'
 import { O } from "./ids"
 // The Oath uses the same rules in the solo and shared-table runners.
 // Controllers supply only the UI decisions and seat-specific zone operations.
-export function oathRules({ state, C, allies, batchRules, canEnter, modify, oathMine, oathReturn, pull, questers, rand, ready, shuffle, tired, trait }: MirkwoodAPI, { players, seat, log, pick, yes, engage, hit, discard, remove, advance, progress, enter, draw, raise, reveal }: OathOps) {
+export function oathRules({ state, C, allies, batchRules, canEnter, modify, oathMine, oathReturn, pull, questers, rand, ready, shuffle, tired, trait }: MirkwoodAPI, { players, seat, log, pick, yes, engage, hit, discard, remove, advance, progress, enter, draw, raise, reveal, discarded }: OathOps) {
   const first = () => requiredAt(players(), 0);
   function* search(p: Seat, title: string, kind: string, area = false): Step<Unit | void> {
     const choices = [...state().enc, ...state().ed].filter(c => trait(c, kind))
@@ -75,6 +75,7 @@ export function oathRules({ state, C, allies, batchRules, canEnter, modify, oath
     if (c.i === O.camp && s.deck.length && (yield* yes(p, c.name, 'Buang kartu teratas dekmu? Jika sekutu, masukkan ke meja.', 'Buang kartu'))) {
       const x = s.deck.shift()!; s.bin.push(x); log(c.name + ' · ' + x.name + ' dibuang.', c.i);
       if (x.type === 'Ally' && canEnter(x)) yield* enter(p, x, s.bin)
+      yield* discarded(p,[x])
     }
   }
   function* whenRevealed(c: Unit): Step<boolean> {
@@ -97,7 +98,7 @@ export function oathRules({ state, C, allies, batchRules, canEnter, modify, oath
         let total = 0;
         for (const p of ps) {
           const s = seat(p), x = s.deck.shift();
-          if (x) { s.bin.push(x); total += Number(x.cost) || 0 }
+          if (x) { s.bin.push(x); total += Number(x.cost) || 0; yield* discarded(p,[x]) }
         }
         modify(c, 'r', total, c.i); log(title + ' · +' + total + ' ancaman dari biaya kartu yang dibuang hingga akhir fase.', c.i);
         break

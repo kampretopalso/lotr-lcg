@@ -5,12 +5,15 @@ const {createHash} = require('node:crypto')
 const assert = require('node:assert/strict')
 const {performance} = require('node:perf_hooks')
 const latest = process.argv.includes('--v135')
-const baseline = latest ? 'e0b32eb8a59a7127f758bfc57b207457c10f961d' : '2e458a1fb0b233218d2691d5153ff92f0a796bc8'
+const v136 = process.argv.includes('--v136')
+const baseline = v136 ? '91ba1fb45e010747927b3aaf29f1a300285d8ff4' : latest ? 'e0b32eb8a59a7127f758bfc57b207457c10f961d' : '2e458a1fb0b233218d2691d5153ff92f0a796bc8'
 const path = 'dist/LOTR-Dark-of-Mirkwood.html'
 const standard = require('../routes-standard.json')
 const solo = require('../routes1.json')[0]
 
 function runner() {
+  // Keep both runs on the same 12-hero collection for the recorded campaign.
+  if (typeof ownsDurin !== 'undefined') ownsDurin=false
   prefs.sound = prefs.motion = false
   const samples = []
   function prepare() {
@@ -94,7 +97,7 @@ for(let i=0;i<20;i++)for(const version of i%2?[old,current]:[current,old]){
   version.times.push(performance.now()-start)
 }
 console.log('Node',process.version,'16 wins, decisions:',old.choices,'digest:',old.digest)
-for(const [name,app] of [[latest?'1.3.5':'1.3.4',old],['local',current]]){
+for(const [name,app] of [[v136?'1.3.6':latest?'1.3.5':'1.3.4',old],['local',current]]){
   app.times.sort((a,b)=>a-b)
   console.log(name,app.bytes,'bytes, median',((app.times[9]+app.times[10])/2).toFixed(2),
     'ms, p95',app.times[18].toFixed(2),'ms')

@@ -3,7 +3,7 @@ import { controllerOf } from '../../engine/cards'
 import { B } from "./ids"
 // Scenario rules shared by both runners. Prompt and zone operations are
 // supplied by the runner so hands and searches stay with the correct seat.
-export function caveRules({ state, C, batchRules, by, canEnter, card, caveDark, caveStage, caveTorch, clearShadows, cue, enemies, goal, has, heroes, life, oathMine, oathReturn, pull, ready, risk, shuffle, trait }: MirkwoodAPI, { players, seat, pick, yes, choose, log, attach, enter, leave, progress, reveal, hit, raise, finish, mendor }: CaveOps) {
+export function caveRules({ state, C, batchRules, by, canEnter, card, caveDark, caveStage, caveTorch, clearShadows, cue, enemies, goal, has, heroes, life, oathMine, oathReturn, pull, ready, risk, shuffle, trait }: MirkwoodAPI, { players, seat, pick, yes, choose, log, attach, enter, leave, progress, reveal, hit, raise, finish, mendor, discarded }: CaveOps) {
   const first = () => requiredAt(players(), 0);
   function lose(n: number, source: string) {
     const amount = Math.min(state().progress, n);
@@ -115,6 +115,7 @@ export function caveRules({ state, C, batchRules, by, canEnter, card, caveDark, 
       if (x) {
         s.bin.push(x); log(t + ' · ' + x.name + ' dibuang. Biaya tercetak ' + x.cost + '.', c.i);
         if (h && (Number(x.cost) || 0) >= life(h)) yield* leave(h)
+        yield* discarded(j,[x])
       }
     }
     if (c.i === B.lost) {

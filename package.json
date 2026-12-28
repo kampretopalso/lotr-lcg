@@ -1,12 +1,12 @@
 {
   "name": "lotr-lcg",
   "private": true,
-  "version": "1.3.6",
+  "version": "1.4.0",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "node build.cjs",
     "test": "node scripts/test.cjs",
-    "audit:engine": "node scripts/audit-135.cjs --v135"
+    "audit:engine": "node scripts/audit-135.cjs --v136"
   },
   "devDependencies": {
     "esbuild": "0.27.3",

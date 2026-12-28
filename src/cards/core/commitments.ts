@@ -1,7 +1,8 @@
 import { controllerOf } from '../../engine/cards'
-export function* soloQuestEffects({ change, optional, ordered, pick, previewChoice, progress, untap }: SoloAPI, S: GameState, sel: Unit[]): Step {
+export function* soloQuestEffects({ soloDurin, change, optional, ordered, pick, previewChoice, progress, untap }: SoloAPI, S: GameState, sel: Unit[]): Step {
   let replies = [];
   for (let h of sel) {
+    if(h.i===201) replies.push(soloDurin.elder(h));
     if (h.i === 1) replies.push({
       id: 1, text: "Beri 1 bekal kepada pahlawan peserta misi.", run: function*() {
         let target = yield* previewChoice(pick("Théodred", "Beri 1 bekal kepada pahlawan peserta misi. Aragorn bisa memakainya untuk siap lagi.", sel.filter((x) => x.type === "Hero" && S.team.includes(x)), true), { panel: "gift", card: h });

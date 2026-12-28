@@ -34,7 +34,7 @@
 | Versi | Hasil untuk pemain | Syarat selesai |
 |---|---|---|
 | **1.3** | The Dark of Mirkwood dan Mirkwood Paths lima bab. Dua skenario mandiri, mini-kampanye, dan kelanjutan dari jurnal inti. | [Tim 2–4 pemain menang dalam mode Mudah dan Standar](UJI-BAB-V.md). [Ekspor, pemulihan jurnal, luka serentak dan bayangan berantai](JURNAL-1.3.md) lulus pengujian otomatis. Sudah dikirim ke GitHub. Uji penerimaan pemain tetap terpisah dari simulasi. |
-| **1.4** | Dwarves of Durin. Tambahkan filter kepemilikan produk, identitas cetakan, pilihan dek bawaan 50 kartu dan pahlawan alternatif. | Cocokkan semua baris MEC103 dengan stok dan teks. Uji bonus Dáin saat siap dan lelah, kartu terbuang dari dek, dan aturan unik untuk Glóin. |
+| **1.4** | [Dwarves of Durin · versi uji lokal](DURIN-1.4.md). Tersedia filter kepemilikan produk, identitas cetakan, pilihan dek bawaan 50 kartu dan pahlawan alternatif. | Cocokkan semua baris MEC103 dengan stok dan teks. Uji bonus Dáin saat siap dan lelah, kartu terbuang dari dek, dan aturan unik untuk Glóin. |
 | **1.5** | Defenders of Gondor, Elves of Lórien dan Riders of Rohan, bertahap per dek. Tampilkan saran kombinasi tanpa membocorkan tangan rekan. | Uji keempat dek bawaan dan dek campuran. Periksa syarat bekal Gondor, Silvan yang kembali ke tangan, dan sekutu Rohan yang keluar dari permainan. Cocokkan 128 baris cetakan dari empat paket. |
 | **1.6** | Perluas pemulihan jurnal dan pengujian respons serentak v1.3 ke tim dengan dek campuran dari empat paket. | Lanjutkan permainan pada keputusan yang sama tanpa menimpa sumber. Beri peringatan mengenai isi privat berkas. Uji Théodred dengan Aragorn, Legolas dengan Blade of Gondolin, dan kegagalan impor berkas rusak. |
 | **1.7** | Angmar Awakened. Tambahkan pahlawan, misi sampingan, dan kampanye tersendiri. | Uji pemilihan misi aktif, penempatan kemajuan, Capture dan keselamatan tawanan. Pulihkan simpanan saat ada dua misi. |
@@ -45,13 +45,13 @@
 ## Persiapan tiap ekspansi
 
 1. Gunakan hasil migrasi v1.3.6 sebagai acuan sebelum mengaktifkan paket hero pertama. Pertahankan pengujian simpanan lama saat menambah kartu.
-2. Mulai v1.4 dengan satu dek Dwarves of Durin. Gunakan identitas produk dan nomor cetakan untuk membedakan kartu yang judulnya sama. Tinjau catatan koreksi dalam [kajian inventaris](KAJIAN-EKSPANSI.md) sebelum mengaktifkan efek.
+2. Gunakan implementasi Dwarves of Durin v1.4 sebagai acuan untuk tiga paket berikutnya. Gunakan identitas produk dan nomor cetakan untuk membedakan kartu yang judulnya sama. Tinjau catatan koreksi dalam [kajian inventaris](KAJIAN-EKSPANSI.md) sebelum mengaktifkan efek.
 3. Untuk setiap paket, cocokkan teks asli, terjemahan, jumlah, persiapan, biaya, sasaran, waktu pemicu dan batas pemakaian. Rekam contoh legal dan ilegal, lalu uji simpan dan muat tepat sebelum dan setelah keputusan. Ulangi uji pada mode solo, 2–4 pemain, Mudah dan Standar jika disediakan skenario.
 
 ## Dasar aturan dan kebutuhan data
 
 - **MEC101 dan The Dark of Mirkwood** menjadi acuan permainan dasar, mode Mudah dan kampanye. Buku The Dark of Mirkwood halaman 7 membedakan jurnal dua bab dari kelanjutan perjalanan lima bab.
-- **MEC103–106** memuat panduan dan susunan dek pemula. Inventaris beserta sumber kartu sudah tersedia. Efek empat paket belum diaktifkan.
+- **MEC103–106** memuat panduan dan susunan dek pemula. Inventaris beserta sumber kartu sudah tersedia. MEC103 aktif pada versi uji v1.4. MEC104–106 masih dalam pratinjau.
 - **MEC107 dan 108**, **110 dan 111**, serta **114 dan 115** memasangkan perluasan pahlawan dan kampanye Angmar Awakened, Dream-chaser dan Ered Mithrin. **MEC109, 112, 113** menjadi acuan urutan Saga.
 - Inventaris awal 15 CSV memuat 1.193 baris dan 2.515 salinan. Angka tersebut mencakup cetakan ulang. CSV kampanye MEC108, MEC111 dan MEC115 belum memuat kartu misi utama bertipe Quest. Lengkapi data sebelum pengujian skenario terkait.
 - Untuk MEC107–115, buku aturan yang diberikan cukup untuk merencanakan mekanisme. Sebelum implementasi, cocokkan inventaris dan teks setiap kartu, termasuk kedua sisi misi, efek bayangan, jumlah salinan serta pengecualian mode Mudah. Gambar dapat menyusul dengan bingkai yang sudah tersedia.

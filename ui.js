@@ -82,7 +82,7 @@ function explainStats(c){
  return lines.length?`<div class="whyStats"><div class="cap">Mengapa angkanya berubah?</div>${lines.map(t=>'<p>'+t+'</p>').join('')}</div>`:''
 }
 function header(){
- return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.3.6 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
+ return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.4.0 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
 }
 function stats(c){
  let stat=(i,v,t)=>stat9(c,i,v,t),v='';
@@ -421,7 +421,7 @@ function journalAction(a){
 }
 function beginCampaign(legacy=false,legacyFrom=null){
  let b=buildState,ids=[...b.ids],id=chronicleId();
- start(setupRoster({party:ids,build:b.style,...(b.style==='custom'?{list:[...currentDeck()],customName:b.custom.name}:{}),sc:b.sc===6?3:0,easy:b.easy,detail:b.detail,seed:seed(),camp:{...freshCamp(ids,id,legacy),legacyFrom,...(b.sc===6?{mini:true,origin:id}:{full:true,origin:id}),rangerFrom:rangerGift()},attempt:1}))
+ start(setupRoster({party:ids,build:b.style,...(b.style==='custom'?{list:[...currentDeck()],customName:b.custom.name}:{}),sc:b.sc===6?3:0,easy:b.easy,detail:b.detail,seed:seed(),camp:{...freshCamp(ids,id,legacy),durin:ownsDurin||ids.some(i=>i>=D.dain),legacyFrom,...(b.sc===6?{mini:true,origin:id}:{full:true,origin:id}),rangerFrom:rangerGift()},attempt:1}))
 }
 function beginJourney(){
  let files=campaignCopies(),unlocked=files.find(f=>(f.reward||!f.cfg.camp.full&&f.rest?.camp.reward)&&!files.some(y=>y.cfg.camp.legacyFrom===(f.cfg.camp.origin||f.cfg.camp.id)));
@@ -672,7 +672,16 @@ const roles=[
  'Buang kartu untuk +1 tekad','Membatalkan muslihat','Menyerang dari jauh',
  'Mengintip kartu pertemuan','Memulihkan luka','Menarik dua kartu'
 ];
-const heroRole=i=>roles[i]||C[i].traits.join(' · ');
+const durinRoles={190:'Dwarf mendapat +1 tekad dan serangan selama Dáin siap.',191:'Dengan 5 Dwarf, tarik kartu ekstra tiap ronde.',192:'Terima 1 bekal dari pahlawan mana pun.',214:'Mainkan Dwarf dari tangan untuk menurunkan ancaman.'};
+let ownsDurin=true;
+try{ownsDurin=localStorage.getItem('lotr-mec103')!=='off'}catch{}
+function toggleDurin(){
+ ownsDurin=!ownsDurin;
+ try{localStorage.setItem('lotr-mec103',ownsDurin?'on':'off')}catch{}
+}
+const inCollection=i=>i<D.dain||ownsDurin;
+const durinToggle=a=>btn(a,(ownsDurin?'✓ ':'＋ ')+'Dwarves of Durin','quiet','Paket yang dimiliki · tampilkan atau sembunyikan MEC103');
+const heroRole=i=>durinRoles[i]||roles[i]||C[i].traits.join(' · ');
 const sphereMarks=['crown','combat','star','leaf'],heroMarks=['king','horse','anvil','axe','bow','hammer','sunflower','feather','spear','tower','sunblade','compass'];
 Object.assign(paths,{
  king:'M3 6l5 5 4-8 4 8 5-5-2 10H5ZM6 19h12M8 22h8M12 10v3M2 3h.01M22 3h.01',
@@ -692,7 +701,7 @@ const sphereKey=i=>decks.indexOf(C[i].sphere);
 const domains=ids=>groupIds(ids).map(g=>decks[g]).join(' · ');
 const squadThreat=ids=>sum(ids,i=>C[i].threat_cost);
 function rawHero(i){return {...C[i],i,b:{},a:[],d:0,r:0,p:0}}
-function badge(i){return `<span class="artNo${i} crest ${C[i].sphere}">${icon(heroMarks[i]||'star')}</span>`}
+function badge(i){return `<span class="artNo${i} crest ${i>=D.dain?'durinMark ':''}${C[i].sphere}">${icon(heroMarks[i]||({190:'king',191:'book',192:'axe',214:'anvil'})[i]||'star')}</span>`}
 function configPage(campaign=false){forgetScenes();document.body.classList.remove('dplaying','dlobby');duoEdit=null;rest=null;editRest=false;document.body.classList.remove('camping','editing');
  hideTip();modal.close();selecting=true;
  buildState={step:0,ids:[],sc:campaign==='mini'?6:campaign?3:0,easy:true,detail:false,style:'auto'};
@@ -706,7 +715,7 @@ function dismissSetup(){
 function caps(n,label){return `<span class="num">${n}</span> ${label}`}
 function setupNav(){
  let {step,ids}=buildState;
- return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.3.6 UJI</small></div></div>
+ return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.4.0 UJI</small></div></div>
  <div class="trail" aria-label="Tahap persiapan">${['Pahlawan','Skenario','Dek'].map((s,i)=>`<button data-act="step${i}" class="${i===step?'active':i<step?'finished':''}" ${ids.length<3&&i?'disabled':''} ${i===step?'aria-current="step"':''}>${caps(i<step?icon('check'):i+1,s)}</button>`).join('<i></i>')}</div>
  <div class="toptools">${util("v8-home","home8","Menu utama")}${btn("co-home",icon("swap")+"Kooperatif · 2–4 pemain","dbGold coEntry")}${cfg?btn('returnTable',icon('undo')+'Lanjutkan','quiet','Kembali ke permainan yang sedang berlangsung'):btn('trainIntro',icon('book')+'Latihan','quiet','Latihan satu ronde')}${util('setupHelp','info','Cara bermain')}</div></div>`
 }
@@ -724,8 +733,8 @@ function heroCard(i){
 }
 function heroesPage(){
  return setupHeading('Pilih 3 pahlawan','Gabungkan pahlawan dari bidang mana pun. Klik lagi untuk melepas pilihan.')+
- `<div class="heroGrid">${[0,1,2,3].map(g=>`<section class="guild ${decks[g]}"><div class="guildName">${icon(sphereMarks[g])}${decks[g]}</div>${heroIds.filter(i=>C[i].sphere===decks[g]).map(heroCard).join('')}</section>`).join('')}</div>
- <div class="rosterTools">${btn('recommended',icon('star')+'Rekomendasi pemula','quiet')+btn('presets',icon('cards')+'6 dek siap pakai','quiet')+btn('db-library',icon('book')+'Dek saya','quiet')+btn('jr-archive',icon('book')+'Kampanye saya','quiet journeyShortcut')+btn('legend',icon('info')+'Arti simbol','quiet')}</div>`
+ `<div class="rosterTools"><span>Koleksi · Core Set</span>${durinToggle('durinFilter')}${ownsDurin?btn('preset6','Pakai dek Dwarves of Durin · 50 kartu','quiet'):''}</div><div class="heroGrid">${[0,1,2,3].map(g=>`<section class="guild ${decks[g]}"><div class="guildName">${icon(sphereMarks[g])}${decks[g]}</div>${heroIds.filter(i=>(inCollection(i)||buildState.ids.includes(i))&&C[i].sphere===decks[g]).map(heroCard).join('')}</section>`).join('')}</div>
+ <div class="rosterTools">${btn('recommended',icon('star')+'Rekomendasi pemula','quiet')+btn('presets',icon('cards')+'Dek siap pakai','quiet')+btn('db-library',icon('book')+'Dek saya','quiet')+btn('jr-archive',icon('book')+'Kampanye saya','quiet journeyShortcut')+btn('legend',icon('info')+'Arti simbol','quiet')}</div>`
 }
 const sceneBrief=[
  ['Rintis jalur melewati hutan. Bagi tugas antara misi dan pertahanan saat laba-laba mendekat.','Untuk pemula',1,'pine'],
@@ -752,12 +761,16 @@ function showList(list,ids){
  for(let type of ['Ally','Attachment','Event']){
  let all=list.filter(i=>C[i].type===type);rows+=`<div class="cap listGroup">${types[type]} · ${all.length}</div>`;
  for(let i of [...new Set(all)].sort((a,b)=>C[a].name.localeCompare(C[b].name))){
- let c=C[i];rows+=`<details><summary><b>${all.filter(x=>x===i).length}×</b> ${c.name} <small>· ${c.sphere} · ${c.cost} bekal</small></summary><p>${plain(c.effect_summary)}</p>${sourceText(i)}</details>`
+ let c=C[i];rows+=`<details><summary><b>${all.filter(x=>x===i).length}×</b> ${c.name} <small>· ${engineCore.printingId(c)} · ${c.sphere} · ${c.cost} bekal</small></summary><p>${plain(c.effect_summary)}</p>${sourceText(i)}</details>`
  }}
  popup('Susunan dek · '+list.length,`<p>${ids.map(i=>C[i].name).join(' · ')}</p>${rows}`)
 }
 function deckNotes(ids,list){
  let notes=[];
+ if(ids.includes(D.nori))notes.push('Mainkan sekutu Dwarf dari tangan untuk menurunkan ancaman dengan Nori. Sekutu yang masuk langsung dari dek tidak memicunya.');
+ if(list.includes(D.king)&&list.includes(D.cache))notes.push('Dengan King Under the Mountain, ambil kartu lain dan buang Hidden Cache agar satu pahlawanmu mendapat 2 bekal.');
+ if(ids.includes(D.ori)&&list.includes(D.miner))notes.push('Ered Luin Miner yang dibuang dari dek bisa masuk gratis. Kendalikan 5 Dwarf agar Ori menarik kartu tambahan tiap ronde.');
+ if(ids.includes(D.dain))notes.push('Sisakan Dáin dalam keadaan siap. Semua Dwarf di meja mendapat +1 tekad dan +1 serangan.');
  if(list.includes(24))notes.push('Sneak Attack memanggil Gandalf dengan 1 bekal sampai akhir fase.');
  if(ids.includes(0)&&list.includes(20))notes.unshift('Celebrían’s Stone memberi Aragorn +2 tekad dan ikon Spirit.');
  if(ids.includes(3)&&list.includes(54))notes.push('Citadel Plate memberi Gimli 4 nyawa ekstra untuk memanfaatkan bonus dari luka.');
@@ -770,14 +783,15 @@ function deckNotes(ids,list){
 }
 function currentDeck(){let b=buildState;return b.style==='custom'?b.custom.list:buildDeck(b.ids,setupScenario(b.sc),b.style)}
 function deckPage(){
- let {ids,sc,easy,style,detail}=buildState,groups=groupIds(ids),mono=groups.length===1,p=presetFor(ids),list=currentDeck(),base=style==='preset'||mono;
+ let {ids,sc,easy,style,detail}=buildState,groups=groupIds(ids),mono=groups.length===1&&!ids.some(i=>i>=D.dain),p=presetFor(ids),list=currentDeck(),base=style==='preset'||mono;
+ if(p===6 && style==='preset')style='auto';
  let kinds=['Ally','Attachment','Event'].map(type=>[types[type],list.filter(i=>C[i].type===type).length]);
  let total=list.length,manual=style==='custom',status=deckStatus(ids,list);
  return setupHeading('Siapkan dekmu',`${sc===6?'Mini-kampanye · The Oath':sc===3?'Mirkwood Paths · Bab 1 dari 5 · '+scenarios[0]:scenarios[setupScenario(sc)]} &nbsp; · &nbsp; ${easy?'Mudah':'Standar'}`)+
  `${deckTools(manual,status)}
  <div class="deckGrid"><div class="deckPane"><div class="cap">Pilihan dek</div>
  ${manual?manualInfo(status):mono?`<div class="buildOption fixed">${icon('check')}<div><strong>Dek pemula ${decks[groups[0]]}</strong><span>Tim satu bidang memakai susunan pemula dari panduan. Ada 45 kartu ${decks[groups[0]]} dan 2 Gandalf.</span></div></div><p class="subtle">Aturan minimal 50 kartu berlaku untuk dek buatan sendiri. Dek pemula ini berisi 47 kartu.</p>`:
- [['auto','Otomatis · Seimbang','Disarankan untuk pemula. Menyesuaikan biaya, bidang, kemampuan pahlawan, dan skenario.'],['allies','Otomatis · Banyak sekutu','Lebih banyak karakter untuk berbagi tugas dalam misi dan pertarungan.'],...(p>=4?[['preset','Dek siap pakai','Susunan '+decks[p]+' dari panduan permainan.']]:[])].map(([key,title,text])=>`<button class="buildOption ${key===style?'chosen':''}" data-act="style${key}" aria-pressed="${key===style}">${icon(key===style?'check':'cards')}<div><strong>${title}</strong><span>${text}</span></div></button>`).join('')}
+ [['auto',p===6?'Dwarves of Durin · 50 kartu':'Otomatis · Seimbang',p===6?'Susunan asli MEC103. Biarkan Dáin siap saat mengirim Dwarf lain ke misi.':'Disarankan untuk pemula. Menyesuaikan biaya, bidang, kemampuan pahlawan, dan skenario.'],['allies','Otomatis · Banyak sekutu','Lebih banyak karakter untuk berbagi tugas dalam misi dan pertarungan.'],...(p>=4&&p!==6?[['preset','Dek siap pakai','Susunan '+decks[p]+' dari panduan permainan.']]:[])].map(([key,title,text])=>`<button class="buildOption ${key===style?'chosen':''}" data-act="style${key}" aria-pressed="${key===style}">${icon(key===style?'check':'cards')}<div><strong>${title}</strong><span>${text}</span></div></button>`).join('')}
  <div class="timing"><strong>Jeda aksi</strong>${seg('timing',['Ringkas','Rinci'],+detail)}</div><p class="subtle">${detail?'Periksa aksi sebelum bayangan dan setelah memilih penyerang, termasuk di sela perhitungan luka.':'Untuk pemula. Beberapa kesempatan aksi digabung. Pilih Rinci untuk lebih banyak kesempatan aksi.'}</p></div>
  <div class="deckPane"><div class="countRow"><h3>${total} kartu</h3>${btn('viewList','Lihat isi dek '+icon('next'),'textAction')}</div>
  <div class="ratios">${kinds.map(([k,n])=>`<div><b>${n}</b>${k}</div>`).join('')}</div>
@@ -810,7 +824,8 @@ function setupAction(a){
  if(a==='trainIntro')return popup('Latihan satu ronde','<p>Belajar tujuh fase di Mirkwood bersama Aragorn, Théodred, dan Glóin. Ikuti kartu berpendar emas lalu lanjutkan sendiri di ronde kedua.</p>'+btn('beginLesson','Mulai latihan','primary')+btn('close','Kembali','choice'));
  if(a==='beginLesson'){start(training);return}
  if(a==='legend'||a==='setupHelp')return popup('Menyusun rombongan',`<p>Pilih tiga pahlawan, tentukan skenario, lalu periksa dek. Klik ikon informasi pada kartu untuk membaca kemampuannya.</p><div class="legend">${['star','sword','shield','heart','eye','coin'].map((x,k)=>`<span class="${x}">${icon(x)}${['Tekad misi','Serangan','Pertahanan','Nyawa','Ancaman','Bekal'][k]}</span>`).join('')}</div><p>Angka mata ketiga hero dijumlahkan menjadi ancaman awal. Kamu kalah jika mencapai 50 atau seluruh pahlawan gugur.</p><p>Setiap pahlawan menghasilkan 1 bekal per ronde untuk kartu sebidang atau netral. Dua pahlawan Leadership menghasilkan dua bekal Leadership.</p><div class="hint">Untuk percobaan pertama, pilih rekomendasi pemula, Passage Through Mirkwood dan mode Mudah.</div>${btn('close','Mengerti','primary')}`);
- if(a==='presets')return popup('Dek siap pakai',`<p>Pilih satu dek untuk langsung mengisi tiga tempat di rombongan.</p>${trios.map((t,j)=>btn('preset'+j,`<div>${decks[j]}<br><small>${t.map(h=>C[h].name).join(' · ')}</small></div><small>${deckList(j).length} kartu</small>`,'choice')).join('')}`);
+ if(a==='durinFilter'){toggleDurin();return showSetup()}
+ if(a==='presets')return popup('Dek siap pakai',`<p>Pilih satu dek untuk langsung mengisi tiga tempat di rombongan.</p>${trios.filter(t=>t.every(inCollection)).map((t,j)=>btn('preset'+j,`<div>${decks[j]}<br><small>${t.map(h=>C[h].name).join(' · ')}</small></div><small>${deckList(j).length} kartu</small>`,'choice')).join('')}`);
  if(a.startsWith('bio'))return heroInfo(i);
  if(a==='viewList')return showList(currentDeck(),ids);
  if(a==='recommended'||a.startsWith('preset')){
@@ -890,6 +905,9 @@ const recommendations=[
 ];
 function deckAdvice(ids,list,i,sc){
  let c=C[i],h=x=>ids.includes(x),has=x=>list.includes(x),pay=directMatch(ids,i),n=ids.filter(x=>C[x].sphere===c.sphere).length;
+ if(i===D.gloin&&h(2))return [0,'Glóin unik. Sekutu ini tidak bisa masuk selama pahlawan Glóin berada di meja.'];
+ if(pay&&[D.cache,D.miner].includes(i)&&list.some(x=>[D.king,D.zigil,D.tale,D.prospector,D.guard].includes(x)))return [4,'Buang dari dek untuk memicu respons. Pilih kartu ini saat menggali dengan King Under the Mountain.'];
+ if(pay&&c.traits.includes('Dwarf')&&h(D.dain))return [4,'Biarkan Dáin siap untuk mendapat +1 tekad dan +1 serangan.'];
  if(!pay){
  if(c.sphere==='Spirit'&&h(0)&&has(20))return [0,'Pasang Celebrían’s Stone pada Aragorn dahulu untuk membayar kartu Spirit.'];
  if(c.type==='Ally'&&has(24)&&directMatch(ids,24))return [0,'Di luar bidang. Sneak Attack bisa memanggilnya selama satu fase.'];
@@ -925,7 +943,10 @@ function deckAdvice(ids,list,i,sc){
  return [1,c.cost>n&&n===1?'Hanya '+C[ids.find(x=>C[x].sphere===c.sphere)].name+' yang menghasilkan bekal '+c.sphere+'. Siapkan tabungan.':c.type==='Ally'?`${c.willpower} tekad · ${c.attack} serang · ${c.defense} bertahan · ${c.hit_points} nyawa`:plain(c.effect_summary)]
 }
 function setupTips(ids,list,manual){
- if(!manual)return deckNotes(ids,list);
+ if(!manual){
+  const notes=deckNotes(ids,list);
+  if(notes.length)return notes
+ }
  let tips=[...new Set(list)].map(i=>[i,...deckAdvice(ids,list,i,setupScenario(buildState.sc))]).filter(([i,n])=>n>=3).sort((a,b)=>b[1]-a[1]).slice(0,2);
  return tips.length?tips.map(([i,n,t])=>C[i].name+' · '+t):['Buka Edit dek dan pilih Saran untuk melihat pasangan kartu bagi rombonganmu.']
 }
@@ -1010,6 +1031,7 @@ function dbBegin(x){
  <section class="catalogue dbPane">
  <div class="dbLine"><h2>Koleksi <small id="shownTotal"></small></h2>${seg('db-mode',['Cocok','Saran','Semua'],0)}</div>
  <div class="dbFilters"><input id="dbFind" type="search" placeholder="Cari nama atau trait…" aria-label="Cari nama atau trait">
+ ${filter('Product','Semua produk',[['MEC101','Core Set'],['MEC103','Dwarves of Durin']])}
  ${filter('Sphere','Bidang',dbSpheres.map(s=>[s,s==='Neutral'?'Netral':s]))}
  ${filter('Type','Jenis',dbTypes.map(t=>[t,types[t]]))}
  ${filter('Cost','Biaya',[0,1,2,3,4,5,6,'X'].map(n=>[n,n+' bekal']))}</div>
@@ -1026,21 +1048,26 @@ function dbBegin(x){
  <div class="dbGo">${btn('db-save','Simpan dek','dbGold')+btn('db-use','Gunakan dek '+icon('next'),'primary')}</div></div>
  </section></main>`;
  $('#dbName').oninput=ev=>{ed.name=ev.target.value;if(editRest)saveRestDraft();ed.saved=false;ed.dirty=true;ed.note='';saveIndicator()};
- for(let selector of ['#dbFind','#dbSphere','#dbType','#dbCost'])$(selector).oninput=()=>renderPool(true);
+ for(let selector of ['#dbFind','#dbProduct','#dbSphere','#dbType','#dbCost'])$(selector).oninput=()=>renderPool(true);
  syncEditor();window.scrollTo(0,0)
 }
 function dbClose(apply=false){if(duoEdit!==null){let x=lobby.seats[duoEdit];if(apply){x.list=[...buildState.custom.list];x.name=buildState.custom.name;x.auto=false}duoEdit=null;ed=null;return renderLobby()}if(editRest){rest.list=[...buildState.custom.list];rest.name=buildState.custom.name;showRest();return}app.classList.remove('showInventory');ed=null;document.body.classList.remove('editing');showSetup(true)}
 function dbMark(i){
- let c=C[i];return `<span class="dbMark artNo${i}" title="${c.sphere}">${icon(sphereMarks[sphereKey(i)]||'gem')}</span>`
+ let c=C[i];return `<span class="dbMark ${i>=D.dain?'durinMark ':''}artNo${i}" title="${c.sphere}">${icon(sphereMarks[sphereKey(i)]||'gem')}</span>`
+}
+function canAddPrint(list,i){
+ return list.filter(k=>k===i).length<C[i].copies && list.filter(k=>engineCore.titleKey(C[k].name)===engineCore.titleKey(C[i].name)).length<3
 }
 function countControl(i){
  let n=ed.list.filter(x=>x===i).length;
- return `<div class="dbStepper"><button data-act="db-minus${i}" aria-label="Kurangi ${attr(C[i].name)}" ${n?'':'disabled'}>−</button><b>${n}</b><button data-act="db-plus${i}" aria-label="Tambah ${attr(C[i].name)}" ${n===3?'disabled':''}>+</button></div>`
+ return `<div class="dbStepper"><button data-act="db-minus${i}" aria-label="Kurangi ${attr(C[i].name)}" ${n?'':'disabled'}>−</button><b>${n}</b><button data-act="db-plus${i}" aria-label="Tambah ${attr(C[i].name)}" ${!canAddPrint(ed.list,i)?'disabled':''}>+</button></div>`
 }
 const dbFold=t=>String(t).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[’']/g,'');
 function renderPool(reset=false){
  let {ids,list,mode,sc}=ed,q=dbFold($('#dbFind').value.trim()),sphere=$('#dbSphere').value,type=$('#dbType').value,cost=$('#dbCost').value;
+ const product=$('#dbProduct').value;
  let pool=availableCards.filter(i=>{
+ if(product?!engineCore.printingId(C[i]).startsWith(product):!inCollection(i))return false;
  let c=C[i];return (!q||dbFold(c.name+' '+c.traits.join(' ')).includes(q))&&(!sphere||sphere===c.sphere)&&(!type||type===c.type)&&(!cost||cost===String(c.cost))
  }).map(i=>[i,...deckAdvice(ids,list,i,sc)]).filter(([i,n])=>mode===2||(mode===1?n>=3:directMatch(ids,i)));
  pool.sort(([i,n],[j,m])=>m-n||C[i].name.localeCompare(C[j].name));
@@ -1050,7 +1077,7 @@ function renderPool(reset=false){
  el.innerHTML=pool.map(([i,n,t])=>{
  let c=C[i];return `<article class="dbCard ${c.sphere} ${n>=3?'suggested':''}">
  <button class="dbRead" data-act="db-info${i}">${dbMark(i)}<div><strong>${c.name}</strong>
- <span>${c.sphere==='Neutral'?'Netral':c.sphere} · ${types[c.type]} · ${c.cost} bekal</span></div></button>
+ <span>${engineCore.printingId(c)} ×${c.copies} · ${types[c.type]} · ${c.cost} bekal</span></div></button>
  <button data-act="db-info${i}" class="dbReason ${n===0?'dbWarn':''}">${n>=3?icon('bolt'):n===0?icon('info'):''}${t}</button>
  ${countControl(i)}</article>`
  }).join('')||`<div class="dbEmpty">Tidak ada hasil untuk pilihan ini.${btn('db-all','Tampilkan semua kartu','textAction')}</div>`;
@@ -1092,15 +1119,15 @@ function dbChange(list,remember=true){
 function dbFill(){
  let x=[...ed.list],starter=ed.auto.length===47;
  if(starter&&x.every(i=>x.filter(k=>k===i).length<=ed.auto.filter(k=>k===i).length))return dbChange([...ed.auto]);
- let extras=availableCards.filter(i=>directMatch(ed.ids,i)).sort((a,b)=>deckAdvice(ed.ids,x,b,ed.sc)[0]-deckAdvice(ed.ids,x,a,ed.sc)[0]);
+ let extras=availableCards.filter(i=>inCollection(i)&&directMatch(ed.ids,i)).sort((a,b)=>deckAdvice(ed.ids,x,b,ed.sc)[0]-deckAdvice(ed.ids,x,a,ed.sc)[0]);
  let target=[],picks=ed.auto.concat(extras.flatMap(i=>[i,i,i]));
  for(let i of picks){
  if(x.length>=50)break;
  target.push(i);
- if(x.filter(k=>k===i).length<Math.min(3,target.filter(k=>k===i).length))x.push(i)
+ if(canAddPrint(x,i)&&x.filter(k=>k===i).length<Math.min(3,target.filter(k=>k===i).length))x.push(i)
  }
  if(x.length>ed.list.length)dbChange(x);
- if(x.length<50)popup('Bidang tunggal','<p>Dengan satu bidang dan Gandalf, tersedia maksimal 48 kartu. Dek pemula asli boleh berisi 47 kartu. Untuk susunan lain, tambahkan kartu dari bidang lain lewat Semua atau pilih tim campuran.</p>'+btn('db-starter','Pulihkan dek pemula','primary')+btn('close','Pertahankan pilihan','choice'))
+ if(x.length<50)popup('Bidang tunggal','<p>Kartu yang tersedia untuk bidang ini belum cukup. Aktifkan Dwarves of Durin atau pilih bidang tambahan. Dek pemula asli boleh berisi 47 kartu. Untuk susunan lain, tambahkan kartu dari bidang lain lewat Semua atau pilih tim campuran.</p>'+btn('db-starter','Pulihkan dek pemula','primary')+btn('close','Pertahankan pilihan','choice'))
 }
 function dbDetail(i){
  let c=C[i],[n,t]=deckAdvice(ed.ids,ed.list,i,ed.sc);
@@ -1161,7 +1188,7 @@ function dbAction(a){
  if(a.startsWith('info'))return dbDetail(i);
  if(a.startsWith('plus')||a.startsWith('minus')){
  let x=[...ed.list],index=x.indexOf(i);
- if(a.startsWith('plus')){if(x.filter(k=>k===i).length>=3)return;x.push(i)}
+ if(a.startsWith('plus')){if(!canAddPrint(x,i))return;x.push(i)}
  else if(index!==-1)x.splice(index,1);else return;
  dbChange(x);
  if(modal.open)dbDetail(i);
@@ -1177,7 +1204,7 @@ function encodeChapter(cfg,hist,rules=rulesFor(cfg)){
 }
 function encodeCampaign(file){
  const c=file.cfg.camp,r=file.rest;
- return {format:'lotr-campaign-06',easy:!!file.cfg.easy,legacy:!!c.legacy,...(c.legacyFrom?{legacyFrom:c.legacyFrom}:{}),...(c.mini?{mini:true,origin:c.origin||c.id}:c.full?{full:true,origin:c.origin||c.id}:{}),...(c.rangerFrom?{ranger:true,rangerFrom:c.rangerFrom}:{}),
+ return {format:'lotr-campaign-06',...(typeof c.durin==='boolean'?{durin:c.durin}:{}),easy:!!file.cfg.easy,legacy:!!c.legacy,...(c.legacyFrom?{legacyFrom:c.legacyFrom}:{}),...(c.mini?{mini:true,origin:c.origin||c.id}:c.full?{full:true,origin:c.origin||c.id}:{}),...(c.rangerFrom?{ranger:true,rangerFrom:c.rangerFrom}:{}),
  chapters:[...(c.history||[]),encodeChapter(file.cfg,file.hist,file.rules??null)],
  prep:r?{ids:r.ids,list:r.list,name:r.name,include:r.camp.include!==false,editor:file.editor}:null}
 }
@@ -1201,7 +1228,7 @@ function readCampaign(x){
  for(const [sc,d] of x.chapters.entries()){
  check([undefined,11,12,13,14,15].includes(d.rules));validateHeroes(d.heroes);check(Number.isInteger(d.seed)&&d.seed>=0&&d.seed<4294967296);
  check(Array.isArray(d.hist)&&d.hist.length<=10000&&Number.isSafeInteger(d.attempt)&&d.attempt>0);
- if(!sc)conf=setupRoster({sc:x.mini?3:0,seed:d.seed,easy:!!x.easy,build:'custom',party:d.heroes,camp:{...freshCamp(d.heroes,id,!x.mini&&!!x.legacy),...(x.legacyFrom?{legacyFrom:x.legacyFrom}:{}),...(x.mini||x.full?{...(x.mini?{mini:true}:{full:true}),origin:typeof x.origin==='string'?x.origin:id}:{}),rangerFrom:x.ranger&&typeof x.rangerFrom==='string'?x.rangerFrom:undefined},list:readDeck(d.heroes,d).list,customName:d.name});
+ if(!sc)conf=setupRoster({sc:x.mini?3:0,seed:d.seed,easy:!!x.easy,build:'custom',party:d.heroes,camp:{...freshCamp(d.heroes,id,!x.mini&&!!x.legacy),...(typeof x.durin==='boolean'?{durin:x.durin}:{}),...(x.legacyFrom?{legacyFrom:x.legacyFrom}:{}),...(x.mini||x.full?{...(x.mini?{mini:true}:{full:true}),origin:typeof x.origin==='string'?x.origin:id}:{}),rangerFrom:x.ranger&&typeof x.rangerFrom==='string'?x.rangerFrom:undefined},list:readDeck(d.heroes,d).list,customName:d.name});
  else{changeParty(between,d);conf=nextConfig(between,d.seed)}
  Object.assign(conf,{explain:true,detail:!!d.detail,attempt:d.attempt});
  choices=d.hist;markSession(conf,d);

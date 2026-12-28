@@ -4,9 +4,13 @@ Permainan kartu berbahasa Indonesia untuk 1–4 pemain di satu perangkat. Tersed
 
 [Panduan jurnal dan audit v1.3](JURNAL-1.3.md) · [Hasil uji kooperatif bab V](UJI-BAB-V.md) · [Roadmap hingga v2.0](ROADMAP-2.0.md)
 
+## v1.4.0 · Dwarves of Durin
+
+Buka [game offline](dist/LOTR-Dark-of-Mirkwood.html). Saat memilih hero, tekan **Pakai dek Dwarves of Durin · 50 kartu** untuk langsung memakai Dáin Ironfoot, Ori dan Bifur. Nori tersedia di kolom Spirit. [Panduan v1.4](DURIN-1.4.md) menjelaskan cara memakai paket dalam solo dan kooperatif, menggali dek, serta memilih kartu lintas produk.
+
 ## v1.3.6 · Mesin permainan TypeScript
 
-Unduh [HTML v1.3.6 uji](dist/LOTR-Dark-of-Mirkwood.html) dan buka di browser. Versi ini mempertahankan aturan dan format jurnal v1.3.5. Riwayat kooperatif kini mencatat Shadow Key sebagai sumber luka akhir ronde. [Catatan migrasi v1.3.6](MESIN-1.3.6.md) memuat hasil pengujian dan perbandingan dengan [v1.3.5](MODUL-1.3.5.md).
+Versi ini mempertahankan aturan dan format jurnal v1.3.5. Riwayat kooperatif kini mencatat Shadow Key sebagai sumber luka akhir ronde. [Catatan migrasi v1.3.6](MESIN-1.3.6.md) memuat hasil pengujian dan perbandingan dengan [v1.3.5](MODUL-1.3.5.md).
 
 Pilih kartu di meja untuk melihat **Mengapa angkanya berubah?** saat ada bonus atau penalti. Papan dan pratinjau memakai perhitungan yang sama. [Catatan aturan v1.3.4](EFEK-1.3.4.md) menjelaskan koreksi kartu dan perubahan yang berlaku saat memulai bab baru.
 
@@ -16,11 +20,11 @@ Solo dan kooperatif kini memakai urutan tujuh fase yang sama. Saat giliran berpi
 
 Pilih **Koleksi kartu**. Cari `dain` untuk melihat dua versi Dáin Ironfoot atau pilih **Semua jenis → Hero** untuk menelusuri 73 cetakan hero. [Panduan katalog](KATALOG-1.3.2.md) menjelaskan filter, stok, cetakan ulang dan kartu unik.
 
-Dari 1.193 cetakan di 15 produk, 189 sudah aktif. Sebanyak 1.004 cetakan lain masih berstatus **Pratinjau** dengan teks asli bahasa Inggris. Pemilihan hero tetap menyediakan 12 hero inti sampai ekspansi masing-masing aktif.
+Dari 1.193 cetakan di 15 produk, 220 sudah aktif. Sebanyak 973 cetakan lain masih berstatus **Pratinjau** dengan teks asli bahasa Inggris. Tersedia 16 hero yang bisa dimainkan, termasuk empat hero MEC103.
 
-Satu berkas memuat aturan, tampilan, ilustrasi dan audio. Untuk membawa kampanye dari v1.3 hingga v1.3.5, gunakan **Simpan / Muat → Ekspor** pada versi asal lalu **Impor jurnal → Simpan salinan** pada versi uji. Simpanan lokal dapat terpisah bila alamat berkas berubah.
+Satu berkas memuat aturan, tampilan, ilustrasi dan audio. Untuk membawa kampanye dari v1.3 hingga v1.3.6, gunakan **Simpan / Muat → Ekspor** pada versi asal lalu **Impor jurnal → Simpan salinan** pada versi uji. Simpanan lokal dapat terpisah bila alamat berkas berubah.
 
-Cabang `engine/typescript` memulai [enam tahap migrasi](ROADMAP-2.0.md#fondasi-engine-sebelum-ekspansi-hero) dari [versi audit v1.3](https://github.com/kampretopalso/lotr-lcg/tree/214078b6a024e004c7a6a0a02f92aa5e8e39ba88). Versi ini mempertahankan lima skenario, format ekspor jurnal dan urutan pilihan untuk simpanan lama. Target v1.4 adalah mengaktifkan Dwarves of Durin.
+Cabang `engine/typescript` memulai [enam tahap migrasi](ROADMAP-2.0.md#fondasi-engine-sebelum-ekspansi-hero) dari [versi audit v1.3](https://github.com/kampretopalso/lotr-lcg/tree/214078b6a024e004c7a6a0a02f92aa5e8e39ba88). Versi ini mempertahankan lima skenario, format ekspor jurnal dan urutan pilihan untuk simpanan lama. Dwarves of Durin adalah paket hero pertama yang aktif.
 
 ## Mirkwood Paths · Lima bab
 
@@ -94,7 +98,7 @@ Jalankan `npm test` setelah `npm ci` untuk membangun HTML dan menjalankan seluru
 
 [Uji pembanding](tests/parity.cjs) memutar ulang tujuh kemenangan bab I dengan total 1.067 keputusan. Empat permainan menggunakan skema rekaman 11 untuk 1–4 pemain dan tiga memakai aturan tim 2–4 pemain. Rekaman Standar baru memakai aturan 15 sejak v1.3.4. Impor mempertahankan aturan yang tersimpan, termasuk aturan 14. Setiap langkah merekam urutan dek, tangan, kondisi kartu, kemajuan, fase, pemain serta pilihan. Ringkasannya harus cocok dengan [acuan v1.3](tests/reference-v1.3.json). Jalankan `node tests/parity.cjs --verify-v13` untuk memeriksa acuan terhadap commit asli bila riwayat Git tersedia. Untuk menguji pemindahan 42 jurnal dari enam versi terdahulu di tengah bab, jalankan `node tests/parity.cjs --verify-journals` pada repositori yang memuat keenam commit tersebut. Pengujian rutin hanya memerlukan berkas lokal.
 
-Setelah build, jalankan `npm run audit:engine` untuk membandingkan 16 permainan dengan HTML v1.3.5 dari riwayat Git. Skrip memeriksa keputusan dan hasil sebelum mengukur waktu pemutaran ulang.
+Setelah build, jalankan `npm run audit:engine` untuk membandingkan 16 permainan dengan HTML v1.3.6 dari riwayat Git. Skrip memeriksa keputusan dan hasil sebelum mengukur waktu pemutaran ulang.
 
 Untuk menjalankan pemeriksaan satu per satu setelah build, gunakan perintah berikut.
 

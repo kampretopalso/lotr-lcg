@@ -21,6 +21,7 @@ export function calculate(base: number, modifiers: readonly Modifier[]) {
 type Unit = Card & Partial<Record<Stat, number | 'X' | null>> & {
   rush?: number
   support?: number
+  song?: number
   b: {sources?: Record<string, Record<string, number>>; origins?: Record<string, 'player' | 'encounter'>}
 }
 interface Context {
@@ -76,6 +77,9 @@ export function statistic(c: Unit, stat: Stat, ctx: Context) {
     add('Efek fase', Number(c.b[key] ?? 0) - named)
   }
   if (c.i === 165 && (stat === 'attack' || stat === 'defense' || stat === 'threat')) base = ctx.caveStage
+  if ((stat === 'attack' || stat === 'willpower') && hasTrait(c,'Dwarf') &&
+      ctx.team.some(h => h.i === 190 && !h.t) && ctx.team.some(h=>h.u===c.u)) add('Dáin Ironfoot',1)
+  if (stat === 'attack' || stat === 'willpower' || stat === 'defense') add("Durin's Song", c.song)
   switch (stat) {
     case 'hit_points':
       if (c.i === 166) base = 4

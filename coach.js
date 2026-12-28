@@ -328,7 +328,7 @@ function advice(){
   return tip(skip,'Hindari menarik musuh tambahan secara sukarela.',S.q===123?'Tahap ini melewati pemeriksaan otomatis.':auto.length?auto.map(o=>o.c.name).join(', ')+' masih dapat mendekat saat pemeriksaan.':'Ancamanmu saat ini di bawah ambang musuh yang ditawarkan.')
  }
  if(P.title==='Pilih musuh'&&cards.length){
-  const power=e=>strikePower(S.team.filter(h=>own(h)&&able(h)&&(S.stage.includes(e)?h.i===8:!duoPlaying||own(e)||ranged(h))),e);
+  const power=e=>projectedStrike(S.team.filter(h=>own(h)&&able(h)&&(S.stage.includes(e)?h.i===8:!duoPlaying||own(e)||ranged(h))),e);
   const o=best(cards,e=>!allows(e,'combatDamage')?-1000:(power(e)>=life(e)+def(e)?100:0)+(hasGuard(e)?20:0)+atk(e)-life(e)),e=o.c;
   if(skip&&power(e)<=def(e)&&!duoPlaying)return tip(skip,'Bahkan serangan gabungan saat ini belum menembus pertahanan '+e.name+'.','Akhiri kesempatan menyerang tanpa melelahkan penyerang.');
   return tip(o,(hasGuard(e)?'Musuh ini menjaga objektif. ':'')+'Butuh '+(life(e)+def(e))+' serangan untuk mengalahkannya.','Kamu bisa mengerahkan hingga '+power(e)+' serangan sendiri. Pilih penyerang setelah menentukan sasaran.')

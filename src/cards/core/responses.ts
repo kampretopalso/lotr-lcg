@@ -84,9 +84,10 @@ export function* teamValor14({ attach2, has, order, ownH, pick, previewChoice, p
     if (h) yield* attach2(h, takeValor());
   }
 }
-export function* questResponses13({ pick, previewChoice, priority13, progress2, questers, tell }: TeamAPI, S: GameState, groups: Unit[]): Step {
+export function* questResponses13({ teamDurin, pick, previewChoice, priority13, progress2, questers, tell }: TeamAPI, S: GameState, groups: Unit[]): Step {
   const queue = [];
   for (const h of groups) {
+    if(h.i===201) queue.push(teamDurin.elder(h));
     const p = controllerOf(h), id = h.i;
     if (id === 1) queue.push({
       id, p, target: true, text: "Beri 1 bekal kepada pahlawan peserta misi.", run: function*() {

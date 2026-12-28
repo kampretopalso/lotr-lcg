@@ -1,11 +1,11 @@
 'use strict';
 const { controllerOf, ownerOf, requiredAt } = engineCore;
 const cardModules = engineCore.cardRules;
-const { O, B, M, soloCards, teamCards, oathRules, caveRules, pathRules, initPaths, pathResolution } = cardModules;
+const { D, O, B, M, soloCards, teamCards, oathRules, caveRules, pathRules, initPaths, pathResolution } = cardModules;
 const C = data.cards, scenarios = Object.keys(data.meta.encounter_decks);
 C.push({ name: 'Orc Guard', type: 'Enemy', traits: ['Orc'], attack: 1, defense: 1, hit_points: 1, threat: 0, engagement_cost: 0, effect_summary: 'Penjaga dari atas dek pemain.' });
 // Keep every original array index, including the synthetic Orc Guard at 138.
-const oathReprints = { 150: 83, 152: 79, 154: 94 };
+const oathReprints = { 150: 83, 152: 79, 154: 94, 195: 28, 199: 72, 202: 30 };
 if (data.oath) {
   C.push(...data.oath); scenarios.push('The Oath');
   data.meta.encounter_decks['The Oath'] = { sets: ['The Oath', 'The Goblins'], copies_normal: 33 }
@@ -22,6 +22,8 @@ if (data.paths) {
 }
 // Keep the executable array separate from the full print catalogue. Never
 // append preview-only cards here: numeric IDs are part of old saves.
+const durinPack = data.catalog?.find(p => p.code === 'MEC103');
+if (durinPack && C.length === D.dain) C.push(...cardModules.durinPrints(durinPack));
 const pool132 = engineCore.activePool(C);
 const heroIds = pool132.heroes;
 const chapterNo = (camp: Campaign, sc: number) => sc - (camp?.mini ? 3 : 0) + 1;
@@ -115,10 +117,15 @@ const decks = ['Leadership', 'Tactics', 'Spirit', 'Lore', 'Leadership & Spirit',
   { 72: 3, 31: 3, 29: 3, 27: 3, 28: 3, 30: 3, 43: 3, 42: 3, 38: 3, 39: 3, 46: 3, 48: 3, 49: 3, 32: 2, 33: 3, 56: 3, 53: 3 }],
   phases = engineCore.phases,
   types: Record<string, string> = { Hero: 'Pahlawan', Ally: 'Sekutu', Attachment: 'Perlengkapan', Enemy: 'Musuh', Location: 'Lokasi', Event: 'Peristiwa', Quest: 'Misi', Treachery: 'Muslihat', Objective: 'Objektif', 'Objective-Ally': 'Sekutu' };
-function deckList(d: number) {
-  return C.flatMap((c, i) => Array(d < 4 ? i === 72 ? 2 : c.category === 'player' && c.sphere === decks[d] ? 3 : 0 : requiredAt(plans, d - 4)[i] || 0).fill(i))
+if (pool132.isHero(D.dain)) {
+  decks.push('Dwarves of Durin');
+  trios.push([D.dain, D.ori, D.bifur])
 }
-// Hero IDs index the Revised Core Set. The game stores the exact deck before shuffling.
+function deckList(d: number) {
+  if (d === 6 && trios[6]) return [...cardModules.durinList];
+  return C.flatMap((c, i) => Array(d < 4 ? i === 72 ? 2 : i < D.dain && c.category === 'player' && c.sphere === decks[d] ? 3 : 0 : requiredAt(plans, d - 4)[i] || 0).fill(i))
+}
+// Hero IDs index active printings. The game stores the exact deck before shuffling.
 const groupIds = (ids: number[]) => [...new Set(ids.map(i => decks.indexOf(requiredAt(C, i).sphere!)))].sort((a, b) => a - b);
 function validateHeroes(ids: number[]) {
   if (!Array.isArray(ids) || ids.length !== 3 || !pool132.distinct(ids)) throw Error('Pilih tiga pahlawan berbeda.');
@@ -145,15 +152,16 @@ function deckStatus(ids: number[], list: number[]) {
   return { ready, starter, outside: [...outside], message: starter ? 'Dek pemula asli · siap' : ready ? 'Siap dimainkan' : 'Kurang ' + (50 - list.length) + ' kartu' }
 }
 function deckTitle(cfg: Config) {
+  if (cfg.d===6 && cfg.build!=='allies' && cfg.build!=='custom') return decks[6];
   if (cfg.build === 'custom') return 'Dek sendiri · ' + cfg.list.length + ' kartu';
   if (!cfg.party) return decks[cfg.d];
   let groups = groupIds(heroSet(cfg));
-  return groups.length === 1 ? decks[groups[0]!] + ' · Pemula' : cfg.build === 'preset' ? decks[cfg.d] : 'Otomatis · ' + groups.length + ' bidang'
+  return groups.length === 1 ? decks[groups[0]!] + (listFor(cfg).length===47?' · Pemula':' · Otomatis') : cfg.build === 'preset' ? decks[cfg.d] : 'Otomatis · ' + groups.length + ' bidang'
 }
 function verifyDeck(ids: number[], list: number[]) {
   validateHeroes(ids);
   let groups = groupIds(ids), allowed = groups.map(x => decks[x]), counts: Record<string, number> = {};
-  if (groups.length === 1) {
+  if (groups.length === 1 && !ids.some(i=>i>=D.dain)) {
     let base = deckList(groups[0]!);
     if (String([...list].sort()) !== String(base.sort())) throw Error('Susunan dek pemula tidak sesuai.');
   } else if (list.length !== 50) throw Error('Dek campuran harus memuat 50 kartu.');
@@ -167,7 +175,15 @@ function verifyDeck(ids: number[], list: number[]) {
 function buildDeck(ids: number[], sc = 0, style = 'auto') {
   validateHeroes(ids);
   let groups = groupIds(ids), preset = presetFor(ids);
-  if (groups.length === 1) return deckList(groups[0]!);
+  const usesDurin=ids.some(i=>i>=D.dain);
+  if (groups.length === 1) {
+    const base=deckList(groups[0]!);
+    if (!usesDurin) return base;
+    // The 47-card exception only covers the original Core starter trios.
+    const extra=ids.includes(D.nori)?D.zigil:ids.includes(D.dain)?D.cram:D.keeper;
+    return base.concat(extra,extra,extra)
+  }
+  if (preset === 6 && style === 'auto') return deckList(6);
   if (style === 'preset' && preset >= 0) return deckList(preset);
   // 47 cards split by resource production plus three neutral copies of Gandalf.
   let result = [72, 72, 72], mix = groups.map(g => ids.filter(i => requiredAt(C, i).sphere === decks[g]).length);
@@ -188,6 +204,11 @@ function buildDeck(ids: number[], sc = 0, style = 'auto') {
   if (ids.includes(2)) bump(19, 2);
   if (ids.includes(3)) { bump(54, 12); bump(49, 3) }
   if (hasDwarf) bump(55, 7);
+  if (usesDurin) {
+    for (const i of [D.keeper,D.prospector,D.cram,D.king,D.legacy,D.song,D.zigil,D.guard]) bump(i,11);
+    for (const i of [D.bombur,D.dori,D.gloin,D.lure,D.belt,D.elder,D.tale,D.idle,D.pipe]) bump(i,8);
+    if (ids.includes(D.nori) && groups.includes(0)) {bump(D.kili,12);bump(D.fili,12)}
+  }
   if (ids.includes(4)) { bump(53, 7); bump(47, 4) }
   if (ids.includes(5)) bump(53, 3);
   if (ids.includes(6)) { bump(65, 4); bump(67, 4) }
@@ -204,6 +225,7 @@ function buildDeck(ids: number[], sc = 0, style = 'auto') {
     let g = groups[j]!, quota = quotas[j]!, supply = mix[j]!;
     let pool = [];
     for (const i of availableCards) {
+      if (i >= D.dain && (!usesDurin || i in oathReprints || i===D.gloin && ids.includes(2))) continue;
       let c = requiredAt(C, i); if (c.sphere !== decks[g] || i === 50 || i === 18 && !hasDwarf || i === 47 && !ids.includes(4)) continue;
       let value = (priority[i] ?? 0) - Math.max(0, (c.cost === 'X' ? 2 : c.cost ?? 0) - supply) * 1.6;
       for (let k = 0; k < 3; k++)pool.push({ id: i, type: c.type, value: value + (i === 54 && k === 0 && ids.includes(3) ? 6 : 0) - k * 1.45 - (k === 2 && c.unique ? 3 : 0) });
@@ -401,7 +423,7 @@ const by = (i: number) => (c: Unit) => c.i === i,
   enemies = () => field().filter(c => c.type === 'Enemy'), locations = () => field().filter(c => c.type === 'Location'),
   board = () => S.team.concat(field()), gear = () => board().flatMap(c => c.a), has = (c: Unit, i: number) => c.a.some(by(i)),
   trait = engineCore.hasTrait,
-  match = (c: Unit, s: string | null | undefined) => s === 'Neutral' || c.sphere === s || c.a?.some(a => a.icon === s && M.adapt.includes(a.i)) || (s === 'Spirit' && c.i === 0 && has(c, 20)),
+  match = (c: Unit, s: string | null | undefined) => s === 'Neutral' || c.sphere === s || c.b?.belt === s || c.a?.some(a => a.icon === s && M.adapt.includes(a.i)) || (s === 'Spirit' && c.i === 0 && has(c, 20)),
   sources = (c: Unit) => heroes().filter(h => match(h, c.sphere)), money = (c: Unit) => sum(sources(c), h => h.r),
   count = (c: Unit, i: number) => c.a.filter(by(i)).length, canEnter = (c: Unit) => !c.unique || pool132.canEnter(c, board()),
   restricted = (c: Unit) => [20, 53, 54, 55, 56, 115, 116, 117, B.torch].includes(c.i),
@@ -416,7 +438,7 @@ const by = (i: number) => (c: Unit) => c.i === i,
   victory = () => sum(S.victory, c => c.victory_points || 0),
   score = () => S.threat + sum(S.dead, c => c.threat_cost ?? 0) + sum(heroes(), c => c.d) + 10 * (S.round - 1) - victory(),
   goal = () => S.q === B.surprise ? 4 * enemies().length : S.q === B.chasm ? 0 : requiredAt(C, S.q).quest_points ?? 0, held = () => gear().filter(objective).length;
-function modify(c: Unit, key: string, n: number, i: number) { engineCore.addPhaseModifier(c, key, n, requiredAt(C, i).name, effects15() ? (i >= 73 ? 'encounter' : 'player') : undefined) }
+function modify(c: Unit, key: string, n: number, i: number) { engineCore.addPhaseModifier(c, key, n, requiredAt(C, i).name, effects15() ? (i >= 73 && i < D.dain ? 'encounter' : 'player') : undefined) }
 function fogEffect() {
   const locations = S.stage.filter(x => x.type === 'Location');
   if (effects15()) S.fog = (S.fog || 0) + 1;
@@ -472,6 +494,14 @@ function* previewChoice<T>(task: Step<T>, context: Preview | null | undefined): 
   }
   return result.value
 }
+// Project exhaustion without changing the live board or spending an action.
+function afterCommit(h:Unit,stat:'attack'|'willpower',picked:Unit[],enemy?:Unit) {
+  if (!picked.some(k=>k.i===D.dain && !k.t)) return stat==='attack'?atk(h,enemy):wp(h)
+  const ctx=statContext(enemy)
+  ctx.team=ctx.team.map(k=>k.i===D.dain?{...k,t:true}:k)
+  return engineCore.statistic(h,stat,ctx).value
+}
+const projectedStrike = (team:Unit[],enemy:Unit) => sum(team,h=>afterCommit(h,'attack',team,enemy));
 const strikePower = (team: Unit[], enemy: Unit) => sum(team, h => atk(h, enemy));
 const netHits = engineCore.netHits;
 function* decision<T>(prompt: import('./src/engine').SoloDecision<T> | import('./src/engine').TeamDecision<T>): Step<T> {
@@ -536,6 +566,7 @@ function attachmentForm(c: Unit) {
   return c
 }
 function clean(c: Unit) {
+  delete c.song; delete c.transfer;
   if (c.i === M.guilt || effects15() && c.type === 'Attachment' && C[c.i]?.type !== 'Attachment') engineCore.restorePrinted(c, requiredAt(C, c.i));
   Object.assign(c, { t: false, d: 0, p: 0, q: false, r: 0, rush: 0, b: {}, temp: false, support: 0, boost: false, sh: [], eng: false, done: false, hit: false, used: false, guard: null })
 }
@@ -598,6 +629,8 @@ function soloValor14(c: Unit): Step { return cardModules.soloValor14(soloAPI, S,
 function* damage(c: Unit, n: number, source = ''): Step<boolean> {
   if (c && caveChiefSafe(c)) { note('Goblin Chieftain tidak bisa dilukai sampai tahap IV mencapai 8 kemajuan.'); return false }
   if (!c || n <= 0 || !board().includes(c) && !(c.i === 92 && c === S.attacking)) return false;
+  const recipient=yield* soloDurin.redirect(c,n);
+  if(recipient!==c) { yield* damage(recipient,n,source);return false }
   markSoloWound(c, n, source);
   if (cavePillar(c)) return false; // Valor can wound the pillar, but only exploration removes it.
   if (life(c) <= 0) {
@@ -646,9 +679,14 @@ function* simultaneous14(list: Unit[], n: number, source: string, ops: DamageOps
   const bins = group.map(s => s.bin.length), enc = S.ed.length;
   for (const h of heroes()) scars[h.ctrl ?? 0]! += count(h, 137);
   ops.log(source + ' · ' + n + ' luka serentak pada ' + targets.length + ' sasaran.');
-  for (const c of targets) {
+  const assignments = new Map<Unit,number>();
+  for(const h of targets) {
+    const x=yield* (S.players ? teamAPI.teamDurin : soloDurin).redirect(h,n);
+    assignments.set(x,(assignments.get(x)||0)+n)
+  }
+  for (const [c,amount] of assignments) {
     if (caveChiefSafe(c)) { ops.log(c.name + ' tidak bisa dilukai.'); continue }
-    ops.wound(c, n, source);
+    ops.wound(c, amount, source);
     if (!cavePillar(c) && life(c) <= 0) dead.push(c)
   }
   const fallen = dead.filter(c => S.team.includes(c)), defeated = dead.filter(c => !S.team.includes(c));
@@ -671,7 +709,7 @@ function* simultaneous14(list: Unit[], n: number, source: string, ops: DamageOps
     yield* ops.advance();
     if (S.campaign && S.sc === 1) for (const c of defeated.filter(by(93))) yield* ops.valor(c)
   }
-  const gloin = targets.find(c => c.i === 2 && S.team.includes(c));
+  const gloin = [...assignments.keys()].find(c => c.i === 2 && S.team.includes(c));
   if (losses.length || gloin) yield* ops.responses(losses, gloin, n)
 }
 function markSoloWound(c: Unit, n: number, source: string) {
@@ -772,7 +810,8 @@ function gandalfTargets() {
 function* enter(...v: Parameters<typeof do_enter>): Step { const [c] = v; return yield* caused(c.i, do_enter(...v), 'Masuk', undefined) }
 function* do_enter(c: Unit, from: Unit[], temp = false): Step {
   pull(from, c); S.team.push(c); c.temp = temp; note(c.name + ' bergabung' + (temp ? ' sampai akhir fase' : '') + '.'); fx('play', c);
-  yield* soloCards.enter.run(c.i, soloAPI, { S, c, from, temp })
+  yield* soloCards.enter.run(c.i, soloAPI, { S, c, from, temp });
+  yield* soloDurin.joined(0,c,from===S.hand && !temp)
 }
 const ranged = (k: Unit) => [4, 16, 44, 131].includes(k.i), able = (c: Unit) => !c.t && allows(c, 'attack'),
   canPlayAlly = () => ![125, 126].includes(S.q) || !S.allyPlayed,
@@ -780,7 +819,7 @@ const ranged = (k: Unit) => [4, 16, 44, 131].includes(k.i), able = (c: Unit) => 
   blockable = () => S.fight.filter(e => !e.done && !attackBlock(e)),
   hurt = () => S.team.filter(k => k.d > 0), handAllies = () => S.hand.filter(k => k.type === 'Ally' && canEnter(k)),
   payable = (c: Unit) => sources(c).length > 0 && money(c) >= Number(c.cost);
-function targets(c: Unit) { return cardModules.targets(soloAPI, S, c) }
+function targets(c: Unit) { return c.i>=D.dain ? soloDurin.targets(c) : cardModules.targets(soloAPI, S, c) }
 function needsDeck(i: number) { return i === 40 || (i === 37 && !priorRules()) }
 function phaseRestriction(i: number) {
   if ([38, 39, M.waste].includes(i) && S.phase !== 2) return 'Tunggu fase ' + phases[2] + '.';
@@ -796,7 +835,9 @@ function reason(c: Unit) {
   if (c.type === 'Ally' && !canPlayAlly()) return 'Batas satu sekutu per ronde.';
   const wait = phaseRestriction(i); if (wait) return wait;
   if (!sources(c).length) return 'Tidak ada pahlawan ' + c.sphere + '.';
-  if (money(c) < (c.cost === 'X' ? 1 : c.cost ?? 0)) return 'Bekal kurang. Tersedia ' + money(c) + ' dari ' + c.cost + ' yang dibutuhkan.';
+  const needed = soloDurin.cost(0,c);
+  if (i>=D.dain && soloDurin.reason(0,c)) return soloDurin.reason(0,c);
+  if (money(c) < needed) return 'Bekal kurang. Tersedia ' + money(c) + ' dari ' + needed + ' yang dibutuhkan.';
   if (i === 50 && sources(c).filter(k => k.r).length !== 3) return 'Butuh bekal dari tiga pahlawan.';
   if (i === 132 && (S.support || !S.team.some(by(131))) || i === 26 && !tired().length || [47, 50].includes(i) && !S.fight.length || i === 41 && !heroes().some(k => k.d) || needsDeck(i) && !S.deck.length || i === 63 && !S.bin.length || targets(c)?.length === 0) return 'Belum ada sasaran yang sesuai.';
   return ''
@@ -810,18 +851,21 @@ function* do_use(c: Unit): Step {
     if (i === 65) n = Number(k.cost)
   }
   if (i === 40) n = (yield* previewChoice(ask(c.name, 'Berapa kartu teratas yang ingin dilihat?', Array.from({ length: Math.min(money(c), S.deck.length) }, (_, i) => opt((i + 1) + ' bekal', i + 1))), { panel: 'variable', card: c })) ?? 0
+  if (i>=D.dain) n=yield* soloDurin.payCost(0,c,money(c));
   yield* pay(c, n); note(c.name + ' dimainkan · ' + n + ' bekal.');
   if (c.type === 'Ally') { S.allyPlayed = true; yield* enter(c, S.hand); return }
   pull(S.hand, c); fx('play', c);
   if (c.type === 'Attachment') { yield* attach(k!, c); return }
-  if ((yield* soloCards.play.run(c.i, soloAPI, { S, c, k: k!, n, i })) === 'handled') return;
+  if (i>=D.dain) yield* soloDurin.event(0,c,k??undefined);
+    else if ((yield* soloCards.play.run(c.i, soloAPI, { S, c, k: k!, n, i })) === 'handled') return;
   S.bin.push(c)
 }
-function abilities() { return cardModules.abilities(soloAPI, S) }
+function abilities() { return cardModules.abilities(soloAPI, S).concat(soloDurin.abilities(0)) }
 function* ability(...v: Parameters<typeof do_ability>): Step<unknown> { const [c] = v; return yield* caused(c.i, do_ability(...v), 'Aksi', undefined) }
 function* do_ability(c: Unit): Step<unknown> {
   let h = S.team.find(k => k.a.includes(c)) || c;
   if (c.i < O.raid && ![6, 33, 115, 116, 117].includes(c.i)) { note('Kemampuan · ' + c.name); fx('ready', h) }
+  if(c.i>=D.dain) return yield* soloDurin.action(0,c,h);
   return yield* soloCards.action.run(c.i, soloAPI, { S, c, h })
 }
 function* windowActions(title: string, desc: string | (() => string), next: string, force = false, valid = () => true, forecast: (() => Preview) | null = null): Step {
@@ -858,7 +902,7 @@ function* do_quest(): Step {
   for (let h of sel) { h.t = true; h.q = true }
   note('Peserta misi · ' + (sel.map(c => c.name).join(', ') || 'tidak ada'));
   yield* cardModules.soloQuestEffects(soloAPI, S, sel);
-  if (S.cfg.detail || abilities().some(c => [9, 29].includes(c.i))) yield* windowActions('Sebelum membuka kartu', 'Gunakan aksi yang tersedia sebelum kartu pertemuan dibuka.', 'Buka pertemuan');
+  if (S.cfg.detail || abilities().some(c => c.i>=D.dain || [9, 29].includes(c.i)) || S.hand.some(c=>c.i>=D.dain && !reason(c))) yield* windowActions('Sebelum membuka kartu', 'Gunakan aksi yang tersedia sebelum kartu pertemuan dibuka.', 'Buka pertemuan');
   let n = questReveals(1);
   for (let i = 0; i < n; i++)yield* reveal();
   yield* windowActions('Hasil misi', () => will() + ' tekad melawan ' + danger() + ' ancaman. ' + (will() > danger() ? 'Maju ' + (will() - danger()) + ' langkah.' : will() === danger() ? 'Seimbang.' : 'Ancaman naik ' + (danger() - will()) + '.'), 'Selesaikan misi', true, undefined, () => ({ panel: 'result' }));
@@ -1116,7 +1160,7 @@ const mirkwoodAPI = Object.freeze({
   state: () => S,
   C, allies, allows, batchRules, by, canEnter, card,
   caveDark, caveStage, caveTorch, clean, clearShadows, cue, darkChapter,
-  effects15, enemies, goal, has, heroes, life, locations,
+  effects15, enemies, goal, has, heroes, life, locations, match,
   modify, oathMine, oathReturn, pull, questers, rand, take, ready,
   risk, shuffle, stageProtected, timing13, tired, trait, withMendor
 });
@@ -1125,11 +1169,16 @@ function soloScenarioPick(_p: Seat, title: string, desc: string, list: Unit[], p
 function soloScenarioPick(_p: Seat, title: string, desc: string, list: Unit[], pass = false, sub?: Describe) {
   return pass ? pick(title, desc, list, true, sub) : pick(title, desc, list, false, sub)
 }
+const soloDurin = cardModules.durinRules(mirkwoodAPI, {
+  seat: () => S, log:note, pick:soloScenarioPick, yes:(_, ...args)=>yes(...args), ask:(_,t,d,a)=>ask(t,d,a),
+  draw:(_,n)=>draw(n), raise:(_,n,t)=>threat(n,t), enter:(_,x,from)=>enter(x,from), heal, detach, progress, responses:ordered
+});
 const soloPaths = data.paths && pathRules(mirkwoodAPI, {
   players: () => [0], seat: () => S, log: note, pick: soloScenarioPick, yes: (_, ...args) => yes(...args),
   choice: (_, title, desc, a, b) => ask(title, desc, [opt(a, true), opt(b, false)]), make: i => card(i), attach, detach, hit: damage, heal, progress, draw: (_, n) => draw(n), reveal, raise: (_, n, t) => threat(n, t)
 });
 const soloCave = data.caves && caveRules(mirkwoodAPI, {
+    discarded:soloDurin.discarded,
   mendor: () => mendorResponse(() => [0], () => yes('Mendor', 'Siapkan Mendor dan tarik 1 kartu?'), (_, n) => draw(n)),
   players: () => [0], seat: () => S, log: note, pick: soloScenarioPick, yes: (_, ...args) => yes(...args),
   choose: (_, title, desc, options) => ask(title, desc, options.map(([name, v]) => opt(name, v))),
@@ -1137,11 +1186,13 @@ const soloCave = data.caves && caveRules(mirkwoodAPI, {
   raise: (_, n, title) => threat(n, title), finish
 });
 const soloOath = data.oath && oathRules(mirkwoodAPI, {
+    discarded:soloDurin.discarded,
   players: () => [0], seat: () => S, log: s => note(s), pick: soloScenarioPick, yes: (_, ...args) => yes(...args),
   engage: e => engage(e), hit: damage, discard: h => leave(h, 'discard'), remove: removeField, advance: check, progress,
   enter: (_, x, bin) => enter(x, bin), draw: (_, n) => draw(n), raise: (_, n, title) => threat(n, title), reveal
 });
 const soloAPI = Object.freeze({
+  soloDurin,
   C, able, allies, allows, applyEffect, ask, attach, attachmentForm,
   attack, batchRules, blockable, board, by, canEnter, card, caused,
   caveTorchActions, change, check, chooseAmount, cue, damage, deal, deckTitle,
@@ -1204,6 +1255,7 @@ function game(cfg: Config, detached = false) {
       yield* setup()
     },
     resources: function*() {
+      soloDurin.resource(0);
       applyEffect('Bekal ronde ' + S.round, () => { for (let h of heroes()) change(h, 1); draw(1) }, 'Fase', 'Setiap pahlawan aktif mendapat 1 bekal. Pemain menarik 1 kartu.');
       for (let h of heroes()) if (has(h, 134)) applyEffect(134, () => change(h, 1))
     },
@@ -1214,7 +1266,7 @@ function game(cfg: Config, detached = false) {
       2: [() => windowActions('Akhir misi', 'Pakai aksi sebelum melanjutkan perjalanan.', 'Lanjutkan')],
       3: [() => windowActions('Usai perjalanan', 'Pakai aksi sebelum pertemuan.', 'Lanjutkan')],
       4: [() => windowActions('Akhir pertemuan', 'Gunakan aksi sebelum bayangan dibagikan.', 'Ke pertempuran')]
-    } : {},
+    } : {3:[function*(){if(abilities().some(by(D.map))) yield* windowActions('Usai perjalanan','Gunakan peta untuk mengganti lokasi aktif.','Lanjutkan')}]},
     watch: () => soloCave.watch(), paths: soloPaths
   }, detached)
 }
@@ -1252,7 +1304,7 @@ function conclude(state = S) {
   if (state.paths) { if (!darkChapter(camp, sc)) camp.paths = structuredClone(state.paths); chapter.paths = structuredClone(camp.paths!) }
   camp.log = [...camp.log, chapter];
   let ids = base.map(i => dead.includes(i) ? null : i), fallback = [];
-  for (let j = 0; j < 3; j++)if (ids[j] === null && sc + 1 < campaignEnd(camp) && !heroIds.some(i => !pool132.has([...camp.fallen, ...ids, ...base], i))) {
+  for (let j = 0; j < 3; j++)if (ids[j] === null && sc + 1 < campaignEnd(camp) && !heroIds.some(i => (i<D.dain || camp.durin!==false) && !pool132.has([...camp.fallen, ...ids, ...base], i))) {
     let id = requiredAt(base, j); ids[j] = id; camp.fallen = camp.fallen.filter(i => i !== id); fallback.push(id)
   }
   return { camp, ids, fallback, sc: sc + 1, base: [...base], list: [...listFor(cfg)], name: cfg.customName || 'Dek rombongan', easy: cfg.easy, detail: !!cfg.detail }
@@ -1261,7 +1313,7 @@ function eligible(r: ReturnType<typeof conclude>, j: number) {
   const hero = requiredAt(r.base, j), dead = r.camp.fallen.includes(hero);
   const swapped = r.ids.some((h, k) => k !== j && !r.camp.fallen.includes(requiredAt(r.base, k)) && h !== r.base[k]);
   if (!dead && (swapped || r.fallback.includes(hero))) return [];
-  return heroIds.filter(i => !pool132.has(r.camp.fallen, i) && !pool132.has(r.ids, i) && (!pool132.has(r.base, i) || i === hero))
+  return heroIds.filter(i => (i<D.dain || r.camp.durin!==false) && !pool132.has(r.camp.fallen, i) && !pool132.has(r.ids, i) && (!pool132.has(r.base, i) || i === hero))
 }
 function chooseMember(r: ReturnType<typeof conclude>, j: number, i: number) {
   if (!eligible(r, j).includes(i)) throw Error('Pahlawan ini tidak tersedia untuk posisi tersebut.');
@@ -1304,7 +1356,7 @@ const { coop, teamAPI } = (() => {
     stock = (p: Seat, c: Unit) => S.team.filter(h => h.ctrl === p && h.type === 'Hero' && match(h, c.sphere)),
     funds = (p: Seat, c: Unit) => sum(stock(p, c), h => h.r),
     canPay = (p: Seat, c: Unit, payers = stock(p, c)) =>
-      payers.length > 0 && sum(payers, h => h.r) >= (c.cost === 'X' ? 1 : c.cost ?? 0),
+      payers.length > 0 && sum(payers, h => h.r) >= teamDurin.cost(p,c),
     win = (ok: boolean, msg: string) => { S.end = { win: ok, msg }; throw S.end };
   function* ask<T>(p: Seat, title: string, desc: string, opts: Choice<T>[], extra = {}): Step<T | null> {
     if (!opts.length || !live(p)) return null;
@@ -1441,6 +1493,8 @@ const { coop, teamAPI } = (() => {
   function* hurt2(c: Unit, n: number, troll = false, source = ''): Step<boolean> {
     if (c && caveChiefSafe(c)) { tell('Goblin Chieftain tidak bisa dilukai sampai tahap IV mencapai 8 kemajuan.', B.chief); return false }
     if (!c || n <= 0 || !active().includes(c) && c !== S.wolf) return false;
+    const recipient=yield* teamDurin.redirect(c,n);
+    if(recipient!==c) { yield* hurt2(recipient,n,troll,source);return false }
     markTeamWound(c, n, source);
     if (cavePillar(c)) return false; // Valor can wound the pillar, but only exploration removes it.
     if (life(c) <= 0) {
@@ -1529,14 +1583,15 @@ const { coop, teamAPI } = (() => {
     if (treach && !keep) S.ed.push(c);
     if (surge) { tell(t + ' · Surge membuka kartu tambahan.', i); yield* reveal2() } refill()
   }
-  function* enter2(p: Seat, c: Unit, mode = 'play'): Step {
+  function* enter2(p: Seat, c: Unit, mode = 'effect'): Step {
     c.ctrl = p; c.temp = mode === 'sneak'; S.team.push(c); tell(c.name + ' bergabung dengan ' + label(p) + '.', c.i);
     let t = c.name;
     yield* teamCards.enter.run(c.i, teamAPI, { S, c, p, mode, t });
+    yield* teamDurin.joined(p,c,mode==='play')
   }
   const fighters = (p: Seat, e: Unit) => mine(p).filter(h => !blocked(h) && (cavePillar(e) ? p === S.first : S.stage.includes(e) ? h.i === 8 : e.ctrl === p || ranged(h))),
     legalTargets = (p: Seat) => enemies().filter(e => fighters(p, e).length), allBins = () => order().flatMap(j => seat(j).bin);
-  function targets2(p: Seat, c: Unit) { return cardModules.targets(teamAPI, S, c, p) }
+  function targets2(p: Seat, c: Unit) { return c.i>=D.dain ? teamDurin.targets(c) : cardModules.targets(teamAPI, S, c, p) }
   function reason2(p: Seat, c: Unit, planning?: boolean) {
     let i = c.i;
     if ([25, 51, 61, 62, 64].includes(i)) return 'Ditawarkan saat pemicunya terjadi.';
@@ -1544,6 +1599,7 @@ const { coop, teamAPI } = (() => {
     if (!unique(c)) return 'Kartu unik ini sudah ada di meja.';
     if (c.type === 'Ally' && [125, 126].includes(S.q) && S.allyPlayed) return 'Kelompok sudah memainkan satu sekutu ronde ini.';
     const wait = phaseRestriction(i); if (wait) return wait;
+    if (i>=D.dain && teamDurin.reason(p,c)) return teamDurin.reason(p,c);
     const payers = stock(p, c)
     if (!payers.length) return 'Tidak ada ikon bekal ' + c.sphere + '.';
     if (!canPay(p, c, payers)) return 'Bekal sesuai bidang belum cukup.';
@@ -1562,15 +1618,18 @@ const { coop, teamAPI } = (() => {
     }
     if (i === 40) n = (yield* previewChoice(ask(p, t, 'Berapa kartu yang ingin dilihat?', Array.from({ length: Math.min(funds(p, c), seat(j!).deck.length) }, (_, r) => choose((r + 1) + ' bekal', r + 1))), { panel: 'variable', card: c })) ?? 0;
     if (i === 49) { h = yield* previewChoice(pick(p, t, 'Pilih penyerang.', fighters(p, k!), true), { kind: 'quick', enemy: k }); if (!h) return false }
+    if (i>=D.dain) n=yield* teamDurin.payCost(p,c,funds(p,c));
     yield* pay2(p, c, n); pull(s.hand, c); cue('play', c); tell(label(p) + ' memainkan ' + t + ' · ' + n + ' bekal.', i);
-    if (c.type === 'Ally') { S.allyPlayed = true; yield* enter2(p, c); return }
+    if (c.type === 'Ally') { S.allyPlayed = true; yield* enter2(p, c, 'play'); return }
     if (c.type === 'Attachment') { yield* attach2(k!, c); return }
-    if ((yield* teamCards.play.run(c.i, teamAPI, { S, c, k: k!, p, j: j!, h: h!, n, i, s, t })) === 'handled') return;
+    if (i>=D.dain) yield* teamDurin.event(p,c,k??undefined);
+    else if ((yield* teamCards.play.run(c.i, teamAPI, { S, c, k: k!, p, j: j!, h: h!, n, i, s, t })) === 'handled') return;
     toss(c)
   }
-  function abilities2(p: Seat) { return cardModules.abilities(teamAPI, S, p) }
+  function abilities2(p: Seat) { return cardModules.abilities(teamAPI, S, p).concat(teamDurin.abilities(p)) }
   function* ability2(p: Seat, c: Unit): Step<unknown> {
     let i = c.i, s = seat(p), h = S.team.find(x => x.a.includes(c)) || c, t = c.name;
+    if(c.i>=D.dain) return yield* teamDurin.action(p,c,h);
     const outcome = yield* teamCards.action.run(c.i, teamAPI, { S, c, p, i, h, s, t });
     if (c.i >= O.raid) return outcome;
     if (outcome === false) return false;
@@ -1646,13 +1705,13 @@ const { coop, teamAPI } = (() => {
     if (S.cfg.detail || S.sc === 4 || oathDens().length) yield* actions('Awal misi', 'Gunakan aksi sebelum memilih peserta.');
     for (let p of order()) {
       if (!live(p)) continue;
-      let groups = [], a = free(p), sel = a.length ? yield* previewChoice(selectMany(p, 'Pilih peserta misi', a, 'Kirim ke misi', x => 'Tekad tim ' + (will() + sum(x, wp)) + ' · Ancaman area ' + danger() + '. Sisakan pembela.'), { panel: 'quest' }) : []; groups.push(...sel);
+      let groups = [], a = free(p), sel = a.length ? yield* previewChoice(selectMany(p, 'Pilih peserta misi', a, 'Kirim ke misi', x => 'Tekad tim ' + sum([...questers(),...x],h=>afterCommit(h,'willpower',x)) + ' · Ancaman area ' + danger() + '. Sisakan pembela.'), { panel: 'quest' }) : []; groups.push(...sel);
       for (let h of sel) { h.t = true; h.q = true }
       tell(label(p) + ' mengirim ' + (sel.map(x => x.name).join(', ') || '0 karakter') + '.')
       if (timing13()) { yield* questResponses13(groups); continue }
       yield* cardModules.legacyTeamQuestEffects(teamAPI, S, groups);
     }
-    if (S.cfg.detail) yield* actions('Sebelum membuka pertemuan', 'Kalian dapat memakai aksi misi.');
+    if (S.cfg.detail || order().some(p=>teamDurin.abilities(p).length || seat(p).hand.some(c=>c.i>=D.dain && !reason2(p,c)))) yield* actions('Sebelum membuka pertemuan', 'Kalian dapat memakai aksi misi.');
     let n = questReveals(order().length);
     tell('Buka ' + n + ' kartu pertemuan untuk ' + order().length + ' pemain.', S.q); while (n--) yield* reveal2();
     yield* actions('Hasil misi', () => will() + ' tekad bersama − ' + danger() + ' ancaman = ' + (will() - danger()) + '. Gunakan aksi atau lewatkan.', 'Setujui hasil', null, true, () => ({ panel: 'result' }));
@@ -1710,17 +1769,17 @@ const { coop, teamAPI } = (() => {
     if (role === 'ranged' && !S.fight.includes(enemy) && !(cavePillar(enemy) && actor === S.first)) return [];
     return others(actor).map(p => ({
       p, cards: free(p).filter(h => !blocked(h) &&
-        (role === 'sentinel' ? [0, 43].includes(h.i) : ranged(h)))
+        (role === 'sentinel' ? [0, 43, D.guard].includes(h.i) : ranged(h)))
     })).filter(row => row.cards.length)
   }
   function* attackTurn(p: Seat): Step {
     while (live(p)) {
       let a = legalTargets(p).concat(free(p).some(h => !blocked(h)) ? pillarTargets(p) : []).filter(e => !(e.hitBy || []).includes(p));
       let e = yield* pick(p, 'Pilih musuh', 'Satu serangan biasa per pemain per musuh. Ranged dapat menyerang musuh rekan.', a, true, x => cavePillar(x) ? caveProjection(x) : (who(x) || 'Area ancaman') + ' · ' + def(x) + ' pertahanan · ' + life(x) + ' nyawa'); if (!e) return;
-      let list = yield* previewChoice(selectMany(p, 'Pilih penyerang', fighters(p, e), 'Konfirmasi', s => e.name + ' · ' + sum(s, h => atk(h, e)) + ' serangan melawan ' + def(e) + ' pertahanan. Tanpa pilihan untuk kembali.', e), { kind: 'attack', enemy: e, seat: p });
+      let list = yield* previewChoice(selectMany(p, 'Pilih penyerang', fighters(p, e), 'Konfirmasi', s => e.name + ' · ' + projectedStrike(s,e) + ' serangan melawan ' + def(e) + ' pertahanan. Tanpa pilihan untuk kembali.', e), { kind: 'attack', enemy: e, seat: p });
       if (!list.length) continue;
       for (const { p: j, cards: b } of supporters('ranged', p, e)) {
-        list.push(...yield* previewChoice(selectMany(j, 'Bantu dengan Ranged', b, 'Konfirmasi bantuan', s => label(p) + ' menyerang ' + e.name + ' · ' + sum([...list, ...s], h => atk(h, e)) + ' serangan bersama. Kosongkan untuk lewat.', e), { kind: 'ranged', enemy: e, seat: p, members: [...list] }))
+        list.push(...yield* previewChoice(selectMany(j, 'Bantu dengan Ranged', b, 'Konfirmasi bantuan', s => label(p) + ' menyerang ' + e.name + ' · ' + projectedStrike([...list,...s],e) + ' serangan bersama. Kosongkan untuk lewat.', e), { kind: 'ranged', enemy: e, seat: p, members: [...list] }))
       }
       (e.hitBy ??= []).push(p); yield* attack2(e, list)
     }
@@ -1864,22 +1923,29 @@ const { coop, teamAPI } = (() => {
     checkpoint12(null); S.round++; beginRound12(0)
   }
   function opening(config: Config): Step { return cardModules.opening(teamAPI, S, config) }
+  const teamDurin = cardModules.durinRules(mirkwoodAPI, {
+    seat, log:tell, pick, yes:yn, ask, draw:draw2, raise:threat2, heal:heal2, detach:detach2, progress:progress2,
+    enter:(p,x,from)=>enter2(p,take(from,x),'effect'), responses:priority13
+  });
   const teamPaths = data.paths && pathRules(mirkwoodAPI, {
     players: order, seat, log: tell, pick, yes: yn, choice: (p, title, desc, a, b) => ask(p, title, desc, [choose(a, true), choose(b, false)]), make: piece, attach: attach2, detach: detach2, hit: (c, n, t) => hurt2(c, n, false, t),
     heal: heal2, progress: progress2, draw: draw2, reveal: reveal2, raise: threat2
   });
   const teamCave = data.caves && caveRules(mirkwoodAPI, {
+    discarded:teamDurin.discarded,
     mendor: () => mendorResponse(order, m => yn(controllerOf(m), m.name, 'Siapkan Mendor agar setiap pemain menarik 1 kartu?'), draw2),
     players: order, seat, log: tell, pick, yes: yn, choose: (p, title, desc, options) => ask(p, title, desc, options.map(([name, v]) => choose(name, v))),
     attach: attach2, enter: (p, x) => enter2(p, x, 'effect'), leave: h => leave2(h, 'discard'), progress: progress2, reveal: reveal2,
     hit: (h, n, t) => hurt2(h, n, false, t), raise: threat2, finish: win
   });
   const teamOath = data.oath && oathRules(mirkwoodAPI, {
+    discarded:teamDurin.discarded,
     players: order, seat, log: tell, pick, yes: yn, engage: engage2, hit: (h, n, t) => hurt2(h, n, false, t),
     discard: h => leave2(h, 'discard'), remove: remove2, advance, progress: progress2,
     enter: (p, x, bin) => enter2(p, take(bin, x), 'effect'), draw: draw2, raise: threat2, reveal: reveal2
   });
   const teamAPI = Object.freeze({
+  teamDurin,
     C, actions, advance, allBins, allies, allows, ask, attach2,
     attachmentForm, attack2, attackBlock, batchRules, by, canPay, card, caveTorchActions,
     choose, cue, deal2, defend, detach2, draw2, effects15, enemies,
@@ -1898,6 +1964,7 @@ const { coop, teamAPI } = (() => {
     return runTable(config, {
       init: init2, transition: phase2, opening, order, live,
       resources: function*() {
+        for (let p of order()) teamDurin.resource(p);
         for (let p of order()) for (let h of ownH(p)) h.r += 1 + count(h, 134);
         for (let p of order()) draw2(p, 1)
       },

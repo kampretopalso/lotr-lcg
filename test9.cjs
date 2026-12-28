@@ -68,7 +68,7 @@ start({d:0,sc:0,easy:true,seed:60});try{threat(50)}catch(err){assert.equal(err,S
 P=null;paint(false);assert.match(modal.innerHTML,/Ancaman mencapai 50/);
 start({d:0,sc:0,easy:true,seed:60});try{finish(true,'Uji kemenangan')}catch(err){assert.equal(err,S.end)}
 P=null;paint(false);assert.match(modal.innerHTML,/Menang/);
-assert.equal(collectionCards().length,189);for(let [,i] of collectionCards()){let c=rawHero(i);assert(!inspect(c,details(c,true)).includes('NaN'),c.name)}
+assert.equal(collectionCards().length,220);for(let [,i] of collectionCards()){let c=rawHero(i);assert(!inspect(c,details(c,true)).includes('NaN'),c.name)}
 `);
 reload(`
 action('v8-lesson-3');coop.test.threat2(0,50,'uji');assert(coop.seat(0).out);assert(!S.end);
@@ -76,4 +76,4 @@ coop.test.threat2(1,50,'uji');assert(!S.end);
 try{coop.test.threat2(2,50,'uji')}catch(err){assert.equal(err,S.end)}
 showDuo();assert.match(app.innerHTML,/Kalah/);assert.match(app.innerHTML,/Semua pemain tereliminasi/);assert.equal(cache.size,0);
 `);
-console.log('Lulus · hasil solo, muat ulang v0.8.1, latihan terpisah, privasi, 189 detail kartu');
+console.log('Lulus · hasil solo, muat ulang v0.8.1, latihan terpisah, privasi, 220 detail kartu');

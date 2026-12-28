@@ -115,6 +115,19 @@ for(const legacy of [true,false]){
  assert.equal(it.next().value.title,'Efek akhir ronde');
  assert(it.next(1).done);assert.equal(a.d,1);assert.equal(S.threat,old+2)
 }
+// Verify the custom collection survives the same archive used by the offline UI.
+for(const n of [1,2,3,4]){
+ mem.clear();main8();clear8()
+ if(n===1)start(setupRoster({party:trios[6],build:'preset',sc:0,easy:true,seed:411,camp:{...freshCamp(trios[6],'durin-test'),full:true,durin:true}}))
+ else{duoHome(true);action('co-size-'+(n-2));action('co-durin-0');action('co-start');action('co-open');action('co-do-0')}
+ const file=archiveRows()[0],copy=unpackJournal(JSON.parse(JSON.stringify(packJournal(file))))
+ const conf=copy.config||copy.cfg
+ assert.equal(conf.camp.durin,true)
+ assert.deepEqual(copy.hist,file.hist)
+ assert.deepEqual(conf.seats?.[0].ids||heroSet(conf),trios[6])
+ assert.deepEqual(conf.seats?.[0].list||listFor(conf),deckList(6))
+}
+console.log('MEC103 campaign imports · 1–4 players')
 // Backup validation, refusal without edits, separate copy and protected hand.
 for(const n of [1,2,3,4]){
  mem.clear();main8();clear8();

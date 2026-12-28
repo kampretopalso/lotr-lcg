@@ -36,7 +36,7 @@ export function* do_travel({ applyEffect, by, caused, cue, draw, explain, fx, he
     yield* caused(61, progress(2, l));
   }
 }
-export function* travel2({ C, actions, by, cue, draw2, free, locations, match, mine, orc2, order, ownH, pick, progress2, take, rand, response2, reveal2, risk, seat, teamCave, teamOath, tell, tired, toss, yn }: TeamAPI, S: GameState): Step {
+export function* travel2({ teamDurin, C, actions, by, cue, draw2, free, locations, match, mine, orc2, order, ownH, pick, progress2, take, rand, response2, reveal2, risk, seat, teamCave, teamOath, tell, tired, toss, yn }: TeamAPI, S: GameState): Step {
   if (!S.loc) {
     let p = S.first, s = seat(p), ls = locations().filter((l2) => (S.sc !== 4 || teamCave.canTravel(l2)) && (S.sc !== 3 || teamOath.canTravel(l2)) && (l2.i !== 76 || order().every((j) => ownH(j).some((h) => !h.t))) && (l2.i !== 85 || s.hand.length >= 2) && (l2.i !== 77 || S.enc.length));
     let must = ls.filter(by(99)), l = yield* pick(p, "Pilih lokasi", must.length ? "The East Bight wajib dikunjungi." : "Pemain pertama memilih tujuan bersama.", must.length ? must : ls, !must.length, (c) => risk(c) + " ancaman · " + ((c.quest_points ?? 0) - c.p) + " kemajuan tersisa");
@@ -66,5 +66,5 @@ export function* travel2({ C, actions, by, cue, draw2, free, locations, match, m
       }
     }
   }
-  if (S.cfg.detail) yield* actions("Sesudah perjalanan", "Gunakan aksi sebelum pertemuan.");
+  if (S.cfg.detail || order().some(p=>teamDurin.abilities(p).some(by(208)))) yield* actions("Sesudah perjalanan", "Gunakan aksi sebelum pertemuan.");
 }

@@ -10,7 +10,7 @@ function forecast12(prompt,candidate=null,remove=false){
  const member=candidate&&prompt.opts.some(o=>o.c===candidate)&&kind!=='revealed'?candidate:null;
  const team=[...(context.members||[]),...selected.filter(c=>!remove||c!==member)];
  if(member&&!remove&&!settled&&!team.includes(member))team.push(member);
- const power=context.power??(attack?strikePower(team,enemy):atk(enemy,undefined,team));
+ const power=context.power??(attack?projectedStrike(team,enemy):atk(enemy,undefined,team));
  const armor=context.armor??(attack?def(enemy):sum(team,def));
  const hits=attack?attackHits(enemy,power):netHits(power,armor);
  const target=attack?enemy:kind==='damage'?member:team.length===1?team[0]:null;
@@ -76,7 +76,7 @@ function consequence12(f){
 }
 function detail12(f){
  const side=f.attack?'Serangan':'Pertahanan',owner=c=>duoPlaying&&c.ctrl!=null?'P'+(1+c.ctrl)+' · ':'';
- const rows=f.team.map(c=>'<div>'+portrait12(c)+'<span>'+owner(c)+attr(c.name)+'</span><b>'+icon(f.attack?'sword':'shield')+' '+(f.attack?atk(c,f.enemy):def(c))+'</b></div>').join('');
+ const rows=f.team.map(c=>'<div>'+portrait12(c)+'<span>'+owner(c)+attr(c.name)+'</span><b>'+icon(f.attack?'sword':'shield')+' '+(f.attack?afterCommit(c,'attack',f.team,f.enemy):def(c))+'</b></div>').join('');
  const hpMax=f.target?hp(f.target):1;
  const meter=f.target?'<div class="vital12"><span>'+attr(f.target.name)+'</span>'+health12(f)+'</div><div class="meter12" style="--left:'+100*f.after/hpMax+'%;--before:'+100*f.before/hpMax+'%"></div>':'';
  return '<div class="duel12">'+portrait12(f.enemy)+'<div><small>'+(f.settled?'Hasil saat ini':'Perkiraan · '+side)+'</small><h3>'+attr(f.enemy.name)+'</h3>'+formula12(f)+'</div></div>'+meter+'<div class="fighters12">'+rows+'</div><div class="notes12">'+consequence12(f)+'</div>'

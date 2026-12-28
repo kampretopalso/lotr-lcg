@@ -24,7 +24,7 @@ export function restrictions(c: Card, chiefVulnerable: boolean): Protection {
   if (c.i === 165 && !chiefVulnerable) cannot.push('damage')
   if ([109,153,165,168].includes(c.i)) cannot.push('attach')
   if (c.b.noCombat) cannot.push('combatDamage')
-  if (c.a.some(a => a.i === 115)) cannot.push('attack','defend')
+  if (c.i === 196 || c.a.some(a => a.i === 115)) cannot.push('attack','defend')
   if (c.a.some(a => a.i === 32)) cannot.push('attack')
   const immune = c.b.immune
   return Array.isArray(immune) ? {cannot, immune} : {cannot}
@@ -62,10 +62,10 @@ export function restorePrinted(c: Runtime, original: PrintedCard) {
   c.type = original.type
   c.traits = original.traits
 }
-export function expire(cards: readonly (Card & {rush?: number; support?: number})[], duration: 'phase' | 'round') {
+export function expire(cards: readonly (Card & {rush?: number; support?: number; song?: number})[], duration: 'phase' | 'round') {
   for (const card of cards) {
     if (duration === 'phase') card.b = {}
-    else { card.rush = 0; card.support = 0 }
+    else { card.rush = 0; card.support = 0; delete card.song }
   }
 }
 export function addPhaseModifier(c: Card, key: string, amount: number, source: string, origin?: Origin) {

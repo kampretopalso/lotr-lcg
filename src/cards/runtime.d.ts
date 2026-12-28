@@ -28,7 +28,7 @@ type RoundLog = {
 type Source = number | string
 type Cause = [string, string, string?, number?]
 type GameData = {
-  cards: Print[]; oath: Print[]; caves: Print[]; paths: Print[]
+  catalog?: import('../engine').Product[]; cards: Print[]; oath: Print[]; caves: Print[]; paths: Print[]
   meta: { encounter_decks: Record<string, { sets: string[]; copies_normal: number }> }
 }
 declare const data: GameData
@@ -43,7 +43,7 @@ interface Unit extends Print {
   a: Unit[]; sh: Unit[]; b: Record<string, unknown> & { times?: number; feint?: Seat | boolean; blockSource?: string }
   r: number; d: number; t: boolean; p: number; q?: boolean; used?: boolean; done?: boolean
   temp?: boolean; boost?: boolean; hit?: boolean; eng?: boolean; guard?: Unit | null
-  backing?: Unit; rush: number; support: number; hitBy: Seat[]
+  backing?: Unit; song?: number; transfer?: number; rush: number; support: number; hitBy: Seat[]
 }
 interface AttackContext {
   extra: number; wolves: Unit[]; riders: Unit[]; ignore?: boolean; oathRepeat?: number | true
@@ -60,6 +60,7 @@ interface Chapter {
   heroes: number[] | number[][]; points: number; paths?: Pool; gained?: number[]; injuries?: number[][]; cards?: number; attempt?: number
 }
 interface Campaign {
+  durin?: boolean
   id: string; full?: boolean; mini?: boolean; legacy?: boolean; legacyFrom?: string; rangerFrom?: string
   heroes: number[]; fallen: number[]; penalty: number; personal?: number[]; items: [number, number][]; log: Chapter[]
   support: boolean; include?: boolean; reward?: boolean; completed?: boolean; tied?: boolean
@@ -96,10 +97,12 @@ interface ScenarioOps {
   progress: (n: number, l?: Unit | null) => Step; reveal: (c?: Unit) => Step
 }
 interface OathOps extends ScenarioOps {
+  discarded(p:Seat,cards:Unit[]):Step
   engage: (c: Unit, p: Seat) => Step; discard: (c: Unit) => Step; remove: (c: Unit) => Step
   advance: () => Step; enter: (p: Seat, c: Unit, bin: Unit[]) => Step; draw: (p: Seat, n: number) => void
 }
 interface CaveOps extends ScenarioOps {
+  discarded(p:Seat,cards:Unit[]):Step
   choose: (p: Seat, title: string, desc: string, opts: [string, number][]) => Step<number | null>
   attach: (h: Unit, a: Unit) => Step; enter: (p: Seat, c: Unit) => Step; leave: (h: Unit) => Step
   finish: (ok: boolean, msg: string) => void; mendor: () => Step

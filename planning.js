@@ -8,7 +8,7 @@ function questProjection(prompt,candidate=null){
   if(i<0)picked.push(candidate);else picked.splice(i,1)
  }
  const team=[...new Set([...questers(),...picked])];
- const force=sum(team,wp),opposition=danger(),delta=force-opposition;
+ const force=sum(team,h=>afterCommit(h,'willpower',picked)),opposition=danger(),delta=force-opposition;
  const players=S.players?coop.order():[null];
  const reveal=choosing?questReveals(players.length):0;
  const defenders=S.team.filter(h=>able(h)&&!picked.includes(h));
@@ -61,7 +61,7 @@ function questDetail12(q){
   if(S.stage.some(by(108))&&S.stage.some(objective))out+=note12('Dungeon Jailor dapat mengembalikan objektif ke dek pertemuan.')
  }
  out+='<div class="cap">Peserta misi · '+q.team.length+'</div>';
- out+=q.team.map(h=>changeRow12(seatName12(h),wp(h)+' tekad'+(q.picked.includes(h)?' · Akan lelah':h.t?' · Lelah':' · Siap'))).join('');
+ out+=q.team.map(h=>changeRow12(seatName12(h),afterCommit(h,'willpower',q.picked)+' tekad'+(q.picked.includes(h)?' · Akan lelah':h.t?' · Lelah':' · Siap'))).join('');
  if(q.picked.some(by(0)))out+=note12('Jika punya 1 bekal saat responsnya, Aragorn bisa siap kembali tanpa keluar dari misi.');
  if(q.picked.some(by(1)))out+=note12('Théodred dapat memberi 1 bekal kepada pahlawan peserta misi.');
  if(q.picked.some(h=>[58,59].includes(h.i)))out+=note12('Kemajuan tambahan dari respons peserta belum dihitung.');
@@ -70,7 +70,10 @@ function questDetail12(q){
 }
 
 // Use the exact payment pool and allocation order of do_pay / pay2.
-function paymentProjection(c,p,cost=c.cost,first=null){
+function actionPrice(c,p){
+ return c.i===D.cache||c.i===D.guard?(p==null?soloDurin:teamAPI.teamDurin).cost(p??0,c):c.cost
+}
+function paymentProjection(c,p,cost=actionPrice(c,p),first=null){
  const pool=paymentPool(c,p);
  const variable=cost==='X';
  const amount=variable?0:cost;
@@ -171,7 +174,7 @@ function expense12(ctx,o){
  if(panel==='gift')return o?.c?paymentRows12([{h:o.c,before:o.c.r,after:o.c.r+1}]):note12('Pilih pahlawan peserta misi yang menerima 1 bekal.');
  if(panel==='fixed')return paymentRows12([{h:host,before:host.r,after:host.r-cost}]);
  if(panel==='variable'&&!o)return costDetail12(paymentProjection(card,P.p??null));
- const n=panel==='variable'?(o.c?.cost??o.v):cost??card.cost;
+ const n=panel==='variable'?(o.c?.cost??o.v):cost??actionPrice(card,P.p);
  const v=paymentProjection(card,P.p??null,n,o?.c);
  if(panel==='pay'&&o?.c)return changeRow12('Utamakan',o.c.name)+paymentRows12(v.rows);
  return costDetail12(v)
@@ -211,7 +214,7 @@ function planSummary12(ctx,k=-1){
   }else value=dropping?'3 / 2 slot':ctx.paid?ctx.card.cost+' bekal':ctx.claim?'+2 ancaman':'Efek kartu'
  }else{
   const manual=ctx.panel==='manual',gift=ctx.panel==='gift';
-  const cost=ctx.cost??(ctx.panel==='variable'?(o?.c?.cost??o?.v??'X'):ctx.card.cost);
+  const cost=ctx.cost??(ctx.panel==='variable'?(o?.c?.cost??o?.v??'X'):actionPrice(ctx.card,P.p));
   value=gift?'+1 bekal':manual?ctx.remaining+' tersisa':cost+' bekal';
   if(gift||manual){
    title=gift?'Bekal Théodred':'Pembayaran manual';
@@ -294,7 +297,7 @@ function planInput12(a){
  }
  // Direct plays from lessons and the adviser can bypass the hand inspector.
  // If there is no payment or targeting prompt, show the cost here instead.
- if(/^(o\d|co-do-|doLesson)/.test(a)&&['action','window'].includes(P.mode)&&o.c&&inHand12(o.c)&&o.c.cost>0&&o.c.type!=='Attachment'&&
+ if(/^(o\d|co-do-|doLesson)/.test(a)&&['action','window'].includes(P.mode)&&o.c&&inHand12(o.c)&&actionPrice(o.c,P.p)>0&&o.c.type!=='Attachment'&&
     !(modal.open&&modal.querySelector('.payBox12'))&&!paymentProjection(o.c,P.p??null).canChoose){
   showPlan12({panel:'direct',card:o.c},k);return true
  }
