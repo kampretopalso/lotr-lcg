@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const data = {...require('../cards.json'), oath:require('../expansions/oath.json'),
   caves:require('../expansions/caves.json'), paths:require('../expansions/paths.json')}
 const read = f => fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')
-const src = [read('expansions/oath'),read('expansions/caves'),read('expansions/paths'),
+const src = [
   require('../scripts/engine-source.cjs'),read('forecast'),read('planning')].join('\n')
 
 function test() {

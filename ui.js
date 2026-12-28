@@ -82,7 +82,7 @@ function explainStats(c){
  return lines.length?`<div class="whyStats"><div class="cap">Mengapa angkanya berubah?</div>${lines.map(t=>'<p>'+t+'</p>').join('')}</div>`:''
 }
 function header(){
- return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.3.4 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
+ return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.3.5 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
 }
 function stats(c){
  let stat=(i,v,t)=>stat9(c,i,v,t),v='';
@@ -706,7 +706,7 @@ function dismissSetup(){
 function caps(n,label){return `<span class="num">${n}</span> ${label}`}
 function setupNav(){
  let {step,ids}=buildState;
- return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.3.4 UJI</small></div></div>
+ return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.3.5 UJI</small></div></div>
  <div class="trail" aria-label="Tahap persiapan">${['Pahlawan','Skenario','Dek'].map((s,i)=>`<button data-act="step${i}" class="${i===step?'active':i<step?'finished':''}" ${ids.length<3&&i?'disabled':''} ${i===step?'aria-current="step"':''}>${caps(i<step?icon('check'):i+1,s)}</button>`).join('<i></i>')}</div>
  <div class="toptools">${util("v8-home","home8","Menu utama")}${btn("co-home",icon("swap")+"Kooperatif · 2–4 pemain","dbGold coEntry")}${cfg?btn('returnTable',icon('undo')+'Lanjutkan','quiet','Kembali ke permainan yang sedang berlangsung'):btn('trainIntro',icon('book')+'Latihan','quiet','Latihan satu ronde')}${util('setupHelp','info','Cara bermain')}</div></div>`
 }

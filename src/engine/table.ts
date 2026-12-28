@@ -54,9 +54,14 @@ export function field(table: TableZones): Card[] {
 export function playerOrder(players: readonly Player[], from: number): Seat[] {
   if (players.length < 2 || players.length > 4) throw new RangeError('Perlu 2–4 pemain')
   // The legacy runner also passes lastSeat + 1 to find the next first player.
-  const seats = ([0, 1, 2, 3] as const).slice(0, players.length)
-  const pivot = from % players.length
-  return seats.slice(pivot).concat(seats.slice(0, pivot)).filter(p => !players[p]?.out)
+  const order: Seat[] = []
+  const n = players.length
+  const pivot = ((from % n) + n) % n
+  for (let i = 0; i < n; i++) {
+    const seat = (pivot + i) % n as Seat
+    if (!players[seat]?.out) order.push(seat)
+  }
+  return order
 }
 
 export function netHits(power: number, armor: number): number {

@@ -1,0 +1,3 @@
+export const O = { raid: 139, forest: 140, rear: 141, spiders: 142, great: 143, eaves: 144, grove: 145, gate: 146, den: 147, trail: 148, camp: 149, speed: 151, troop: 153, runners: 155, scavengers: 156, wargs: 157, upon: 158, eyes: 159, arrows: 160 };
+export const B = { dark: 161, surprise: 162, chasm: 163, keepers: 164, chief: 165, pillar: 166, torch: 167, troll: 168, warg: 169, tunnels: 170, passage: 171, paths: 172, mine: 173, dungeon: 174, stairs: 175, ruin: 176, lost: 177, eyes: 178 };
+export const M = { stalk: 179, shiny: 180, guilt: 181, lore: 182, tactics: 183, spirit: 184, lead: 185, adapt: [182, 183, 184, 185], waste: 186, ranger: 187, oath: 188, caves: 189 };

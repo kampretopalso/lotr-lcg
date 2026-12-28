@@ -34,7 +34,11 @@ interface Context {
   target?: Unit
   defenders?: readonly Unit[]
 }
-const count = (c: Unit, id: number) => c.a.filter(a => a.i === id).length
+function count(c: Unit, id: number) {
+  let total = 0
+  for (const a of c.a) if (a.i === id) total++
+  return total
+}
 export function hasTrait(c: Unit, trait: string) {
   return c.traits.includes(trait) || (trait === 'Gondor' && count(c, 19) > 0)
 }
@@ -59,8 +63,13 @@ export function statistic(c: Unit, stat: Stat, ctx: Context) {
     if (amount) mods.push({source, amount, origin})
   }
   function temporary(key: string) {
+    const sources = c.b.sources?.[key]
+    if (!sources) {
+      add('Efek fase', Number(c.b[key] ?? 0))
+      return
+    }
     let named = 0
-    for (const [name, amount] of Object.entries(c.b.sources?.[key] ?? {})) {
+    for (const [name, amount] of Object.entries(sources)) {
       add(name, amount, c.b.origins?.[name])
       named += amount
     }

@@ -32,17 +32,26 @@ export interface Product {
 export const titleKey = (name: string): string => name.normalize('NFC').trim()
   .replace(/[’‘]/g, "'").replace(/\s+/g, ' ').toLowerCase()
 
-export function canEnterUnique(card: Named, active: readonly Named[]): boolean {
-  return !card.unique || !active.some(c => titleKey(c.name) === titleKey(card.name))
+type Host = Named & { readonly a?: readonly Named[] }
+export function canEnterUnique(card: Named, active: readonly Host[], key = titleKey): boolean {
+  if (!card.unique) return true
+  const candidate = key(card.name)
+  const matches = (c: Named) => key(c.name) === candidate
+  return !active.some(c => matches(c) || c.a?.some(matches))
 }
 
 // Runtime indices remain the wire format for v1.3 saves. Only explicitly
 // implemented cards live here. Browsing a CSV never enables a hero or effect.
 export function activePool(runtime: readonly RuntimeCard[]) {
+  // Only printed names are cached. The actual board and attachments are
+  // checked every time, including after control changes or leaving play.
+  const names = new Map(runtime.map(c => [c.name, titleKey(c.name)]))
+  const key = (name: string) => names.get(name) ?? titleKey(name)
+  const canEnter = (card: Named, active: readonly Host[]) => canEnterUnique(card,active,key)
   const keys = new Map<number, string>()
   const players: number[] = []
   runtime.forEach((c,i) => {
-    if (c.category === 'hero' && c.type === 'Hero') keys.set(i, titleKey(c.name))
+    if (c.category === 'hero' && c.type === 'Hero') keys.set(i, key(c.name))
     if (c.category === 'player') players.push(i)
   })
   const heroes = [...keys.keys()]
@@ -52,7 +61,7 @@ export function activePool(runtime: readonly RuntimeCard[]) {
   function distinct(ids: readonly number[]) {
     return ids.every(i => keys.has(i)) && new Set(ids.map(i => keys.get(i))).size === ids.length
   }
-  return { heroes, players, isHero: (id: number) => keys.has(id), has, distinct }
+  return { heroes, players, canEnter, isHero: (id: number) => keys.has(id), has, distinct }
 }
 
 export function printingId(c: RuntimeCard): string | undefined {

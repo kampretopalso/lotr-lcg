@@ -1,34 +1,35 @@
+import { O } from "./ids.js"
 // The Oath uses the same rules in the solo and shared-table runners.
 // Controllers supply only the UI decisions and seat-specific zone operations.
-function oathRules({players,seat,log,pick,yes,engage,hit,discard,remove,advance,progress,enter,draw,raise,reveal}){
+export function oathRules({state, C, allies, batchRules, canEnter, modify, oathMine, oathReturn, pull, questers, rand, ready, shuffle, tired, trait}, {players,seat,log,pick,yes,engage,hit,discard,remove,advance,progress,enter,draw,raise,reveal}){
  const first=()=>players()[0];
  function* search(p,title,kind,area=false){
-  const choices=[...S.enc,...S.ed].filter(c=>trait(c,kind))
+  const choices=[...state().enc,...state().ed].filter(c=>trait(c,kind))
     .sort((a,b)=>a.i-b.i).filter((c,i,a)=>!i||a[i-1].i!==c.i);
   const c=yield* pick(p,title,'Pilih '+kind+' dari dek pertemuan atau buangan. '+(area?'Tambahkan ke area ancaman.':'Kartu ini langsung menghadapimu.'),choices,false,
    c=>c.type==='Location'?c.quest_points+' kemajuan · '+(c.i===O.trail?'Syarat tahap II':c.threat+' ancaman'):c.attack+' serang · '+c.hit_points+' nyawa');
   if(!c){log('Tidak ada kartu '+kind+' yang dapat ditemukan.');return}
-  pull(S.enc,c);pull(S.ed,c);
-  if(area){S.stage.push(c);log(c.name+' masuk area ancaman.',c.i)}
+  pull(state().enc,c);pull(state().ed,c);
+  if(area){state().stage.push(c);log(c.name+' masuk area ancaman.',c.i)}
   else yield* engage(c,p);
   return c
  }
  function* stage(){
-  const ps=players(),title=C[S.q].name;
-  if(S.q===O.forest){
+  const ps=players(),title=C[state().q].name;
+  if(state().q===O.forest){
    for(const p of ps)yield* search(p,title,'Forest',true)
-  }else if(S.q===O.rear){
-   S.stage.push(S.oathTroop);S.oathTroop=null;
+  }else if(state().q===O.rear){
+   state().stage.push(state().oathTroop);state().oathTroop=null;
    log('Goblin Troop memasuki area ancaman. Kalahkan pasukan itu dan kumpulkan 6 kemajuan.',O.troop);
    for(const p of ps.slice(1))yield* search(p,title,'Goblin',true)
   }
-  shuffle(S.enc)
+  shuffle(state().enc)
  }
  function* trail(){
   // Check the victory display even when the last point was placed on a
   // staging location (or no progress spilled over from the active location).
   yield* advance();
-  if(yield* yes(first(),C[O.trail].name,'Tambahkan 6 kemajuan pada '+C[S.q].name+'?'+(S.loc?' Isi '+S.loc.name+' terlebih dahulu.':''),'Tambah 6 kemajuan')){
+  if(yield* yes(first(),C[O.trail].name,'Tambahkan 6 kemajuan pada '+C[state().q].name+'?'+(state().loc?' Isi '+state().loc.name+' terlebih dahulu.':''),'Tambah 6 kemajuan')){
    log('Goblin Trail · tambahkan 6 kemajuan.',O.trail);
    yield* progress(6)
   }
@@ -38,19 +39,19 @@ function oathRules({players,seat,log,pick,yes,engage,hit,discard,remove,advance,
    const h=yield* pick(p,e.name,'Lelahkan satu karaktermu.',oathMine(p,ready()));
    if(h){h.t=true;log(e.name+' · '+h.name+' lelah.',e.i)}
   }
-  if(e.i===O.wargs&&S.enc.length){
-   const c=S.enc.shift();log(e.name+' · '+c.name+' dibuang dari dek pertemuan.',e.i);
-   if(trait(c,'Goblin'))yield* engage(c,p);else S.ed.push(c)
+  if(e.i===O.wargs&&state().enc.length){
+   const c=state().enc.shift();log(e.name+' · '+c.name+' dibuang dari dek pertemuan.',e.i);
+   if(trait(c,'Goblin'))yield* engage(c,p);else state().ed.push(c)
   }
  }
  function* den(c,p){
   const spider=yield* search(p,c.name,'Spider');
-  shuffle(S.enc);
+  shuffle(state().enc);
   if(spider){yield* remove(c);log(c.name+' dibuang karena '+spider.name+' menghadapimu.',c.i)}
  }
  function canTravel(c){
   if(c.i===O.grove)return players().every(p=>seat(p).hand.length);
-  if(c.i===O.trail||c.i===O.camp)return S.enc.length>0;
+  if(c.i===O.trail||c.i===O.camp)return state().enc.length>0;
   return true
  }
  function* travelCost(c){
@@ -62,8 +63,8 @@ function oathRules({players,seat,log,pick,yes,engage,hit,discard,remove,advance,
   }
   if(c.i===O.trail)yield* reveal();
   if(c.i===O.camp){
-   const x=S.enc.shift(),enemy=x.type==='Enemy';
-   (enemy?S.stage:S.ed).push(x);
+   const x=state().enc.shift(),enemy=x.type==='Enemy';
+   (enemy?state().stage:state().ed).push(x);
    log(c.name+' · '+x.name+(enemy?' masuk area ancaman tanpa dibuka.':' masuk buangan.'),c.i)
   }
  }
@@ -81,7 +82,7 @@ function oathRules({players,seat,log,pick,yes,engage,hit,discard,remove,advance,
    case O.speed:{
     let returned=false;
     for(const p of ps){
-     const e=yield* pick(p,title,'Kembalikan satu musuh yang menghadapimu ke area ancaman.',oathMine(p,S.fight));
+     const e=yield* pick(p,title,'Kembalikan satu musuh yang menghadapimu ke area ancaman.',oathMine(p,state().fight));
      if(e){oathReturn(e);returned=true;log(e.name+' kembali ke area ancaman.',c.i)}
     }
     if(!returned){
@@ -102,7 +103,7 @@ function oathRules({players,seat,log,pick,yes,engage,hit,discard,remove,advance,
    }
    case O.upon:
     for(const p of ps)yield* search(p,title,'Goblin');
-    shuffle(S.enc);break;
+    shuffle(state().enc);break;
    case O.eyes:
     for(const p of ps){
      const list=oathMine(p,questers());
@@ -112,7 +113,7 @@ function oathRules({players,seat,log,pick,yes,engage,hit,discard,remove,advance,
     }
     break;
    case O.arrows:{
-    const h=yield* pick(first(),title,'Pilih satu karaktermu yang menerima 2 luka.',oathMine(first(),S.team));
+    const h=yield* pick(first(),title,'Pilih satu karaktermu yang menerima 2 luka.',oathMine(first(),state().team));
     if(h)yield* hit(h,2,title);break
    }
   }
@@ -127,13 +128,13 @@ function oathRules({players,seat,log,pick,yes,engage,hit,discard,remove,advance,
     break
    }
    case O.great:case O.arrows:{
-    const h=yield* pick(p,title,'Pilih satu karakter'+(s.i===O.great?' lelah':'')+' untuk menerima 1 luka.',oathMine(p,s.i===O.great?tired():S.team));
+    const h=yield* pick(p,title,'Pilih satu karakter'+(s.i===O.great?' lelah':'')+' untuk menerima 1 luka.',oathMine(p,s.i===O.great?tired():state().team));
     if(h)yield* hit(h,1,title);break
    }
    case O.speed:ctx.extra++;ctx.oathReturn=true;break;
    case O.troop:ctx.extra+=2;break;
    case O.runners:ctx.oathRepeat=batchRules()?(ctx.oathRepeat||0)+1:true;break;
-   case O.upon:ctx.extra+=oathMine(p,S.fight).filter(e=>trait(e,'Goblin')).length;break;
+   case O.upon:ctx.extra+=oathMine(p,state().fight).filter(e=>trait(e,'Goblin')).length;break;
    case O.eyes:if(un){
     const a=yield* pick(p,title,'Buang satu sekutumu karena serangan tidak dibela.',oathMine(p,allies()));
     if(a)yield* discard(a)
