@@ -54,7 +54,7 @@ const sceneLabels={
 function sceneSeal(c){
  const art=c&&hasImage(c);
  const mark=c&&C[c.i]&&trait(C[c.i],'Spider')?'spider':c?.type==='Enemy'?'combat':'shield';
- return '<span class="fxSeal '+(art?'artNo'+c.i:'')+'">'+(art?'':icon(mark))+'</span>'
+ return '<span class="fxSeal '+(art?'artNo'+artIndex(c):'')+'">'+(art?'':icon(mark))+'</span>'
 }
 function sceneMarkup(e){
  const name=c=>attr(c?.name||''),c=e.card;

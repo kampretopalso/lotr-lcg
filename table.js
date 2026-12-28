@@ -238,7 +238,7 @@ function desc2(c){
  <p>${attr(c.effect_summary)}</p>${c.shadow_summary?`<p><b>Bayangan</b> · ${attr(c.shadow_summary)}</p>`:''}
  ${c.notes?`<p>${attr(c.notes)}</p>`:''}${c.guard?`<p>Dijaga oleh ${c.guard.name}.</p>`:''}
  ${c.owner!=null&&c.owner!==c.ctrl?`<p>Pemilik · P${c.owner+1} · Pengendali · P${c.ctrl+1}</p>`:''}
- ${S?.players&&c.u!=null?explainStats(c):''}${sourceText(c.i)}</div>`
+ ${S?.players&&c.u!=null?explainStats(c):''}${sourceText(artIndex(c))}</div>`
 }
 function coRead(c,extra=''){
  let actions='';

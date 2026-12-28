@@ -60,7 +60,7 @@ Lihat [panduan pratinjau keputusan](PRATINJAU-1.2.md) untuk membandingkan pesert
 
 Lihat [hasil audit 17 temuan](AUDIT-1.1.md). Skenario yang sedang berjalan dari simpanan lama tetap memakai urutan keputusan lama. Mulai bab berikutnya atau ulangi skenario untuk memakai perbaikan aturan.
 
-Seluruh 138 kartu memiliki ilustrasi. Buka **Koleksi kartu** dari menu awal atau lihat [panduan meja 3D, latar skenario dan audio](TAMPILAN-1.1.md).
+Ilustrasi tersedia untuk 138 kartu Core Set dan 31 cetakan Dwarves of Durin. Buka **Koleksi kartu** dari menu awal atau lihat [panduan meja 3D, latar skenario dan audio](TAMPILAN-1.1.md).
 
 
 Pilih **Mulai Permainan** untuk masuk ke latihan, permainan mandiri atau kampanye. Pilih **Simpan / Muat** untuk melanjutkan v0.9, v1.0, atau v1.1 dari profil dan alamat yang sama. Simpanan browser dan berkas JSON kampanye solo didukung.

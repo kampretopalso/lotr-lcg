@@ -58,7 +58,13 @@ function run(){
   assert.equal(S.loc,pillar);assert.equal(pillar.d,wounds-4);
   runAll(advanceBy(9));assert.equal(S.q,B.keepers);assert.equal(S.progress,0);
   boss=S.stage.find(by(B.chief));assert.equal(def(boss),4);assert.equal(risk(boss),4);
+  // When the encounter discard is reshuffled, the location keeps its attack ability,
+  // but the progress ban and advancement effect belonged to The Chasm.
+  const again=card(B.pillar);S.stage.push(again);S.phase=5;
+  assert(pillarTargets(0).includes(again));
   runAll(advanceBy(7));runAll(hurt(boss,10));assert.equal(boss.d,0);
+  runAll(advanceBy(2,again));assert(!S.stage.includes(again));
+  assert.equal(S.progress,7);assert.deepEqual(enemies().filter(by(B.chief)),[boss]);
   runAll(advanceBy(1));assert(!S.end);assert(!caveChiefSafe(boss));
   assert.throws(()=>runAll(hurt(boss,8)),e=>e===S.end&&e.win)
  }

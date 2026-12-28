@@ -8,7 +8,9 @@ exit8:'M13 4H4v16h9M9 12h13m-5-5 5 5-5 5',
 const read8=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const defaults8={sfx:true,sound:true,volume:45,motion:true,contrast:false,big:false,music:true,ambience:true,depth:true,forecast:true};
 let prefs={...defaults8,...read8('lotr08-options')},saveRows=[],inHub=false;
-const hasImage=c=>painted.includes(c.i);
+// Reprints share an effect ID, but retain their own art and source text.
+const artIndex=c=>c.printId ? library132.byPrint.get(c.printId)?.runtime??c.i : c.i;
+const hasImage=c=>painted.includes(artIndex(c));
 function portrait(c){return '<i class="illustration '+(hasImage(c)?'inked':'future')+'" aria-hidden="true"></i>'}
 function delta8(c,i,v){
  let base={star:c.willpower,sword:c.attack,shield:c.defense,heart:c.hit_points,eye:c.threat}[i];
@@ -17,7 +19,7 @@ function delta8(c,i,v){
 function inspect(c,text){
  const marks=[c.q?'Ikut misi':'',c.u&&['Hero','Ally'].includes(c.type)?c.t?'Lelah':'Siap':'',c.d?c.d+' luka':'',c.guard?'Dijaga':'',c.used?'Sudah dipakai':'',c.sh?.length?c.sh.length+' bayangan':''].filter(Boolean);
  let amount=c.type==='Hero'?(c.u?icon('coin')+c.r:icon('eye')+c.threat_cost):c.cost??effectiveCost(c);
- return `<div class="inspection"><section class="showcase8 ${c.i>=118&&c.i<=130?'wideArt':''} artNo${c.i} ${colour(c)} ${c.t?'tapped8':''}">${edgeMesh}${portrait(c)}${frame}
+ return `<div class="inspection"><section class="showcase8 ${c.i>=118&&c.i<=130?'wideArt':''} artNo${artIndex(c)} ${colour(c)} ${c.t?'tapped8':''}">${edgeMesh}${portrait(c)}${frame}
  ${!hasImage(c)?icon(trait(c,'Spider')?'spider':emblem(c.type),'vacant8'):''}
  ${amount!=null?'<div class="medal8">'+amount+'</div>':''}
  <div class="showTitle">${marks.length?'<small>'+marks.join(' · ')+'</small>':''}<b>${c.name}</b>${stats(c)||'<div class="sphere">'+label(c)+'</div>'}</div></section>

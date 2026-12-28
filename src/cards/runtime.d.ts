@@ -34,6 +34,7 @@ type GameData = {
 declare const data: GameData
 type Printed = import('../engine').PrintedCard
 interface Print extends Printed {
+  readonly printId?: string
   attack?: number; defense?: number; willpower?: number; threat?: number; category?: string; scenario?: string | null; encounter_set?: string | null; effect_summary: string; shadow_summary?: string | null
   cost?: number | 'X' | null; threat_cost?: number; quest_points?: number; victory_points?: number
   engagement_cost: number; hit_points: number; copies?: number; easy?: number; icon?: string

@@ -105,7 +105,7 @@ function tile(c,hand=false){
  let selected=P?.sel?.includes(c),lit=optionFor(c)>=0,host=c.a.some(k=>optionFor(k)>=0);
  let badge=c.type==='Hero'?c.r:hand?c.cost:effectiveCost(c),mid=c.type==='Hero'?(heroMarks[c.i]||'star'):trait(c,'Spider')?'spider':emblem(c.type);
  let tags=[caveChiefSafe(c)?'Tak bisa dilukai':c.b.noCombat?'Luka tempur batal':c.b.zero?'Kontribusi 0':'',c.eng||duoPlaying&&S.fight.includes(c)?'Terlibat':'',S.loc===c?'Aktif':'',c.q?'Misi':'',c.t?'Lelah':'',c.temp?'Sementara':'',c.guard?'Dijaga':'',c.sh.length?'Bayangan ×'+c.sh.length:'',c.i===81&&c.r?'+'+c.r*2:'',has(c,32)||(duoPlaying?c.b.feint!=null&&c.b.feint===c.ctrl:c.b.feint)?'Terjerat':''].filter(Boolean);
- return `<button data-u="${storeCard(c)}"${cardSlope(c,hand)} data-act="c${c.u}" aria-label="${attr(cardLabel9(c,hand,tags,selected,lit||host))}" class="card face8 artNo${c.i} type${c.type} ${c.d?"wounded":""} ${c.q?"onQuest":""} ${colour(c)} ${lit||host?'lit':''} ${selected?'picked':''} ${c.t?'spent':''} ${P?.enemy===c||S.attacking===c?'marked':''}">${edgeMesh}${portrait(c)}${frame}
+ return `<button data-u="${storeCard(c)}"${cardSlope(c,hand)} data-act="c${c.u}" aria-label="${attr(cardLabel9(c,hand,tags,selected,lit||host))}" class="card face8 artNo${artIndex(c)} type${c.type} ${c.d?"wounded":""} ${c.q?"onQuest":""} ${colour(c)} ${lit||host?'lit':''} ${selected?'picked':''} ${c.t?'spent':''} ${P?.enemy===c||S.attacking===c?'marked':''}">${edgeMesh}${portrait(c)}${frame}
  <div class="kind">${label(c)}</div>${hand?`<span class="handKind" title="${label(c)}">${icon(emblem(c.type))}</span>`: ''}${badge!=null?`<div class="cost ${c.type==='Enemy'?'foe':hand?'paid':'gold'}" title="${hand?'Biaya':c.type==='Enemy'?'Ambang pertemuan':'Bekal'}">${c.type==="Hero"?icon("coin"):""}${badge}</div>`:''}
  <div class="art">${hasImage(c)?"":icon(mid)}${tags.length?`<b>${tags.join(' · ')}</b>`:''}</div>
  <div class="cname">${c.name}</div>${stats(c)||`<div class="sphere">${c.sphere||c.traits[0]||''}</div>`}
@@ -477,7 +477,7 @@ function details(c,full=false){
  ${full?'':'<h3>'+c.name+'</h3>'}${stats(c)}<div class="facts">${pieces.join(' · ')}</div><p>${desc}</p>
  ${c.shadow_summary?'<p><b>Bayangan</b> · ' +plain(c.shadow_summary)+'</p>':''}
  ${m?'<div class="hint">'+icon('bolt')+m+'</div>':''}
- ${explainStats(c)}${full?sourceText(c.i):''}${c.guard?'<p>Dijaga oleh '+c.guard.name+'</p>':''}${c.a.map(a=>'<p><b>'+a.name+'</b> · ' +plain(a.effect_summary)+'</p>'+(full?sourceText(a.i):'')).join('')}
+ ${explainStats(c)}${full?sourceText(artIndex(c)):''}${c.guard?'<p>Dijaga oleh '+c.guard.name+'</p>':''}${c.a.map(a=>'<p><b>'+a.name+'</b> · ' +plain(a.effect_summary)+'</p>'+(full?sourceText(a.i):'')).join('')}
  ${full?'<small>'+c.traits.join(' · ')+'</small>':''}</div>`
 }
 function detailPage(c){
@@ -701,7 +701,7 @@ const sphereKey=i=>decks.indexOf(C[i].sphere);
 const domains=ids=>groupIds(ids).map(g=>decks[g]).join(' · ');
 const squadThreat=ids=>sum(ids,i=>C[i].threat_cost);
 function rawHero(i){return {...C[i],i,b:{},a:[],d:0,r:0,p:0}}
-function badge(i){return `<span class="artNo${i} crest ${i>=D.dain?'durinMark ':''}${C[i].sphere}">${icon(heroMarks[i]||({190:'king',191:'book',192:'axe',214:'anvil'})[i]||'star')}</span>`}
+function badge(i){return `<span class="artNo${i} crest ${C[i].sphere}">${icon(heroMarks[i]||({190:'king',191:'book',192:'axe',214:'anvil'})[i]||'star')}</span>`}
 function configPage(campaign=false){forgetScenes();document.body.classList.remove('dplaying','dlobby');duoEdit=null;rest=null;editRest=false;document.body.classList.remove('camping','editing');
  hideTip();modal.close();selecting=true;
  buildState={step:0,ids:[],sc:campaign==='mini'?6:campaign?3:0,easy:true,detail:false,style:'auto'};
@@ -1053,7 +1053,7 @@ function dbBegin(x){
 }
 function dbClose(apply=false){if(duoEdit!==null){let x=lobby.seats[duoEdit];if(apply){x.list=[...buildState.custom.list];x.name=buildState.custom.name;x.auto=false}duoEdit=null;ed=null;return renderLobby()}if(editRest){rest.list=[...buildState.custom.list];rest.name=buildState.custom.name;showRest();return}app.classList.remove('showInventory');ed=null;document.body.classList.remove('editing');showSetup(true)}
 function dbMark(i){
- let c=C[i];return `<span class="dbMark ${i>=D.dain?'durinMark ':''}artNo${i}" title="${c.sphere}">${icon(sphereMarks[sphereKey(i)]||'gem')}</span>`
+ let c=C[i];return `<span class="dbMark artNo${i}" title="${c.sphere}">${icon(sphereMarks[sphereKey(i)]||'gem')}</span>`
 }
 function canAddPrint(list,i){
  return list.filter(k=>k===i).length<C[i].copies && list.filter(k=>engineCore.titleKey(C[k].name)===engineCore.titleKey(C[i].name)).length<3

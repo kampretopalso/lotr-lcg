@@ -119,6 +119,20 @@ function advice(){
  const get=(i,list=cards)=>list.find(o=>o.c.i===i);
  const enemiesHere=S.fight.filter(own),troll=S.stage.find(by(93));
  const hasGuard=c=>S.stage.some(o=>objective(o)&&o.guard===c);
+ if(P.mode==='target'&&cards.length){
+  if(P.title===C[D.song]?.name){
+   const o=best(cards,h=>S.phase===2?Number(!!h.q):Number(!h.t));
+   return tip(o,'Durin’s Song memperkuat satu pahlawan Dwarf hingga akhir ronde.',o.c.name+' mendapat +2 tekad, +2 serangan dan +2 pertahanan.')
+  }
+  if([C[38].name,C[39].name].includes(P.title)){
+   const o=best(cards,contribution);
+   return tip(o,o.c.name+' menyumbang '+contribution(o.c)+' ancaman.','Sumbangannya menjadi 0 hingga akhir fase.')
+  }
+  if(P.title===C[D.king]?.name){
+   const o=best(cards,c=>[D.cache,D.miner].includes(c.i)?0:1);
+   return tip(o,'Ambil '+o.c.name+' ke tangan.',cards.length>1?'Kartu lain dibuang dari dek dan bisa memicu respons.':'Ini kartu terakhir di dek.')
+  }
+ }
  if(S.paths){
   if(P.title==='Pilih Adaptation'){
    const o=best(cards,a=>heroes().some(h=>own(h)&&match(h,a.icon))?0:1);
@@ -160,7 +174,8 @@ function advice(){
  if(ctx?.panel==='quest'){
   const q=questProjection(P);
   const reserve=q.defenders.length<=1&&(enemiesHere.length||S.stage.some(e=>e.type==='Enemy'));
-  const active=unused.filter(o=>wp(o.c)>0&&(!reserve||!able(o.c)));
+  const active=unused.filter(o=>wp(o.c)>0&&(!reserve||!able(o.c))&&
+    (o.c.i!==D.dain||questProjection(P,o.c).force>q.force));
   const pick=best(active,h=>wp(h)*5+(h.i===0&&h.r?4:0)+(h.i===1?2:0)-def(h));
   // Forest locations accumulate quickly in The Oath. Allow for the
   // public number of reveals only, never the identities of hidden cards.
@@ -169,7 +184,7 @@ function advice(){
   const warning=q.reveal?' '+q.reveal+' kartu pertemuan dijadwalkan dibuka.'+(S.sc===3?' Usahakan selisih sekitar '+margin+' tekad sebagai cadangan.':' Hasil bisa berubah.'):'';
   if(pick&&q.delta<margin){
    const h=pick.c,next=questProjection(P,h);
-   return tip(pick,top+' '+h.name+' menambah '+wp(h)+' tekad.',next.force+' tekad memberi perkiraan '+questOutcome12(next)+'. '+h.name+' akan lelah. Tersisa '+next.defenders.length+' pembela siap.'+warning,'Sertakan '+h.name)
+   return tip(pick,top+' '+h.name+' menambah '+(next.force-q.force)+' tekad.',next.force+' tekad memberi perkiraan '+questOutcome12(next)+'. '+h.name+' akan lelah. Tersisa '+next.defenders.length+' pembela siap.'+warning,'Sertakan '+h.name)
   }
   return tip(first,top+(reserve?' Sisakan pembela terakhir.':q.delta>=margin?' Simpan karakter lain untuk bertarung.':' Tidak ada peserta tambahan yang menambah tekad.'),'Perkiraan tim '+questOutcome12(q)+'. '+q.defenders.length+' karakter masih siap membela.'+warning)
  }
@@ -221,10 +236,12 @@ function advice(){
  if(f&&f.kind!=='revealed'){
   const e=f.enemy;
   if(f.attack){
-   const o=best(unused,h=>atk(h,e));
+   const o=best(unused,h=>projectedStrike([...f.team,h],e)-f.power);
+   if(o?.c.i===D.dain&&f.team.length&&projectedStrike([...f.team,o.c],e)<=f.power)
+    return tip(skip||first,'Dáin yang lelah tidak lagi memperkuat para Dwarf.','Gunakan '+f.power+' serangan yang sudah terkumpul.');
    if(cavePillar(e)){
     if(!o||f.after===0)return tip(skip||first,'Serangan tim saat ini memberi '+f.hits+' luka.',f.after?'Luka tetap tersimpan untuk ronde selanjutnya.':'Tiang bisa dikunjungi pada fase perjalanan.');
-    return tip(o,o.c.name+' menyumbang '+atk(o.c,e)+' serangan terhadap '+f.armor+' pertahanan.','Sasaran perjalanan terbuka setelah 4 luka terkumpul.')
+    return tip(o,o.c.name+' menambah '+(projectedStrike([...f.team,o.c],e)-f.power)+' serangan terhadap '+f.armor+' pertahanan.','Sasaran perjalanan terbuka setelah 4 luka terkumpul.')
    }
    if(!o||f.after===0||f.kind==='ranged'&&atk(o.c,e)===0)return tip(skip||first,f.after===0?'Serangan sudah cukup untuk mengalahkan '+e.name+'.':'Tidak ada tambahan serangan yang berguna.',f.power+' serangan melawan '+f.armor+' pertahanan memberi '+f.hits+' luka. Karakter yang ikut menyerang akan lelah.');
    const next=forecast12(P,o.c);
@@ -266,6 +283,8 @@ function advice(){
   }
   if(courage&&host(courage.c))return tip(courage,host(courage.c).name+' sedang lelah.','Unexpected Courage menjadi lelah dan pemakainya siap kembali.');
   if(heal&&host(heal.c))return tip(heal,host(heal.c).name+' punya '+host(heal.c).d+' luka.','Sembuhkan hingga 2 luka dengan melelahkan Self Preservation.');
+  const king=get(D.king,fieldCards);
+  if(king)return tip(king,'Pilih kartu untuk diambil dari dua kartu teratas dekmu.','Jika tersedia, buang Hidden Cache atau Ered Luin Miner untuk memicu respons.');
   const free=fieldCards.filter(o=>objective(o.c)&&!o.c.guard);
   if(free.length&&threat<48&&((S.q===125&&!held())||S.q===126&&held()<3)&&S.progress>=goal()-2){
    const o=best(free.filter(o=>o.c.i!==116||threat<46),c=>c.i===115?3:c.i===117?2:1);
@@ -350,6 +369,7 @@ function advice(){
   }
  }
  if(P.title===C[24].name&&get(72))return tip(get(72),'Efek masuk Gandalf dapat dipakai sekarang.','Jika masih di meja, ia kembali ke tangan pada akhir fase.');
+ if(P.title===C[D.gloin]?.name&&P.desc.includes('Lima Dwarf'))return tip(first,'Kamu mengendalikan sedikitnya lima Dwarf.','Pilih seorang pahlawan untuk menerima 2 bekal.');
  if(P.title==='Gandalf'){
   const lower=opts.find(o=>o.label.includes('ancaman 5'));
   if(lower&&(threat>=45||troll&&threat>=troll.engagement_cost))return tip(lower,'Ancamanmu sudah '+threat+'.','Ancamanmu turun menjadi '+(threat-5)+'. Dua efek Gandalf lainnya tidak dipakai.');

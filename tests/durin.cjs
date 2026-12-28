@@ -71,6 +71,25 @@ run(script,function(){
   }
   const ally=i=>{const c=card(i);S.team.push(c);return c}
   const put=(i,h)=>{const a=card(i);assert(targets(a).includes(h));runStep(attach(h,a));return a}
+  // Following a hint must select a target instead of cancelling and suggesting the same card again.
+  duoPlaying=inHub=selecting=false
+  cfg=presets
+  for(const i of [D.song,38,39]){
+    fresh()
+    S.phase=2
+    S.stage=[card(74),card(86)]
+    const c=card(i)
+    S.hand.push(c)
+    const action=use(c)
+    P=action.next().value
+    assert.equal(P.mode,'target',c.name)
+    const {k}=advice()
+    assert(P.opts[k].c,c.name+' · '+P.title+' · '+k)
+    let step=action.next(k)
+    while(!step.done)step=action.next(0)
+    assert(!S.hand.includes(c))
+  }
+  P=null
   let [d,o,b]=fresh()
   assert.equal(S.threat,26)
   assert.equal(atk(d),3);assert.equal(wp(o),o.willpower+1)

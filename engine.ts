@@ -50,7 +50,7 @@ const caveTorch = () => gear().find(by(B.torch));
 const caveDark = () => locations().filter(c => trait(c, 'Dark'));
 const caveTorchActions = (p?: Seat) => S.sc === 4 && caveDark().length ? gear().filter(c => c.i === B.torch && !c.t && (!S.players || c.ctrl === p)) : [];
 const cavePillar = (c: Unit) => c?.i === B.pillar;
-const pillarTargets = (p?: Seat) => S.q === B.chasm && S.phase === 5 && (!S.players || p === S.first) ? S.stage.filter(c => cavePillar(c) && c.d < 4) : [];
+const pillarTargets = (p?: Seat) => S.sc === 4 && S.phase === 5 && (!S.players || p === S.first) ? S.stage.filter(c => cavePillar(c) && c.d < 4) : [];
 function allows(c: Unit, action: Parameters<typeof engineCore.permits>[1], source: Parameters<typeof engineCore.permits>[2] = 'framework') {
   const vulnerable = S?.q === B.keepers && S.progress >= 8;
   return engineCore.permits(engineCore.restrictions(c, vulnerable), action, source)
@@ -75,7 +75,7 @@ function countCaveProgress(n: number) {
   S.cave.placed += n
 }
 function stageProtected(c: Unit) {
-  return (c.i === B.stairs || c.i === B.pillar) && S.stage.includes(c)
+  return (c.i === B.stairs || (S.q === B.chasm && c.i === B.pillar)) && S.stage.includes(c)
 }
 function caveProjection(c: Unit) {
   if (!cavePillar(c)) return life(c) + ' nyawa · ' + def(c) + ' pertahanan';
@@ -305,7 +305,7 @@ function cue(kind: string, c?: Print | null, amount = 0) {
 }
 function publicFace(c?: Print | Unit | null) {
   if (!c) return null;
-  return { i: 'i' in c ? c.i : C.indexOf(c), u: 'u' in c ? c.u : undefined, name: c.name, type: c.type, seat: 'ctrl' in c ? c.ctrl : undefined, hp: c.hit_points ? ('a' in c ? life(c) : c.hit_points) : null }
+  return { i: 'i' in c ? c.i : C.indexOf(c), u: 'u' in c ? c.u : undefined, printId: c.printId, name: c.name, type: c.type, seat: 'ctrl' in c ? c.ctrl : undefined, hp: c.hit_points ? ('a' in c ? life(c) : c.hit_points) : null }
 }
 function clash(attackers: Unit[], target: Unit | undefined, power: number, armor: number, guards: Unit[] = []) {
   if (!sceneListener || !target) return;
@@ -733,7 +733,11 @@ function* progress(n: number, l: Unit | null = null): Step {
     let c = (l || S.loc)!, k = locationShare(c, n); c.p += k; roundEvent12('loc', c, k); n -= k; fx('gold', c, k); note(c.name + ' +' + k + ' kemajuan.');
     if (c.p >= (c.quest_points ?? 0)) {
       note(c.name + ' selesai dijelajahi.'); yield* removeField(c);
-      if (S.sc === 4) { yield* soloCave.explored(c); if (cavePillar(c)) return }
+      if (S.sc === 4) {
+        const crossing = S.q === B.chasm && cavePillar(c)
+        yield* soloCave.explored(c)
+        if (crossing) return
+      }
       exploredTrail = c.i === O.trail
     }
     if (l && !exploredTrail) return
@@ -1529,7 +1533,11 @@ const { coop, teamAPI } = (() => {
       let v = locationShare(loc, n); loc.p += v; roundEvent12('loc', loc, v); n -= v; tell(loc.name + ' · +' + v + ' kemajuan.');
       if (loc.p >= (loc.quest_points ?? 0)) {
         yield* remove2(loc);
-        if (S.sc === 4) { yield* teamCave.explored(loc); if (cavePillar(loc)) return }
+        if (S.sc === 4) {
+          const crossing = S.q === B.chasm && cavePillar(loc)
+          yield* teamCave.explored(loc)
+          if (crossing) return
+        }
         exploredTrail = loc.i === O.trail
       } if (l && !exploredTrail) return
     }

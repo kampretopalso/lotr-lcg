@@ -37,5 +37,16 @@ for(const [i,c] of cards.entries()){
   seen.add(file);
   csv.push([c.source.number,c.name,file.replaceAll('\\','/')].map((v,j)=>j?'"'+v.replaceAll('"','""')+'"':v).join(','));
 }
+// Expansion art is checked in at display size and keyed by physical printing.
+const durin = require('./expansions/catalog.json').find(p => p.code==='MEC103');
+for (const c of durin.cards) {
+  const file = 'MEC103/'+c.printId+'.webp';
+  const bytes = fs.readFileSync(path.join(root,file));
+  if (bytes.toString('ascii',8,12)!=='WEBP') throw Error('Ilustrasi tidak valid: '+file);
+  const i = 189+Number(c.number);
+  ids.push(i);
+  styles.push('.artNo'+i+'{--pic:url("data:image/webp;base64,'+bytes.toString('base64')+'")}');
+  csv.push([c.printId,'"'+c.name+'"','"'+file+'"'].join(','));
+}
 fs.writeFileSync(root+'/index.csv','\ufeff'+csv.join('\n'));
 module.exports={css:styles.join('\n'),ids};

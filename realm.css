@@ -306,9 +306,3 @@ body.dplaying #app{background:linear-gradient(155deg,#0213173d,#030c1580)}
 @media(prefers-reduced-motion:reduce){
  .atTable .coMain .card.arriving{animation:none!important}
 }
-
-/* Unillustrated MEC103 cards use the existing engraved icon set. */
-.crest.durinMark,.heroChip .crest.durinMark,.dbCard .dbRead .dbMark.durinMark{display:grid;place-items:center;background:linear-gradient(145deg,#533e24,#1e2325 60%,#997346);color:#f8dc98}
-.crest.durinMark:before{background:linear-gradient(160deg,#1d3438,#09131b)}
-.crest.durinMark .ico,.dbCard .dbMark.durinMark .ico{display:block;visibility:visible}
-.heroChip .crest.durinMark{width:clamp(27px,4.2vh,54px);margin:0 auto 5px}

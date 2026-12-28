@@ -10,11 +10,20 @@ for(const [name,b64] of Object.entries(bank)){
  assert.deepEqual(bytes,fs.readFileSync('assets/audio/'+(name.startsWith('amb_')?'ambience':name.endsWith('_bgm')||name==='title_theme'?'music':'sfx')+'/'+name+'.mp3'));
  execFileSync('ffmpeg',['-v','error','-xerror','-i','pipe:0','-f','null','-'],{input:bytes,windowsHide:true})
 }
-assert.equal((html.match(/data:image\/webp;base64,/g)||[]).length,138);
+assert.equal((html.match(/data:image\/webp;base64,/g)||[]).length,169);
 const node=()=>({style:{setProperty(){}},classList:{remove(){},add(){},toggle(){}},close(){this.open=false},showModal(){this.open=true},querySelector:()=>null,querySelectorAll:()=>[],setAttribute(){},addEventListener(){}});
 const document={body:node(),documentElement:node(),querySelector:node,addEventListener(){}};
 const run=new Function('assert','document','window','localStorage','bank',js+`
- assert.equal(new Set(painted).size,138);
+ assert.equal(new Set(painted).size,169);
+ init(setupRoster({party:trios[6],sc:0,seed:3,build:'preset',easy:true}));
+ for (const i of [195,199,202]){
+   const c=card(i);
+   assert.equal(c.i,oathReprints[i]);
+   assert.equal(artIndex(c),i);
+   assert.equal(artIndex(publicFace(c)),i);
+   assert(inspect(c,'').includes('artNo'+i+' '));
+   assert.equal(artIndex(card(c.i)),c.i);
+ }
  gallery();
  for(const i of painted){
   viewArt(i);
@@ -53,6 +62,6 @@ const run=new Function('assert','document','window','localStorage','bank',js+`
  scoreScene({kind:'defend',amount:1,guards:[{}]});
  actionSound([],[1,0]);actionSound([],[2,1]);
  assert.deepEqual([...used].sort(),Object.keys(bank).sort());
- console.log('All 138 illustrations, 32 MP3 files, transitions and cue mappings passed');
+ console.log('All 169 illustrations, 32 MP3 files, transitions and cue mappings passed');
 `);
 run(assert,document,{scrollTo(){},addEventListener(){}},{getItem:()=>null},bank);

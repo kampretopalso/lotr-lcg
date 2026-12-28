@@ -80,7 +80,8 @@ export function caveRules({ state, C, batchRules, by, canEnter, card, caveDark, 
     return true
   }
   function* explored(c: Unit): Step {
-    if (c.i === B.pillar) {
+    // The location can be shuffled back into play after The Chasm.
+    if (c.i === B.pillar && state().q === B.chasm) {
       if (state().team.some(by(131))) yield* mendor();
       state().q = B.keepers; state().progress = 0; state().stage.push(card(B.chief)); cue('quest', requiredAt(C, state().q));
       log('Oathkeepers · Goblin Chieftain kembali. Tempatkan 8 kemajuan agar ia bisa dilukai.', B.keepers)

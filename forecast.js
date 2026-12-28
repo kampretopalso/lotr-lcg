@@ -25,7 +25,7 @@ function currentForecast12(){
  return forecast12(P)
 }
 function portrait12(c){
- return '<i aria-hidden="true" class="face12 artNo'+c.i+'">'+(hasImage(c)?'':icon(c.type==='Enemy'?'sword':'shield'))+'</i>'
+ return '<i aria-hidden="true" class="face12 artNo'+artIndex(c)+'">'+(hasImage(c)?'':icon(c.type==='Enemy'?'sword':'shield'))+'</i>'
 }
 function formula12(f){
  if(f.attack&&!allows(f.enemy,'combatDamage'))return '<span class="math12">'+f.power+' serang · <strong>0 luka</strong> · '+(caveChiefSafe(f.enemy)?'Belum bisa dilukai':'Luka tempur batal')+'</span>';
