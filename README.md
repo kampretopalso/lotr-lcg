@@ -4,15 +4,19 @@ Permainan kartu berbahasa Indonesia untuk 1–4 pemain di satu perangkat. Tersed
 
 [Panduan jurnal dan audit v1.3](JURNAL-1.3.md) · [Hasil uji kooperatif bab V](UJI-BAB-V.md) · [Roadmap hingga v2.0](ROADMAP-2.0.md)
 
-## v1.3.2 · Katalog kartu universal
+## v1.3.3 · Satu alur permainan untuk 1–4 pemain
 
-Unduh [HTML v1.3.2 uji](dist/LOTR-Dark-of-Mirkwood.html), buka di browser, lalu pilih **Koleksi kartu**. Cari `dain` untuk melihat dua versi Dáin Ironfoot atau pilih **Semua jenis → Hero** untuk menelusuri 73 cetakan hero. [Panduan katalog](KATALOG-1.3.2.md) menjelaskan filter, stok, cetakan ulang dan kartu unik.
+Unduh [HTML v1.3.3 uji](dist/LOTR-Dark-of-Mirkwood.html) dan buka di browser. Solo dan kooperatif kini memakai urutan tujuh fase yang sama. Saat giliran berpindah, serahkan perangkat kepada pemain yang ditunjuk sebelum membuka tangan. Gunakan **Tutup tangan** untuk mengunci kembali layar. [Catatan v1.3.3](MESIN-1.3.3.md) menjelaskan pengujian sesi dan batas perubahan.
+
+## Katalog kartu universal
+
+Pilih **Koleksi kartu**. Cari `dain` untuk melihat dua versi Dáin Ironfoot atau pilih **Semua jenis → Hero** untuk menelusuri 73 cetakan hero. [Panduan katalog](KATALOG-1.3.2.md) menjelaskan filter, stok, cetakan ulang dan kartu unik.
 
 Dari 1.193 cetakan di 15 produk, 189 sudah aktif. Sebanyak 1.004 cetakan lain masih berstatus **Pratinjau** dengan teks asli bahasa Inggris. Pemilihan hero tetap menyediakan 12 hero inti sampai ekspansi masing-masing aktif.
 
-Satu berkas memuat aturan, tampilan, ilustrasi dan audio. Untuk membawa kampanye dari v1.3 atau v1.3.1, gunakan **Simpan / Muat → Ekspor** pada versi asal lalu **Impor jurnal → Simpan salinan** pada versi uji. Simpanan lokal dapat terpisah bila alamat berkas berubah.
+Satu berkas memuat aturan, tampilan, ilustrasi dan audio. Untuk membawa kampanye dari v1.3, v1.3.1 atau v1.3.2, gunakan **Simpan / Muat → Ekspor** pada versi asal lalu **Impor jurnal → Simpan salinan** pada versi uji. Simpanan lokal dapat terpisah bila alamat berkas berubah.
 
-Cabang `engine/typescript` memulai [lima tahap migrasi](ROADMAP-2.0.md#fondasi-engine-sebelum-ekspansi-hero) dari [versi audit v1.3](https://github.com/kampretopalso/lotr-lcg/tree/214078b6a024e004c7a6a0a02f92aa5e8e39ba88). Versi ini mempertahankan lima skenario, format ekspor jurnal dan urutan pilihan. Target berikutnya pada v1.3.3 adalah menyatukan alur solo dan kooperatif serta memisahkan kondisi antarpermainan.
+Cabang `engine/typescript` memulai [lima tahap migrasi](ROADMAP-2.0.md#fondasi-engine-sebelum-ekspansi-hero) dari [versi audit v1.3](https://github.com/kampretopalso/lotr-lcg/tree/214078b6a024e004c7a6a0a02f92aa5e8e39ba88). Versi ini mempertahankan lima skenario, format ekspor jurnal dan urutan pilihan. Target v1.3.4 adalah menyatukan perhitungan statistik dan urutan efek kartu.
 
 ## Mirkwood Paths · Lima bab
 

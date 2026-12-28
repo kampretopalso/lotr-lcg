@@ -467,13 +467,16 @@ function* previewChoice(task,context){
 }
 const strikePower=(team,enemy)=>sum(team,h=>atk(h,enemy));
 const netHits=engineCore.netHits;
+function* decision(prompt){
+ const k=yield prompt;
+ return engineCore.answer(prompt,k)
+}
 function* ask(title,desc,opts,mode='list',extra={}){
  if(!opts.length)return null;
  traceChanges();
- const prompt={title,desc,opts,mode,...extra};
- const k=yield prompt;
+ const value=yield* decision({title,desc,opts,mode,...extra});
  if(S.tracing)S.batch++;
- return engineCore.answer(prompt,k)
+ return value
 }
 function* pick(title,desc,list,skip=false,sub){
  if(!list.length)return null;
@@ -1382,29 +1385,70 @@ const soloOath=data.oath&&oathRules({
  engage:e=>engage(e),hit:damage,discard:h=>leave(h,'discard'),remove:removeField,advance:check,progress,
  enter:(_,x,bin)=>enter(x,bin),draw:(_,n)=>draw(n),raise:(_,n,title)=>threat(n,title),reveal
 });
-function* game(cfg){
- init(cfg);beginRound12(-1);
- if(cfg.explain){Object.assign(S,{tracing:true,traces:[],batch:0,causes:[]});traceChanges()}
- try{
- if(S.threat>=50)threat(0);
- yield* setup();
- for(;;){
- yield* phase(0);applyEffect('Bekal ronde '+S.round,()=>{for(let h of heroes())change(h,1);draw(1)},'Fase','Setiap pahlawan aktif mendapat 1 bekal. Pemain menarik 1 kartu.');
- for(let h of heroes())if(has(h,134))applyEffect(134,()=>change(h,1));
- if(cfg.detail)yield* windowActions('Akhir fase bekal','Gunakan aksi sebelum fase Persiapan.','Ke persiapan');
- yield* phase(1);
- yield* windowActions('Persiapan',()=>S.hand.some(c=>!reason(c))?'Pilih kartu berpendar untuk dimainkan. Bekal yang tersisa bisa disimpan.':'Tidak ada kartu tangan yang bisa dimainkan. Periksa kemampuan atau lanjut ke misi.','Lanjut ke misi',true);
- yield* phase(2);yield* quest();
- if(cfg.detail)yield* windowActions('Akhir misi','Pakai aksi sebelum melanjutkan perjalanan.','Lanjutkan');yield* phase(3);yield* travel();if(cfg.detail)yield* windowActions('Usai perjalanan','Pakai aksi sebelum pertemuan.','Lanjutkan');
- yield* phase(4);yield* encounter();if(cfg.detail)yield* windowActions('Akhir pertemuan','Gunakan aksi sebelum bayangan dibagikan.','Ke pertempuran');
- yield* phase(5);yield* combat();if(S.sc===4&&!timing13())yield* soloCave.watch();
- yield* phase(6);yield* refresh()
- }
- }catch(err){if(!S.end||err!==S.end)throw err}
- if(S.paths)yield* soloPaths.resolve()
+// The renderer still addresses the table as S. Bind that name only for the
+// synchronous step being resumed. Detached sessions restore both the displayed
+// board and its scene subscription, even if a card handler throws.
+function runTable(config,driver,detached){
+ const {init,opening,watch,paths,...round}=driver;
+ const turns=engineCore.runGame({
+  ...round,
+  initialize(){init(config);beginRound12(-1)},
+  setup:function*(){yield* opening(config)},
+  after:{...round.after,5:[...(round.after?.[5]||[]),function*(){if(S.sc===4&&!timing13())yield* watch()}]},
+  ending:error=>!!S.end&&error===S.end,
+  resolve:function*(){if(S.paths)yield* paths.resolve()}
+ });
+ return engineCore.createSession(turns,(state,step)=>{
+  const previous=S,listener=sceneListener;
+  let completed=false;
+  try{
+   S=state;
+   if(detached)sceneListener=null;
+   const result=step();
+   completed=true;
+   return {state:S,result}
+  }finally{
+   if(detached||!completed)S=previous;
+   sceneListener=listener
+  }
+ })
 }
 
+// Separate configuration identities also keep replay rule versions independent.
+function openSession(config,bookmark){
+ const copy=JSON.parse(JSON.stringify(config));
+ markSession(copy,bookmark);
+ const session=(copy.seats?coop.game:game)(copy,true);
+ session.next();
+ return {
+  viewFor:session.viewFor,
+  respond(seat,index){session.respond(seat,index)}
+ }
+}
 
+function game(cfg,detached=false){
+ return runTable(cfg,{
+  init,transition:phase,order:()=>[0],live:()=>true,
+  opening:function*(){
+   if(cfg.explain){Object.assign(S,{tracing:true,traces:[],batch:0,causes:[]});traceChanges()}
+   if(S.threat>=50)threat(0);
+   yield* setup()
+  },
+  resources:function*(){
+   applyEffect('Bekal ronde '+S.round,()=>{for(let h of heroes())change(h,1);draw(1)},'Fase','Setiap pahlawan aktif mendapat 1 bekal. Pemain menarik 1 kartu.');
+   for(let h of heroes())if(has(h,134))applyEffect(134,()=>change(h,1))
+  },
+  plan:()=>windowActions('Persiapan',()=>S.hand.some(c=>!reason(c))?'Pilih kartu berpendar untuk dimainkan. Bekal yang tersisa bisa disimpan.':'Tidak ada kartu tangan yang bisa dimainkan. Periksa kemampuan atau lanjut ke misi.','Lanjut ke misi',true),
+  quest,travel,encounter,combat,refresh,
+  after:cfg.detail?{
+   0:[()=>windowActions('Akhir fase bekal','Gunakan aksi sebelum fase Persiapan.','Ke persiapan')],
+   2:[()=>windowActions('Akhir misi','Pakai aksi sebelum melanjutkan perjalanan.','Lanjutkan')],
+   3:[()=>windowActions('Usai perjalanan','Pakai aksi sebelum pertemuan.','Lanjutkan')],
+   4:[()=>windowActions('Akhir pertemuan','Gunakan aksi sebelum bayangan dibagikan.','Ke pertempuran')]
+  }:{},
+  watch:()=>soloCave.watch(),paths:soloPaths
+ },detached)
+}
 
 // Kampanye normal. State of a won scenario is immutable during preparation.
 function chronicleId(){return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9)}
@@ -1486,9 +1530,7 @@ const seat=p=>S.players[p],live=p=>seat(p)&&!seat(p).out,order=(from=S.first)=>e
  win=(ok,msg)=>{S.end={win:ok,msg};throw S.end};
 function* ask(p,title,desc,opts,extra={}){
  if(!opts.length||!live(p))return null;
- const prompt={p,title,desc,opts,...extra};
- const k=yield prompt;
- return engineCore.answer(prompt,k)
+ return yield* decision({p,title,desc,opts,...extra})
 }
 function* pick(p,title,desc,a,pass=false,f){
  if(!a.length)return null;
@@ -2395,27 +2437,24 @@ const teamOath=data.oath&&oathRules({
  discard:h=>leave2(h,'discard'),remove:remove2,advance,progress:progress2,
  enter:(p,x,bin)=>enter2(p,pull(bin,x),'effect'),draw:draw2,raise:threat2,reveal:reveal2
 });
-function* game2(config){
- init2(config);beginRound12(-1);
- try{
- yield* opening(config);
- for(;;){
- yield* phase2(0);
- for(let p of order())for(let h of ownH(p))h.r+=1+count(h,134);
- for(let p of order())draw2(p,1)
- if(S.cfg.detail)yield* actions('Bekal','Setiap pahlawan aktif mendapat bekal. Gunakan aksi sebelum persiapan.');
- yield* phase2(1);
- for(let p of order())if(live(p))yield* actions('Persiapan','Mainkan kartu berpendar atau gunakan kemampuan. Bekal tersisa dibawa ke ronde berikutnya.','Selesai persiapan',p,true);
-
- yield* phase2(2);yield* quest2();
- if(S.cfg.detail)yield* actions('Akhir misi','Semua pemain boleh menggunakan aksi sebelum perjalanan.');
- S.team.forEach(h=>h.q=false);yield* phase2(3);yield* travel2();
- yield* phase2(4);yield* encounter2();
- yield* phase2(5);yield* combat2();if(S.sc===4&&!timing13())yield* teamCave.watch();
- yield* phase2(6);yield* refresh2()
- }
- }catch(e){if(!S.end||e!==S.end)throw e}
- if(S.paths)yield* teamPaths.resolve()
+function game2(config,detached=false){
+ return runTable(config,{
+  init:init2,transition:phase2,opening,order,live,
+  resources:function*(){
+   for(let p of order())for(let h of ownH(p))h.r+=1+count(h,134);
+   for(let p of order())draw2(p,1)
+  },
+  plan:p=>actions('Persiapan','Mainkan kartu berpendar atau gunakan kemampuan. Bekal tersisa dibawa ke ronde berikutnya.','Selesai persiapan',p,true),
+  quest:quest2,travel:travel2,encounter:encounter2,combat:combat2,refresh:refresh2,
+  after:{
+   0:[function*(){if(S.cfg.detail)yield* actions('Bekal','Setiap pahlawan aktif mendapat bekal. Gunakan aksi sebelum persiapan.')}],
+   2:[function*(){
+    if(S.cfg.detail)yield* actions('Akhir misi','Semua pemain boleh menggunakan aksi sebelum perjalanan.');
+    S.team.forEach(h=>h.q=false)
+   }]
+  },
+  watch:()=>teamCave.watch(),paths:teamPaths
+ },detached)
 }
 function score(){
  return S.players.reduce((n,s)=>n+s.threat+sum(s.dead,h=>h.threat_cost),0)+sum(heroes(),h=>h.d)+10*(S.round-1)-victory()

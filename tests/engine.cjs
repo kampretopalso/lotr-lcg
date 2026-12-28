@@ -35,4 +35,21 @@ assert.equal(core.answer(choice,0),null);
 assert.equal(core.answer(choice,1),a);
 for(const i of [-1,2,0.5,'1',NaN])assert.throws(()=>core.answer(choice,i),/Pilihan tidak valid/);
 assert.throws(()=>core.answer({...choice,p:undefined},2),/Pilihan tidak tersedia/);
+// Inject phase steps without changing the core order or consuming a decision.
+const timeline = [], stop = {};
+const step = name => function*(){ timeline.push(name) };
+const round = {
+  initialize:()=>timeline.push('init'), setup:step('setup'),
+  transition:function*(p){ timeline.push(p) },
+  order:()=>[3,0,1,2], live:p=>p!==1, plan:p=>step('plan'+p)(),
+  resources:step('draw'), quest:step('quest'), travel:step('travel'),
+  encounter:step('encounter'), combat:step('combat'), refresh:step('refresh'),
+  before:{2:[step('a'),step('b')]},
+  after:{5:[function*(){timeline.push('end');throw stop}]},
+  ending:e=>e===stop, resolve:step('resolve')
+};
+assert.equal(core.runGame(round).next().done,true);
+assert.deepEqual(timeline,['init','setup',0,'draw',1,'plan3','plan0','plan2',
+  2,'a','b','quest',3,'travel',4,'encounter',5,'combat','end','resolve']);
+assert.throws(()=>core.runGame({...round,setup:function*(){throw Error('test')}}).next(),/test/);
 console.log('Typed engine modules passed');
