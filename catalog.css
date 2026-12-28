@@ -15,6 +15,8 @@
 .catalogTile>.printState{position:absolute;top:7px;left:7px}
 .catalogTile:hover .sampleArt,.catalogTile:focus-visible .sampleArt{outline:2px solid #f3cf85;outline-offset:2px}
 .sampleArt,.printDetail .fullArt{display:grid;overflow:hidden}
+.catalogTile .sampleArt.horizontal{aspect-ratio:3/2}
+@media(max-width:720px){.printDetail .fullArt.horizontal{max-width:100%}}
 .printMark{--tone:#5a5041;display:grid;align-content:center;justify-items:center;gap:8px;text-align:center;padding:8px;position:relative;color:#efd69e;background:radial-gradient(ellipse at 50% 38%,var(--tone),#081519 85%)}
 .printMark:before,.printMark:after{content:"";position:absolute;inset:6px;border:1px solid #ecc97a70;border-radius:4px 24px}
 .printMark:after{inset:10px;border-radius:24px 4px;border-color:#ecc97a35}

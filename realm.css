@@ -2,6 +2,8 @@
 body{--view:var(--land0);--fog:#071e18;--light:#ffc972;--tint:#2d5242}
 body[data-realm=anduin]{--view:var(--land1);--fog:#051829;--light:#d4efff;--tint:#365b72}
 body[data-realm=dol_guldur]{--view:var(--land2);--fog:#1d0d15;--light:#ff9861;--tint:#623431}
+body[data-scenario="3"]{--view:var(--land3)}
+body[data-scenario="4"]{--view:var(--land4)}
 :root{--scene:var(--land0)}
 .title8 #realm{display:none}
 #realm{position:fixed;inset:0;overflow:hidden;pointer-events:none;background:var(--view) 50% 48%/cover no-repeat,#102126}
@@ -38,6 +40,7 @@ body.atTable #app>footer{background:linear-gradient(115deg,#211b14c9,#071516dc 4
 .card.face8 .frame{border-color:#faded3a3}
 .card.face8 .illustration:after,.showcase8 .illustration:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,#fff2ba16,transparent 30%,#f5d9a200);pointer-events:none}
 .area0{--vista:var(--land0)}.area1{--vista:var(--land1)}.area2{--vista:var(--land2)}
+.area3{--vista:var(--land3)}.area4{--vista:var(--land4)}
 body .vista{background:linear-gradient(180deg,transparent,#060c11c7),var(--vista,var(--land1)) center/cover;filter:none}
 body .dQuest .vista{background:linear-gradient(transparent,#040c14 94%),var(--pic) center/cover;opacity:.95}
 body .questbox .scenic{background:linear-gradient(transparent 57%,#0c191b),var(--pic) center/cover}

@@ -10,13 +10,19 @@ for(const [name,b64] of Object.entries(bank)){
  assert.deepEqual(bytes,fs.readFileSync('assets/audio/'+(name.startsWith('amb_')?'ambience':name.endsWith('_bgm')||name==='title_theme'?'music':'sfx')+'/'+name+'.mp3'));
  execFileSync('ffmpeg',['-v','error','-xerror','-i','pipe:0','-f','null','-'],{input:bytes,windowsHide:true})
 }
-assert.equal((html.match(/data:image\/webp;base64,/g)||[]).length,169);
+const embedded = new Set([...html.matchAll(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g)].map(m=>m[1]));
+for (const pack of require('./expansions/catalog.json').filter(p=>/^MEC10[2-6]$/.test(p.code))){
+ for (const {printId} of pack.cards){
+  const bytes=fs.readFileSync('assets/illustrations/'+pack.code+'/'+printId+'.webp');
+  assert(embedded.has(bytes.toString('base64')),printId);
+ }
+}
 const node=()=>({style:{setProperty(){}},classList:{remove(){},add(){},toggle(){}},close(){this.open=false},showModal(){this.open=true},querySelector:()=>null,querySelectorAll:()=>[],setAttribute(){},addEventListener(){}});
 const document={body:node(),documentElement:node(),querySelector:node,addEventListener(){}};
 const run=new Function('assert','document','window','localStorage','bank',js+`
- assert.equal(new Set(painted).size,169);
+ assert.equal(new Set(painted).size,317);
  init(setupRoster({party:trios[6],sc:0,seed:3,build:'preset',easy:true}));
- for (const i of [195,199,202]){
+ for (const i of Object.keys(oathReprints).map(Number)){
    const c=card(i);
    assert.equal(c.i,oathReprints[i]);
    assert.equal(artIndex(c),i);
@@ -25,13 +31,18 @@ const run=new Function('assert','document','window','localStorage','bank',js+`
    assert.equal(artIndex(card(c.i)),c.i);
  }
  gallery();
- for(const i of painted){
-  viewArt(i);
+ for(const c of allPrints.filter(c=>/^MEC10[1-6]$/.test(c.product))){
+  const i=c.runtime??c.printId;
+  assert(painted.includes(i),c.printId);
+  assert(printArt(c).includes('sampleArt artNo'+i));
+  assert.equal(printArt(c,true).includes('horizontal'),['Quest','Campaign'].includes(c.type));
+  showPrinting(c.printId);
   assert(modal.innerHTML.includes('fullArt artNo'+i));
+  assert.equal(modal.innerHTML.includes('Pratinjau · Efek'),c.runtime===null);
   assert(!modal.innerHTML.includes('undefined'));
  }
  galleryState.status='active';galleryState.query='the dark of mirkwood';
- assert.equal(galleryCards().length,51);assert(paintGallery().includes('printMark'));
+ assert.equal(galleryCards().length,51);assert(!paintGallery().includes('printMark'));
  for(const {runtime:i} of galleryCards()){
   viewArt(i);assert(modal.innerHTML.includes('MEC102-'));assert(!modal.innerHTML.includes('undefined'))
  }
@@ -62,6 +73,6 @@ const run=new Function('assert','document','window','localStorage','bank',js+`
  scoreScene({kind:'defend',amount:1,guards:[{}]});
  actionSound([],[1,0]);actionSound([],[2,1]);
  assert.deepEqual([...used].sort(),Object.keys(bank).sort());
- console.log('All 169 illustrations, 32 MP3 files, transitions and cue mappings passed');
+ console.log('All 317 illustrated printings, 32 MP3 files, transitions and cue mappings passed');
 `);
 run(assert,document,{scrollTo(){},addEventListener(){}},{getItem:()=>null},bank);

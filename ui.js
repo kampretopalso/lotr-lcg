@@ -278,8 +278,8 @@ function archives(){
  ${btn('close','Kembali','choice')}`)
 }
 function journeyMap(sc){
- if(rest?.camp.full)return '<div class="journeyMap pathRoute">'+scenarios.map((name,i)=>'<section class="area'+[0,1,2,0,2][i]+' '+(sc===i?'current':sc>i?'past':'')+'"><div class="vista"><span>'+icon(sc>i?'check':sceneBrief[i][3])+'</span></div><div><small>Bab '+(i+1)+' · '+(sc>i?'Selesai':sc===i?'Berikutnya':'Menanti')+'</small><h3>'+name+'</h3></div></section>').join('')+'</div>';
- if(rest?.camp.mini)return '<div class="journeyMap miniRoute">'+[3,4].map(i=>'<section class="area'+(i===3?0:2)+' '+(sc===i?'current':'past')+'"><div class="vista"><span>'+icon(sc>i?'check':'mount')+'</span></div><div><small>Bab '+(i-2)+' · '+(sc>i?'Selesai':'Berikutnya')+'</small><h3>'+scenarios[i]+'</h3></div></section>').join('')+'</div>';
+ if(rest?.camp.full)return '<div class="journeyMap pathRoute">'+scenarios.map((name,i)=>'<section class="area'+i+' '+(sc===i?'current':sc>i?'past':'')+'"><div class="vista"><span>'+icon(sc>i?'check':sceneBrief[i][3])+'</span></div><div><small>Bab '+(i+1)+' · '+(sc>i?'Selesai':sc===i?'Berikutnya':'Menanti')+'</small><h3>'+name+'</h3></div></section>').join('')+'</div>';
+ if(rest?.camp.mini)return '<div class="journeyMap miniRoute">'+[3,4].map(i=>'<section class="area'+i+' '+(sc===i?'current':'past')+'"><div class="vista"><span>'+icon(sc>i?'check':'mount')+'</span></div><div><small>Bab '+(i-2)+' · '+(sc>i?'Selesai':'Berikutnya')+'</small><h3>'+scenarios[i]+'</h3></div></section>').join('')+'</div>';
  return `<div class="journeyMap">${scenarios.slice(0,3).map((name,i)=>`<section class="area${i} ${sc===i?'current':sc>i?'past':''}"><div class="vista"><span>${icon(sc>i?'check':sceneBrief[i][3])}</span></div><div><small>Bab ${i+1} · ${sc>i?'Selesai':sc===i?'Berikutnya':'Menanti'}</small><h3>${name}</h3></div></section>`).join('')}</div>`
 }
 function journalRows(c){
@@ -749,7 +749,7 @@ const sceneCommand=i=>i>=3?i+1:i;
 function scenePage(){
  let {sc}=buildState;
  return setupHeading('Pilih skenario','Pilih satu petualangan atau mulai kampanye dengan jurnal baru.')+
- `<div class="sceneGrid oathGrid">${sceneBrief.map(([copy,level,n,s],i)=>`<button class="sceneChoice area${i===3?0:i} ${sc===(sceneCommand(i))?'chosen':''}" data-act="scenario${sceneCommand(i)}" aria-pressed="${sc===(sceneCommand(i))}">
+ `<div class="sceneGrid oathGrid">${sceneBrief.map(([copy,level,n,s],i)=>`<button class="sceneChoice area${i} ${sc===(sceneCommand(i))?'chosen':''}" data-act="scenario${sceneCommand(i)}" aria-pressed="${sc===(sceneCommand(i))}">
  <div class="vista"><span>${icon(s)}</span></div><div class="sceneCopy"><div class="cap">${level} · ${n?'Tingkat '+n:'4 tahap'}</div><h3>${scenarios[i]}</h3><p>${copy}</p></div>${frame}${sc===(sceneCommand(i))?'<i class="hTick">'+icon('check')+'</i>':''}</button>`).join('')}</div>
  <button class="campaignBtn ${sc===3?'chosen':''}" aria-pressed="${sc===3}" data-act="scenario3">${icon('flag')}<span><strong>Mirkwood Paths · 5 bab</strong>Tiga bab inti → The Oath → The Caves of Nibin-Dûm. Pahlawan dan hasil setiap bab tercatat di jurnal.</span>${icon(sc===3?'check':'next')}</button>
  <button class="campaignBtn ${sc===6?'chosen':''}" aria-pressed="${sc===6}" data-act="scenario6">${icon('flag')}<span><strong>Mini-kampanye · The Dark of Mirkwood</strong>The Oath → The Caves of Nibin-Dûm · 2 bab dengan bantuan dan beban.</span>${icon(sc===6?'check':'next')}</button>

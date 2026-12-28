@@ -28,13 +28,13 @@ function printBadge(c){
  return c.runtime===null?'<span class="printState">Pratinjau</span>':'<span class="printState available">Aktif</span>'
 }
 function printArt(c,large=false){
- const i=c.runtime,paintedCard=i!==null&&painted.includes(i);
- const cls=(large?'fullArt':'sampleArt')+' '+(i!==null?'artNo'+i:'previewArt');
+ const i=c.runtime??c.printId,paintedCard=painted.includes(i);
+ const cls=(large?'fullArt':'sampleArt')+' '+(paintedCard?'artNo'+i:'previewArt');
  const symbol=({Hero:'star',Ally:'shield',Attachment:'sword',Event:'cards',Quest:'flag',
   Campaign:'book',Location:'mount',Enemy:'combat',Treachery:'eye',Treasure:'coin'})[c.type]||'flag';
  const mark=paintedCard?'':'<span class="printMark '+colour(c)+'">'+icon(symbol)+
    '<strong>'+attr(c.sphere||libraryTypes[c.type])+'</strong><small>'+attr(c.product+' · '+c.number)+'</small></span>';
- return '<span class="'+cls+(large&&i!==null&&i>=118&&i<=130?' horizontal':'')+'">'+mark+'</span>'
+ return '<span class="'+cls+(paintedCard&&['Quest','Campaign'].includes(c.type)?' horizontal':'')+'">'+mark+'</span>'
 }
 function gallerySelect(key,title,items){
  const option=(id,text)=>'<option value="'+attr(id)+'"'+(galleryState[key]===id?' selected':'')+'>'+attr(text)+'</option>';

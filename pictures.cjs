@@ -14,6 +14,19 @@ for(const file of fs.readdirSync(root,{recursive:true}).sort()){
 
 fs.mkdirSync(cache,{recursive:true});
 const ids = [], csv = ['number,title,file'], styles = [], seen = new Set();
+// Share one embedded image across identical reprints, without merging the cards.
+const images = new Map();
+function register(i,bytes,land=-1){
+  const data = bytes.toString('base64');
+  if(!images.has(data)) images.set(data,{selectors:[]});
+  const image=images.get(data);
+  image.selectors.push('.artNo'+i);
+  if(land>=0){
+    styles.push(':root{--land'+land+':url("data:image/webp;base64,'+data+'")}');
+    image.land=land;
+  }
+  ids.push(i);
+}
 for(const [i,c] of cards.entries()){
   const number = String(c.source.number).padStart(3,'0');
   const file = files.get(key(c.name)) ?? files.get(number);
@@ -29,24 +42,28 @@ for(const [i,c] of cards.entries()){
     if(bytes.toString('ascii',8,12)!=='WEBP') throw Error('Gagal mengonversi '+file);
     fs.writeFileSync(out,bytes);
   }
-  const pic = 'url("data:image/webp;base64,'+fs.readFileSync(out).toString('base64')+'")';
-  const land = [118,129,130].indexOf(i), scenic = land>=0;
-  if(scenic) styles.push(':root{--land'+land+':'+pic+'}');
-  styles.push('.artNo'+i+'{--pic:'+(scenic?'var(--land'+land+')':pic)+'}');
-  ids.push(i);
+  register(i,fs.readFileSync(out),[118,129,130].indexOf(i));
   seen.add(file);
   csv.push([c.source.number,c.name,file.replaceAll('\\','/')].map((v,j)=>j?'"'+v.replaceAll('"','""')+'"':v).join(','));
 }
 // Expansion art is checked in at display size and keyed by physical printing.
-const durin = require('./expansions/catalog.json').find(p => p.code==='MEC103');
-for (const c of durin.cards) {
-  const file = 'MEC103/'+c.printId+'.webp';
-  const bytes = fs.readFileSync(path.join(root,file));
-  if (bytes.toString('ascii',8,12)!=='WEBP') throw Error('Ilustrasi tidak valid: '+file);
-  const i = 189+Number(c.number);
-  ids.push(i);
-  styles.push('.artNo'+i+'{--pic:url("data:image/webp;base64,'+bytes.toString('base64')+'")}');
-  csv.push([c.printId,'"'+c.name+'"','"'+file+'"'].join(','));
+const scenarios = [...require('./expansions/oath.json'), ...require('./expansions/caves.json'), ...require('./expansions/paths.json')];
+const indices = new Map(scenarios.map((c,i)=>[c.source.number,cards.length+1+i])); // Skip Orc Guard.
+const backgrounds = new Map([['MEC102-050',3],['MEC102-051',4]]);
+for (const pack of require('./expansions/catalog.json')) {
+  if(!['MEC102','MEC103','MEC104','MEC105','MEC106'].includes(pack.code)) continue;
+  for(const c of pack.cards){
+    const file = pack.code+'/'+c.printId+'.webp';
+    const bytes = fs.readFileSync(path.join(root,file));
+    if (bytes.toString('ascii',8,12)!=='WEBP') throw Error('Ilustrasi tidak valid: '+file);
+    const i=pack.code==='MEC103'?cards.length+scenarios.length+Number(c.number):indices.get(c.printId)??c.printId;
+    register(i,bytes,backgrounds.get(c.printId));
+    csv.push([c.printId,'"'+c.name.replaceAll('"','""')+'"','"'+file+'"'].join(','));
+  }
+}
+for(const [data,{selectors,land}] of images){
+  const pic=land==null?'url("data:image/webp;base64,'+data+'")':'var(--land'+land+')';
+  styles.push(selectors.join(',')+'{--pic:'+pic+'}');
 }
 fs.writeFileSync(root+'/index.csv','\ufeff'+csv.join('\n'));
 module.exports={css:styles.join('\n'),ids};

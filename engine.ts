@@ -305,7 +305,7 @@ function cue(kind: string, c?: Print | null, amount = 0) {
 }
 function publicFace(c?: Print | Unit | null) {
   if (!c) return null;
-  return { i: 'i' in c ? c.i : C.indexOf(c), u: 'u' in c ? c.u : undefined, printId: c.printId, name: c.name, type: c.type, seat: 'ctrl' in c ? c.ctrl : undefined, hp: c.hit_points ? ('a' in c ? life(c) : c.hit_points) : null }
+  return { i: 'i' in c ? c.i : C.indexOf(c), u: 'u' in c ? c.u : undefined, printId: c.printId ?? engineCore.printingId(c), name: c.name, type: c.type, seat: 'ctrl' in c ? c.ctrl : undefined, hp: c.hit_points ? ('a' in c ? life(c) : c.hit_points) : null }
 }
 function clash(attackers: Unit[], target: Unit | undefined, power: number, armor: number, guards: Unit[] = []) {
   if (!sceneListener || !target) return;

@@ -6,6 +6,7 @@ function setRealm(id,playing=false){
  realmId=id;atTable=playing;
  if(document.body.dataset){
   document.body.dataset.realm=regionKeys[id]||'title';
+  document.body.dataset.scenario=id??'';
   document.body.classList.toggle('atTable',playing);
  }
  syncSound()
