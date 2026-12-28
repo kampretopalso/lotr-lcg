@@ -10,7 +10,7 @@ function forecast12(prompt,candidate=null,remove=false){
  const member=candidate&&prompt.opts.some(o=>o.c===candidate)&&kind!=='revealed'?candidate:null;
  const team=[...(context.members||[]),...selected.filter(c=>!remove||c!==member)];
  if(member&&!remove&&!settled&&!team.includes(member))team.push(member);
- const power=context.power??(attack?strikePower(team,enemy):atk(enemy)+spiderBonus(enemy,team)-spiderBonus(enemy));
+ const power=context.power??(attack?strikePower(team,enemy):atk(enemy,undefined,team));
  const armor=context.armor??(attack?def(enemy):sum(team,def));
  const hits=attack?attackHits(enemy,power):netHits(power,armor);
  const target=attack?enemy:kind==='damage'?member:team.length===1?team[0]:null;
@@ -28,7 +28,7 @@ function portrait12(c){
  return '<i aria-hidden="true" class="face12 artNo'+c.i+'">'+(hasImage(c)?'':icon(c.type==='Enemy'?'sword':'shield'))+'</i>'
 }
 function formula12(f){
- if(f.attack&&(caveChiefSafe(f.enemy)||f.enemy.b.noCombat))return '<span class="math12">'+f.power+' serang · <strong>0 luka</strong> · Kebal</span>';
+ if(f.attack&&!allows(f.enemy,'combatDamage'))return '<span class="math12">'+f.power+' serang · <strong>0 luka</strong> · '+(caveChiefSafe(f.enemy)?'Belum bisa dilukai':'Luka tempur batal')+'</span>';
  return '<span class="math12"><span aria-label="Serangan">'+icon('sword')+' '+f.power+'</span> − <span aria-label="Pertahanan">'+icon('shield')+' '+f.armor+'</span> = <strong>'+f.hits+' luka</strong></span>'
 }
 function health12(f){
@@ -54,7 +54,7 @@ function consequence12(f){
  if(f.enemy.i===O.spiders&&!f.attack)lines.push('Spiders of Mirkwood mendapat +1 serangan per karakter lelah milik pemain yang dihadapinya. Pembela yang dipilih sudah dihitung.');
  if(troopBonus(f.enemy))lines.push('Goblin Troop memberi musuh ini +1 serangan dan +1 pertahanan karena keduanya menghadapi pemain yang sama.');
  if(f.attack&&cavePillar(f.enemy))lines.push('Pertahanan tiang sama dengan ancamannya. Setelah ada 4 luka, kunjungi lokasi ini lalu tempatkan 2 kemajuan.');
- if(f.attack&&caveChiefSafe(f.enemy))lines.push('Goblin Chieftain kebal sampai ada sedikitnya 8 kemajuan pada tahap IV.');
+ if(f.attack&&caveChiefSafe(f.enemy))lines.push('Goblin Chieftain tidak bisa dilukai sampai ada sedikitnya 8 kemajuan pada tahap IV.');
  if(f.attack&&f.enemy.b.noCombat)lines.push('Lightless Passage membatalkan luka pertempuran terhadap musuh ini.');
  if(!f.attack&&f.enemy.i===B.troll&&f.before!=null&&f.hits>f.before)lines.push('Great Cave-troll menghapus hingga '+(f.hits-f.before)+' kemajuan karena luka berlebih.');
  if(f.hidden)lines.push('Bayangan masih tertutup. Efeknya bisa mengubah hasil.');

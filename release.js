@@ -45,7 +45,7 @@ function archiveGroup(lesson){
   const config=file.config||file.cfg;
   const mode=lesson?'Latihan':config.camp?.mini?'Mini-kampanye':config.camp?.full?'Mirkwood Paths':config.camp?'Kampanye inti':'Mandiri';
   const players=config.seats?.length||1;
-  const oldSession=file.rules!==14&&!lesson&&!file.rest&&!file.prep&&file.win==null;
+  const oldSession=file.rules!==15&&!lesson&&!file.rest&&!file.prep&&file.win==null;
   const meta=mode+' · '+players+' pemain'+(file.copy?' · Salinan':'')+(oldSession?' · Aturan lama sampai skenario selesai atau diulang':'');
   const between=file.prep||file.rest;
   const completed=file.win===true&&config.camp&&config.sc+1===campaignEnd(config.camp);

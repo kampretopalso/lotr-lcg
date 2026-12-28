@@ -46,20 +46,23 @@ function whyHelp(){
 function explainStats(c){
  if(!board().includes(c))return '';
  let lines=[];
- function compare(title,base,now,mods){
- let parts=mods.filter(x=>x[1]).map(([name,n])=>name+' '+(n>0?'+':'')+n);
- if(parts.length)lines.push(`<b>${title} ${now}</b> · dasar ${base} · ${parts.join(' · ')}`)
+ function compare(title,key){
+  const {base,value,mods}=statDetails(c,key);
+  const parts=mods.map(m=>m.source+' '+(m.operation==='set'?'= ':m.amount>0?'+':'')+m.amount);
+  if(key==='hit_points'&&c.d)parts.push('Luka −'+c.d);
+  const now=key==='hit_points'?value-c.d:value;
+  if(parts.length)lines.push(`<b>${title} ${now}</b> · dasar ${base} · ${parts.join(' · ')}`)
  }
- if(c.i===B.chief)lines.push('Tahap '+roman()+' menentukan nilai dasar ancaman, serangan, dan pertahanan Goblin Chieftain. '+(caveChiefSafe(c)?'Ia kebal sampai tahap IV memiliki 8 kemajuan.':'Ia sudah bisa dilukai.'));
+ if(c.i===B.chief)lines.push('Tahap '+roman()+' menentukan nilai dasar ancaman, serangan, dan pertahanan Goblin Chieftain. '+(caveChiefSafe(c)?'Ia tidak bisa dilukai sampai ada 8 kemajuan di tahap IV.':'Ia sudah bisa dilukai.'));
  if(c.b.noCombat)lines.push('Lightless Passage membatalkan luka pertempuran terhadap musuh ini sampai fase berakhir.');
  if(cavePillar(c)&&S.stage.includes(c))lines.push('Pertahanan sama dengan ancaman lokasi. '+(c.d>=4?'Tiang dapat dikunjungi.':'Perlu '+(4-c.d)+' luka lagi untuk membuka perjalanan.'));
  if(S.team.includes(c)){
- compare('Tekad',c.willpower,wp(c),[['Celebrían’s Stone',2*count(c,20)],['The Favor of the Lady',count(c,69)],['Dark Knowledge',-count(c,34)],['Mendor’s Support',c.support],...activeMods(c,'w')]);
- compare('Pertahanan',c.defense,def(c),[['Mendor’s Support',c.support],...activeMods(c,'f')]);
+ compare('Tekad','willpower');
+ compare('Pertahanan','defense');
  for(const a of c.a.filter(x=>M.adapt.includes(x.i)))lines.push(a.name+' memberi ikon '+a.icon+'. '+(S.paths?.used.includes(a.i)?'Aksi sudah dipakai dalam kampanye ini.':'Aksi tersedia sekali per kampanye.'));
  if(has(c,M.guilt))lines.push('Guilty Conscience · Bayar 2 bekal dari pahlawan ini atau ancaman bertambah 2 pada akhir ronde.');
  if(has(c,19))lines.push('Steward of Gondor memberi sifat Gondor.');
- if(match(c,'Spirit')&&c.sphere!=='Spirit')lines.push('Celebrían’s Stone memberi ikon Spirit kepada Aragorn.');
+ if(c.i===0&&has(c,20))lines.push('Celebrían’s Stone memberi ikon Spirit kepada Aragorn.');
  if(has(c,115))lines.push('Gandalf’s Map mencegah serangan dan pertahanan.');
  if(has(c,79))lines.push('Caught in a Web memerlukan '+count(c,79)*2+' bekal saat pemulihan.');
  if(c.q)lines.push('Sedang ikut misi. Tekadnya tetap dihitung meski ia sudah siap lagi.');
@@ -67,29 +70,24 @@ function explainStats(c){
  if(c.used&&[6,10,11,45].includes(c.i))lines.push('Kemampuan sekali per ronde sudah digunakan.')
  }
  if(c.hit_points){
- compare('Serangan',c.attack,atk(c),[['Luka Gimli',c.i===3?c.d:0],['Dwarven Axe',count(c,55)*(trait(c,'Dwarf')?2:1)],['Token Ufthak',c.i===81?2*c.r:0],['Forest Spider',c.rush],['Mendor’s Support',c.support],...activeMods(c,'x')]);
- compare('Nyawa',c.hit_points,life(c),[['Citadel Plate',4*count(c,54)],['Luka',-c.d]])
+ compare('Serangan','attack');
+ if(c.type==='Enemy')compare('Pertahanan','defense');
+ compare('Nyawa','hit_points')
  }
  if(S.stage.includes(c)){
- if(c.b.zero)lines.push('Ancaman area menjadi 0 selama fase ini karena '+(c.type==='Enemy'?'Radagast’s Cunning':'Secret Paths')+'.');
- else compare('Ancaman area',c.threat,risk(c),[['Power in the Earth',-count(c,70)],['Branching Paths',S.sc===4&&trait(c,'Dark')?S.stage.filter(by(B.paths)).length:0],...activeMods(c,'r')])
+ compare('Ancaman','threat');
+ if(c.b.zero)lines.push((c.type==='Enemy'?'Radagast’s Cunning':'Secret Paths')+' · Kontribusi ancaman menjadi 0 selama fase ini.'+(effects15()?' Nilai ancaman kartu tetap '+risk(c)+'.':''))
  }
- if((duoPlaying?c.b.feint!=null&&c.b.feint===c.ctrl:c.b.feint)||has(c,32)||S.spears&&S.fight.includes(c))lines.push((has(c,32)?'Forest Snare':c.b.feint?'Feint':'Thicket of Spears')+' mencegah serangan.');
+ if(c.type==='Enemy'&&attackBlock(c))lines.push(attackBlock(c)+' mencegah serangan.');
  return lines.length?`<div class="whyStats"><div class="cap">Mengapa angkanya berubah?</div>${lines.map(t=>'<p>'+t+'</p>').join('')}</div>`:''
 }
-function activeMods(c,key){
- let a=c.b.sources?.[key]||{};
- return Object.entries(a).map(([name,n])=>[name,n])
-}
-
-
 function header(){
- return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.3.3 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
+ return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.3.4 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
 }
 function stats(c){
  let stat=(i,v,t)=>stat9(c,i,v,t),v='';
  if(c.willpower!=null)v+=stat('star',wp(c),'Tekad');
- if(c.threat!=null)v+=stat('eye',risk(c),'Ancaman area');
+ if(c.threat!=null)v+=stat('eye',risk(c),'Nilai ancaman');
  if(c.hit_points)v+=stat('sword',atk(c),'Serang')+stat('shield',def(c),'Pertahanan')+stat('heart',life(c),'Sisa nyawa');
  if(cavePillar(c)&&S?.stage.includes(c))v+=stat('sword',c.d+'/4','Luka untuk perjalanan');
  else if(c.quest_points!=null)v+=stat('flag',c.p+' / '+c.quest_points,'Kemajuan');
@@ -106,7 +104,7 @@ function cardSlope(c,hand){
 function tile(c,hand=false){
  let selected=P?.sel?.includes(c),lit=optionFor(c)>=0,host=c.a.some(k=>optionFor(k)>=0);
  let badge=c.type==='Hero'?c.r:hand?c.cost:effectiveCost(c),mid=c.type==='Hero'?(heroMarks[c.i]||'star'):trait(c,'Spider')?'spider':emblem(c.type);
- let tags=[caveChiefSafe(c)?'Kebal':c.b.noCombat?'Kebal pertempuran':'',c.eng||duoPlaying&&S.fight.includes(c)?'Terlibat':'',S.loc===c?'Aktif':'',c.q?'Misi':'',c.t?'Lelah':'',c.temp?'Sementara':'',c.guard?'Dijaga':'',c.sh.length?'Bayangan ×'+c.sh.length:'',c.i===81&&c.r?'+'+c.r*2:'',has(c,32)||(duoPlaying?c.b.feint!=null&&c.b.feint===c.ctrl:c.b.feint)?'Terjerat':''].filter(Boolean);
+ let tags=[caveChiefSafe(c)?'Tak bisa dilukai':c.b.noCombat?'Luka tempur batal':c.b.zero?'Kontribusi 0':'',c.eng||duoPlaying&&S.fight.includes(c)?'Terlibat':'',S.loc===c?'Aktif':'',c.q?'Misi':'',c.t?'Lelah':'',c.temp?'Sementara':'',c.guard?'Dijaga':'',c.sh.length?'Bayangan ×'+c.sh.length:'',c.i===81&&c.r?'+'+c.r*2:'',has(c,32)||(duoPlaying?c.b.feint!=null&&c.b.feint===c.ctrl:c.b.feint)?'Terjerat':''].filter(Boolean);
  return `<button data-u="${storeCard(c)}"${cardSlope(c,hand)} data-act="c${c.u}" aria-label="${attr(cardLabel9(c,hand,tags,selected,lit||host))}" class="card face8 artNo${c.i} type${c.type} ${c.d?"wounded":""} ${c.q?"onQuest":""} ${colour(c)} ${lit||host?'lit':''} ${selected?'picked':''} ${c.t?'spent':''} ${P?.enemy===c||S.attacking===c?'marked':''}">${edgeMesh}${portrait(c)}${frame}
  <div class="kind">${label(c)}</div>${hand?`<span class="handKind" title="${label(c)}">${icon(emblem(c.type))}</span>`: ''}${badge!=null?`<div class="cost ${c.type==='Enemy'?'foe':hand?'paid':'gold'}" title="${hand?'Biaya':c.type==='Enemy'?'Ambang pertemuan':'Bekal'}">${c.type==="Hero"?icon("coin"):""}${badge}</div>`:''}
  <div class="art">${hasImage(c)?"":icon(mid)}${tags.length?`<b>${tags.join(' · ')}</b>`:''}</div>
@@ -708,7 +706,7 @@ function dismissSetup(){
 function caps(n,label){return `<span class="num">${n}</span> ${label}`}
 function setupNav(){
  let {step,ids}=buildState;
- return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.3.3 UJI</small></div></div>
+ return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.3.4 UJI</small></div></div>
  <div class="trail" aria-label="Tahap persiapan">${['Pahlawan','Skenario','Dek'].map((s,i)=>`<button data-act="step${i}" class="${i===step?'active':i<step?'finished':''}" ${ids.length<3&&i?'disabled':''} ${i===step?'aria-current="step"':''}>${caps(i<step?icon('check'):i+1,s)}</button>`).join('<i></i>')}</div>
  <div class="toptools">${util("v8-home","home8","Menu utama")}${btn("co-home",icon("swap")+"Kooperatif · 2–4 pemain","dbGold coEntry")}${cfg?btn('returnTable',icon('undo')+'Lanjutkan','quiet','Kembali ke permainan yang sedang berlangsung'):btn('trainIntro',icon('book')+'Latihan','quiet','Latihan satu ronde')}${util('setupHelp','info','Cara bermain')}</div></div>`
 }
@@ -1175,7 +1173,7 @@ function dbAction(a){
 
 // Store decisions, never executable state or pre-rendered journal entries.
 function encodeChapter(cfg,hist,rules=rulesFor(cfg)){
- return {...([11,12,13,14].includes(rules)?{rules}:{}),heroes:[...heroSet(cfg)],list:[...listFor(cfg)],name:cfg.customName||'Dek rombongan',seed:cfg.seed,attempt:cfg.attempt||1,detail:!!cfg.detail,include:cfg.camp.include!==false,hist:[...hist]}
+ return {...([11,12,13,14,15].includes(rules)?{rules}:{}),heroes:[...heroSet(cfg)],list:[...listFor(cfg)],name:cfg.customName||'Dek rombongan',seed:cfg.seed,attempt:cfg.attempt||1,detail:!!cfg.detail,include:cfg.camp.include!==false,hist:[...hist]}
 }
 function encodeCampaign(file){
  const c=file.cfg.camp,r=file.rest;
@@ -1201,7 +1199,7 @@ function readCampaign(x){
  check(!x.origin||jId(x.origin));check(!x.rangerFrom||jId(x.rangerFrom));check(x.legacyFrom==null||jId(x.legacyFrom));
  let id=chronicleId();
  for(const [sc,d] of x.chapters.entries()){
- check([undefined,11,12,13,14].includes(d.rules));validateHeroes(d.heroes);check(Number.isInteger(d.seed)&&d.seed>=0&&d.seed<4294967296);
+ check([undefined,11,12,13,14,15].includes(d.rules));validateHeroes(d.heroes);check(Number.isInteger(d.seed)&&d.seed>=0&&d.seed<4294967296);
  check(Array.isArray(d.hist)&&d.hist.length<=10000&&Number.isSafeInteger(d.attempt)&&d.attempt>0);
  if(!sc)conf=setupRoster({sc:x.mini?3:0,seed:d.seed,easy:!!x.easy,build:'custom',party:d.heroes,camp:{...freshCamp(d.heroes,id,!x.mini&&!!x.legacy),...(x.legacyFrom?{legacyFrom:x.legacyFrom}:{}),...(x.mini||x.full?{...(x.mini?{mini:true}:{full:true}),origin:typeof x.origin==='string'?x.origin:id}:{}),rangerFrom:x.ranger&&typeof x.rangerFrom==='string'?x.rangerFrom:undefined},list:readDeck(d.heroes,d).list,customName:d.name});
  else{changeParty(between,d);conf=nextConfig(between,d.seed)}

@@ -117,7 +117,7 @@ function unpackJournal(x){
   if(box.kind==='coop'){
    const c=d.config,n=c.seats.length,id=chronicleId();
    journalCheck(jNum(n,4,2)&&jNum(c.first,n-1)&&jNum(c.seed,4294967295)&&typeof c.easy==='boolean'
-    &&jArray(d.hist,k=>jNum(k),30000)&&[undefined,11,12,13,14].includes(d.rules));
+    &&jArray(d.hist,k=>jNum(k),30000)&&[undefined,11,12,13,14,15].includes(d.rules));
    const camp=jCamp(c.camp,c.sc,n,id),seats=jSeats(c.seats,n);
    journalCheck(!seats.some(s=>s.ids.some(i=>pool132.has(camp.fallen,i))),'Pahlawan gugur ada di meja.');
    const config={id,seats,first:c.first,sc:c.sc,easy:c.easy,detail:!!c.detail,seed:c.seed,camp};

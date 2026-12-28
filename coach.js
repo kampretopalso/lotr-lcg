@@ -48,13 +48,13 @@ function cavesTask(){
  if(S.q===B.dark)task='Kumpulkan 8 kemajuan. Gunakan Cave Torch pada lokasi Dark.';
  if(S.q===B.surprise)task=enemies().length+' musuh × 4 = '+goal()+' kemajuan. Semua ambang menjadi 0 saat fase pertemuan. Kalahkan musuh lain untuk menurunkan target.';
  if(S.q===B.chasm)task='Buka satu kartu tambahan saat misi. '+(cavePillar(S.loc)?'Selesaikan 2 kemajuan di Cracked Pillar.':pillarLabel()==='Kunjungi tiang'?'Kunjungi Cracked Pillar pada fase perjalanan.':'Pemain pertama dapat menyerang Cracked Pillar saat pertempuran. Kumpulkan 4 luka untuk bepergian ke sana.');
- if(S.q===B.keepers)task=(S.progress>=8?'Goblin Chieftain dapat dilukai.':'Goblin Chieftain kebal sampai ada 8 kemajuan.')+' Kalahkan dia dan penuhi target untuk menang.';
+ if(S.q===B.keepers)task=(S.progress>=8?'Goblin Chieftain dapat dilukai.':'Goblin Chieftain tidak bisa dilukai sampai ada 8 kemajuan.')+' Kalahkan dia dan penuhi target untuk menang.';
  if(S.cave?.lost)task+=' Lost in the Dark mencegah kemajuan misi selama fase ini.';
  if(Number.isFinite(caveStageCap()))task+=' Collapsed Mine membatasi tambahan kemajuan misi menjadi '+caveStageCap()+' lagi ronde ini.';
  return task
 }
 function stageLabel(){
- if(S.sc===4)return S.q===B.chasm?'III · Cracked Pillar':S.q===B.surprise?enemies().length+' musuh × 4':S.q===B.keepers?(S.progress<8?'Chieftain kebal':'Serang Chieftain'):'Nibin-Dûm';
+ if(S.sc===4)return S.q===B.chasm?'III · Cracked Pillar':S.q===B.surprise?enemies().length+' musuh × 4':S.q===B.keepers?(S.progress<8?'Chieftain tak bisa dilukai':'Serang Chieftain'):'Nibin-Dûm';
  if(S.sc===3&&darkChapter(S.cfg?.camp,S.sc))return 'Bab '+chapterNo(S.cfg.camp,S.sc)+' · '+S.paths.tokens+' token';
  if(S.sc===3&&oathBlocked())return S.q===O.forest?'Jelajahi Goblin Trail':'Kalahkan Goblin Troop';
  return scenarios[S.sc]
@@ -144,7 +144,7 @@ function advice(){
   if(P.title==='Surprise Attack'&&cards.length)return tip(best(cards,e=>-life(e)-def(e)-atk(e)),'Musuh ini relatif mudah disingkirkan.','Setiap musuh menambah 4 pada target misi. Ambang menjadi 0 saat pertemuan.');
   if(P.title==='Pilih lokasi'&&get(B.pillar))return tip(get(B.pillar),'Tiang sudah menerima 4 luka.','Hapus 4 luka untuk bepergian. Setelah 2 kemajuan di lokasi ini, tim masuk tahap IV.');
   if(P.title==='Pilih musuh'&&get(B.pillar))return tip(get(B.pillar),'Tiang ini harus menerima 4 luka agar bisa dikunjungi.','Kerahkan serangan melebihi '+def(get(B.pillar).c)+' pertahanan. Luka yang sudah ada tetap tersimpan.');
-  if(P.title==='Pilih musuh'&&skip&&cards.every(o=>caveChiefSafe(o.c)||o.c.b.noCombat))return tip(skip,'Semua sasaran kebal terhadap serangan ini.','Simpan karakter tetap siap.');
+  if(P.title==='Pilih musuh'&&skip&&cards.every(o=>!allows(o.c,'combatDamage')))return tip(skip,'Serangan ini tidak bisa melukai sasaran yang tersedia.','Simpan karakter tetap siap.');
   if(P.title==='Hadapi musuh'&&get(B.chief)&&S.q===B.keepers&&S.progress>=12&&!enemiesHere.length)return tip(get(B.chief),'Goblin Chieftain bisa dilukai dan tim memiliki cadangan kemajuan.','Setelah ia menyerang, hapus 4 kemajuan agar ia tetap bisa diserang.');
   if(P.title==='Goblin Chieftain'&&S.q===B.keepers&&S.progress>=12)return tip(first,'Pertahankan Goblin Chieftain di hadapanmu untuk serangan balasan.','Hapus 4 kemajuan. Dengan sisa '+(S.progress-4)+', ia tetap bisa dilukai.');
   if(P.title==='Goblin Chieftain'&&skip)return tip(skip,'Pertahankan kemajuan misi.','Musuh kembali ke area ancaman. Ia bisa dihadapi lagi pada fase pertemuan.');
@@ -329,7 +329,7 @@ function advice(){
  }
  if(P.title==='Pilih musuh'&&cards.length){
   const power=e=>strikePower(S.team.filter(h=>own(h)&&able(h)&&(S.stage.includes(e)?h.i===8:!duoPlaying||own(e)||ranged(h))),e);
-  const o=best(cards,e=>caveChiefSafe(e)||e.b.noCombat?-1000:(power(e)>=life(e)+def(e)?100:0)+(hasGuard(e)?20:0)+atk(e)-life(e)),e=o.c;
+  const o=best(cards,e=>!allows(e,'combatDamage')?-1000:(power(e)>=life(e)+def(e)?100:0)+(hasGuard(e)?20:0)+atk(e)-life(e)),e=o.c;
   if(skip&&power(e)<=def(e)&&!duoPlaying)return tip(skip,'Bahkan serangan gabungan saat ini belum menembus pertahanan '+e.name+'.','Akhiri kesempatan menyerang tanpa melelahkan penyerang.');
   return tip(o,(hasGuard(e)?'Musuh ini menjaga objektif. ':'')+'Butuh '+(life(e)+def(e))+' serangan untuk mengalahkannya.','Kamu bisa mengerahkan hingga '+power(e)+' serangan sendiri. Pilih penyerang setelah menentukan sasaran.')
  }

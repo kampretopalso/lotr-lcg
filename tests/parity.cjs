@@ -84,7 +84,7 @@ function isolatedGame(source,digest) {
 }
 // Transfer journals mid-game via the actual export and import code, running
 // each version in its own context. Digest the entire game across the boundary.
-const inputs=checkJournals?[base,'0ae1c8a874fa9e09cfe241ea7e2cc1dc3a49c8d3','2903264364f453df6fd64ae75347254ff5200dd6']:[null];
+const inputs=checkJournals?[base,'0ae1c8a874fa9e09cfe241ea7e2cc1dc3a49c8d3','2903264364f453df6fd64ae75347254ff5200dd6','2d31d494494677ac082288fff96458ba1a14d6fa']:[null];
 for (const sha of inputs) {
   const historical=sha && script(fromGit(sha,bundle));
   result.games=[];
@@ -102,5 +102,11 @@ for (const sha of inputs) {
   }
 }
 if (record) fs.writeFileSync(fixture, JSON.stringify(result,null,2)+'\n');
-else assert.deepEqual(result,JSON.parse(fs.readFileSync(fixture,'utf8')));
+else {
+  const expected=JSON.parse(fs.readFileSync(fixture,'utf8'));
+  // Fresh games write schema 15. Imported journals retain the original schema.
+  // Keep all choices, snapshots and the entire reference digest unchanged.
+  if(!reference&&!checkJournals) for (const game of expected.games) if(game.rules===14)game.rules=15;
+  assert.deepEqual(result,expected);
+}
 console.log('v1.3 parity:',result.games.length,'wins,',result.games.reduce((a,x)=>a+x.steps,0),'choices');

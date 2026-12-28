@@ -78,6 +78,7 @@ function pathRules({players,seat,pick,yes,choice,make,attach,detach,hit,heal,pro
   }
   if(!timing13())for(const h of heroes())if(has(h,M.guilt))raise(h.ctrl??0,2,C[M.guilt].name)
  }
+ const tacticsTargets=p=>oathMine(p,S.fight).filter(c=>!effects15()||allows(c,'damage','player'));
  function actions(p){
   if(!S.paths)return [];
   const options=[];
@@ -85,7 +86,7 @@ function pathRules({players,seat,pick,yes,choice,make,attach,detach,hit,heal,pro
    if(S.paths.used.includes(a.i))continue;
    if(a.i===M.guilt&&h.r>=2||
       a.i===M.lore&&seat(p).hand.length>=3&&heroes().some(x=>x.d)||
-      a.i===M.tactics&&oathMine(p,S.fight).length||
+      a.i===M.tactics&&tacticsTargets(p).length||
       a.i===M.spirit&&!h.t&&locations().some(l=>!stageProtected(l))||
       a.i===M.lead&&h.r&&heroes().some(x=>x.t))options.push(a)
   }
@@ -95,7 +96,7 @@ function pathRules({players,seat,pick,yes,choice,make,attach,detach,hit,heal,pro
   const h=owned(p).find(x=>x.a.includes(a)),i=a.i,t=a.name,s=seat(p);
   if(!h||!actions(p).includes(a))return false;
   if(i===M.guilt){h.r-=2;yield* detach(a);return}
-  const list=i===M.lore?heroes().filter(x=>x.d):i===M.lead?heroes().filter(x=>x.t):i===M.spirit?locations().filter(l=>!stageProtected(l)):oathMine(p,S.fight);
+  const list=i===M.lore?heroes().filter(x=>x.d):i===M.lead?heroes().filter(x=>x.t):i===M.spirit?locations().filter(l=>!stageProtected(l)):tacticsTargets(p);
   const k=yield* pick(p,t,a.effect_summary+(i===M.tactics&&life(h)===1?' Perhatian, '+h.name+' akan gugur.':''),list,true);
   if(!k)return false;
   S.paths.used.push(i);log(t+' · Aksi sekali per kampanye dicatat di jurnal.',i);
@@ -144,7 +145,7 @@ function pathRules({players,seat,pick,yes,choice,make,attach,detach,hit,heal,pro
   const a=heroes().filter(h=>h.threat_cost===high);
   const h=a.length===1?a[0]:yield* pick(players()[0],c.name,'Biaya ancaman tertinggi seri di '+high+'. Pemain pertama menentukan penerima.',a);
   if(!h)return false;
-  c.type='Attachment';c.traits=['Adaptation'];
+  engineCore.asAttachment(c);
   yield* attach(h,c);return true
  }
  function stalk(){

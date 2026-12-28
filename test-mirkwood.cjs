@@ -82,7 +82,19 @@ function checkLegacy(legacy){
  for(const k of legacy.seq.slice(split)){assert(P?.opts[k]);advanceStory(k)}
  assert.deepEqual([S.q,S.round,S.end?.win],[legacy.q,legacy.round,legacy.win]);
 }
+// Replay the unchanged v1.3.3 indices across the Fog and Chieftain corrections.
+const oldRoutes=require('./tests/routes-v1.3.3.json');
+function verifySchema14(config,seq){
+ if(!seq)return;
+ const split=Math.floor(seq.length/2);
+ duoLoad({config:structuredClone(config),hist:seq.slice(0,split),rules:14});
+ const saved=portable(read8(coopSlot(coConfig)));
+ assert.equal(saved.rules,14);duoLoad(saved);
+ for(const k of seq.slice(split)){assert(P?.opts[k]);advanceStory(k)}
+ assert(S.end?.win);
+}
 function finishCaves(n,{seed,seq,legacy,seq12,seq13},standard=false){
+ verifySchema14({...coConfig,seed},oldRoutes[(standard?'standard':'easy')+'-'+n+'-4']);
  if(legacy)checkLegacy(legacy);
  for(const [rules,prior] of [[12,seq12],[13,seq13]])if(prior){
   const split=Math.floor(prior.length/2);
@@ -114,7 +126,7 @@ function finishCaves(n,{seed,seq,legacy,seq12,seq13},standard=false){
   if(!stages.has(S.q)){
    stages.add(S.q);
    const saved=read8(slot);
-   assert.equal(saved.rules,14);
+   assert.equal(saved.rules,15);
    const snap=JSON.stringify([S,P,coHist]);
    const copy=portable(saved);assert.deepEqual(copy.config.camp.log,coConfig.camp.log);
    if(standard){
@@ -358,6 +370,7 @@ function playStandard(n,chapters){
    finishCaves(n,route,true);
    continue
   }
+  verifySchema14({...coConfig,seed:route.seed},oldRoutes['standard-'+n+'-'+sc]);
   startDuo({...coConfig,seed:route.seed});
   for(const [step,k] of route.seq.entries()){
    if(P?.title==='Urutan bayangan'&&!promptRestores.has(P.title)){

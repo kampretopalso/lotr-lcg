@@ -366,7 +366,7 @@ function testCurrentJournal(fromOld) {
     assert.equal(game.state.end?.win,true);
     game.action('jr-next');
     const data = JSON.parse(JSON.stringify(game.exportSolo()));
-    assert.equal(data.chapters.at(-1).rules,fromOld&&!['1.1','1.2'].includes(previous)&&!chapter?undefined:fromOld&&!chapter?11:14);
+    assert.equal(data.chapters.at(-1).rules,fromOld&&!['1.1','1.2'].includes(previous)&&!chapter?undefined:fromOld&&!chapter?11:15);
     game=newGame();
     game.importSolo(data);
     assert.deepEqual(game.exportSolo(),data)
