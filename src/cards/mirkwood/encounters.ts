@@ -1,5 +1,5 @@
-import { O, B, M } from "./ids.js";
-export const solo = [
+import { O, B, M } from "./ids";
+export const solo: Hooks<"solo", "reveal"> = [
   [[M.shiny, M.guilt], function* soloShinyDistraction({ soloPaths }, { c, flags }) {
     flags.keep = yield* soloPaths.treachery(c);
   }],
@@ -10,7 +10,7 @@ export const solo = [
     flags.surge = yield* soloOath.whenRevealed(c);
   }]
 ];
-export const team = [
+export const team: Hooks<"team", "reveal"> = [
   [[M.shiny, M.guilt], function* teamShinyDistraction({ teamPaths }, { c, flags }) {
     flags.keep = yield* teamPaths.treachery(c);
   }],

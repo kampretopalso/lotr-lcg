@@ -23,3 +23,20 @@ export function contracts(table: Cooperative, instance: Card): void {
   const invalid: Zone = 'other'
   void invalid
 }
+
+// The same strict project compiles the offline runner and the card handlers.
+// These expressions are type checks only and never enter the HTML bundle.
+export function effectContracts(state: GameState, unit: Unit, api: TeamAPI) {
+  const context: TeamContext['action'] & {S:GameState} = {
+    S:state, c:unit, h:unit, p:0, s:state.players[0]!, i:unit.i, t:unit.name
+  }
+  teamCards.action.run(unit.i, api, context)
+  // @ts-expect-error A cooperative action must identify a player at the table.
+  teamCards.action.run(unit.i, api, {...context, p:4})
+  // @ts-expect-error An action cannot be passed off as a shadow resolution.
+  teamCards.shadow.run(unit.i, api, context)
+  // @ts-expect-error A card title cannot be the Hill Troll attack flag.
+  api.hurt2(unit, 1, 'Shadow Key')
+  // @ts-expect-error An effect cannot rewrite the printed identity of a copy.
+  unit.i = 42
+}

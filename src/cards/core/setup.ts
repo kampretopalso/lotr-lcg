@@ -1,4 +1,4 @@
-export function* do_setup({ ask, attach, by, card, deckTitle, draw, enemies, fateHint, heroes, note, opt, pick, previewChoice, printedGear, pull, rand, reveal, scenarios, shuffle, soloCave, soloPaths }, S) {
+export function* do_setup({ ask, attach, by, card, deckTitle, draw, enemies, fateHint, heroes, note, opt, pick, previewChoice, printedGear, take, rand, reveal, scenarios, shuffle, soloCave, soloPaths }: SoloAPI, S: GameState): Step {
   let camp = S.cfg.camp;
   if (S.paths) yield* soloPaths.setup();
   if (yield* ask("Tangan awal", "Simpan enam kartu ini atau tukar semuanya satu kali sebelum memulai.", [opt("Mulai bermain", false), opt("Tukar semua kartu", true)], "start")) {
@@ -23,7 +23,7 @@ export function* do_setup({ ask, attach, by, card, deckTitle, draw, enemies, fat
     if (!enemies().some(by(93))) {
       let c = S.enc.find(by(93));
       if (c) {
-        S.stage.push(pull(S.enc, c));
+        S.stage.push(take(S.enc, c));
         shuffle(S.enc);
       }
     }
@@ -35,12 +35,12 @@ export function* do_setup({ ask, attach, by, card, deckTitle, draw, enemies, fat
       yield* reveal(o);
     }
     let a = heroes();
-    S.prison = pull(S.team, a.find(by(camp?.prison)) || a[Math.floor(rand() * a.length)]);
+    S.prison = take(S.team, a.find(by(camp?.prison ?? -1)) || a[Math.floor(rand() * a.length)]);
     note(S.prison.name + " ditawan.");
     if (camp) {
       let m = S.team.find(by(131));
       if (m) {
-        S.mendor = pull(S.team, m);
+        S.mendor = take(S.team, m);
         note("Mendor juga ditawan. Ambil objektif pertama untuk membebaskannya.");
       }
       note("Kartu yang melekat pada " + S.prison.name + " tidak aktif selama ia ditawan.");
@@ -51,7 +51,7 @@ export function* do_setup({ ask, attach, by, card, deckTitle, draw, enemies, fat
   S.setting = false;
   note(scenarios[S.sc] + " · " + deckTitle(S.cfg));
 }
-export function* opening({ ask, attach2, by, card, choose, enemies, fateHint, heroes, live, order, pick, piece, previewChoice, printedGear, pull, rand, reveal2, seat, shuffle, skip, teamCave, teamPaths, tell, win }, S, config) {
+export function* opening({ ask, attach2, by, card, choose, enemies, fateHint, heroes, live, order, pick, piece, previewChoice, printedGear, take, rand, reveal2, seat, shuffle, skip, teamCave, teamPaths, tell, win }: TeamAPI, S: GameState, config: Config): Step {
   if (S.paths) yield* teamPaths.setup();
   for (let p of order()) {
     let s = seat(p);
@@ -64,7 +64,7 @@ export function* opening({ ask, attach2, by, card, choose, enemies, fateHint, he
   }
   const { camp, sc } = config;
   if (!sc) {
-    for (let i of [87, 90]) S.stage.push(pull(S.enc, S.enc.find(by(i))));
+    for (let i of [87, 90]) S.stage.push(take(S.enc, S.enc.find(by(i))));
     shuffle(S.enc);
   }
   if (camp && !camp.mini && sc < 3) {
@@ -81,7 +81,7 @@ export function* opening({ ask, attach2, by, card, choose, enemies, fateHint, he
     if (!enemies().some(by(93))) {
       let c = S.enc.find(by(93));
       if (c) {
-        S.stage.push(pull(S.enc, c));
+        S.stage.push(take(S.enc, c));
         shuffle(S.enc);
       }
     }
@@ -94,9 +94,9 @@ export function* opening({ ask, attach2, by, card, choose, enemies, fateHint, he
     }
     let a = heroes();
     if (!a.length) win(false, "Tidak ada pahlawan yang tersisa.");
-    S.prison = pull(S.team, a.find(by(camp?.prison)) || a[Math.floor(rand() * a.length)]);
+    S.prison = take(S.team, a.find(by(camp?.prison ?? -1)) || a[Math.floor(rand() * a.length)]);
     tell(S.prison.name + " menjadi tawanan.", 125);
-    if (camp && S.team.some(by(131))) S.mendor = pull(S.team, S.team.find(by(131)));
+    if (camp && S.team.some(by(131))) S.mendor = take(S.team, S.team.find(by(131)));
   }
   if (S.paths) teamPaths.afterHands();
   if (sc === 4) yield* teamCave.setup();

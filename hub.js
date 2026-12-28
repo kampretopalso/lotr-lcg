@@ -207,6 +207,6 @@ function main8(){
  <nav>${entries.map(([a,i,t])=>btn('v8-'+a,icon(i)+'<span>'+t+'</span>'+icon('next'),'mainItem8')).join('')}</nav>
  <div class="homeExtras">${btn('v8-train',icon('book')+' Latihan satu ronde','practice8')+btn('v8-gallery',icon('cards')+' Koleksi kartu','practice8')}</div>
  </section>
- <footer><span>Revised Core Set · The Dark of Mirkwood</span><span>V1.3.5 UJI &nbsp; · &nbsp; 1–4 pemain</span></footer>
+ <footer><span>Revised Core Set · The Dark of Mirkwood</span><span>V1.3.6 UJI &nbsp; · &nbsp; 1–4 pemain</span></footer>
  </main>`
 }

@@ -1,10 +1,8 @@
 
 const fs=require('fs'),read=p=>fs.readFileSync(p,'utf8');
 process.chdir(__dirname);
-for(const config of ['tsconfig.json','tsconfig.cards.json']){
-  require('node:child_process').execFileSync(process.execPath,
-    [require.resolve('typescript/bin/tsc'), '-p', config, '--noEmit'], {stdio:'inherit'});
-}
+require('node:child_process').execFileSync(process.execPath,
+    [require.resolve('typescript/bin/tsc'), '--noEmit'], {stdio:'inherit'});
 fs.mkdirSync('dist',{recursive:true});
 const pictures=require('./pictures.cjs'),lessons=require('./route.cjs');
 let fonts='',license='';
@@ -23,7 +21,7 @@ for (const folder of ['ambience','music','sfx']) {
   tracks[key]=fs.readFileSync(dir+'/'+name).toString('base64')
  }
 }
-let html=`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Lord of the Rings · The Dark of Mirkwood · v1.3.5</title><style>${fonts}:root{--grain:url(data:image/svg+xml;base64,${grain})}${['base.css','table.css','hub.css','scenes.css','release.css','realm.css','forecast.css','planning.css','coach.css','cooperation.css','history.css','expansions/oath.css','catalog.css'].map(read).join('\n')}
+let html=`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Lord of the Rings · The Dark of Mirkwood · v1.3.6</title><style>${fonts}:root{--grain:url(data:image/svg+xml;base64,${grain})}${['base.css','table.css','hub.css','scenes.css','release.css','realm.css','forecast.css','planning.css','coach.css','cooperation.css','history.css','expansions/oath.css','catalog.css'].map(read).join('\n')}
 ${pictures.css}</style></head>
 <body><div id="realm" aria-hidden="true"><div class="engraving"></div></div><div id="app"></div><dialog id="modal"></dialog><aside hidden id="tip"></aside>
 <script id="soundBank" type="application/json">${JSON.stringify(tracks)}</script>

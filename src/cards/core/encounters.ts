@@ -1,13 +1,15 @@
-export const solo = [
+import { requiredAt } from '../../engine/table'
+import { controllerOf } from '../../engine/cards'
+export const solo: Hooks<"solo", "reveal"> = [
   [[73], function* soloKingSpider({ exhaust }, { c }) {
     yield* exhaust(1, c.name);
   }],
   [[75], function* soloUngoliantsSpawn({ modify, questers }) {
     questers().forEach((k) => modify(k, "w", -1, 75));
   }],
-  [[78], function* soloEyesoftheForest({ note, pull }, { S }) {
+  [[78], function* soloEyesoftheForest({ note, take }, { S }) {
     let events = S.hand.filter((k) => k.type === "Event");
-    for (let k of events) S.bin.push(pull(S.hand, k));
+    for (let k of events) S.bin.push(take(S.hand, k));
     if (events.length) note("Peristiwa dibuang · " + events.map((x) => x.name).join(", "));
   }],
   [[79], function* soloCaughtinaWeb({ attach, heroes, pick, previewChoice, printedGear }, { c, flags }) {
@@ -39,10 +41,10 @@ export const solo = [
     if (S.threat >= 35) yield* splash([...S.team], 1, c.name);
   }],
   [[106], function* soloPursuedbyShadow({ C, questers, threat }, { S }) {
-    threat(S.team.length - questers().length, C[106].name);
+    threat(S.team.length - questers().length, requiredAt(C, 106).name);
   }],
-  [[107], function* soloTreacherousFog({ fogEffect, pick, pull }, { S, c }) {
-    if (fogEffect() && S.threat >= 35 && S.hand.length) S.bin.push(pull(S.hand, yield* pick(c.name, "Buang satu kartu tangan.", S.hand)));
+  [[107], function* soloTreacherousFog({ fogEffect, pick, take }, { S, c }) {
+    if (fogEffect() && S.threat >= 35 && S.hand.length) S.bin.push(take(S.hand, yield* pick(c.name, "Buang satu kartu tangan.", S.hand)));
   }],
   [[111], function* soloUndertheShadow(_, { S }) {
     S.bonus++;
@@ -60,7 +62,7 @@ export const solo = [
     else S.team.filter((k) => k.d).forEach((k) => k.t = true);
   }]
 ];
-export const team = [
+export const team: Hooks<"team", "reveal"> = [
   [[73], function* teamKingSpider({ exhaust2 }, { t, ps }) {
     for (let p of ps) yield* exhaust2(p, 1, t);
   }],
@@ -68,10 +70,10 @@ export const team = [
     questers().forEach((h) => modify(h, "w", -1, i));
     tell("Ungoliant’s Spawn menurunkan tekad setiap peserta misi sebesar 1.", 75);
   }],
-  [[78], function* teamEyesoftheForest({ pull, seat, toss }, { ps }) {
+  [[78], function* teamEyesoftheForest({ take, seat, toss }, { ps }) {
     for (let p of ps) {
       let s = seat(p);
-      for (let x of s.hand.filter((x2) => x2.type === "Event")) toss(pull(s.hand, x));
+      for (let x of s.hand.filter((x2) => x2.type === "Event")) toss(take(s.hand, x));
     }
   }],
   [[79], function* teamCaughtinaWeb({ attach2, ownH, pick, player, previewChoice, printedGear, seat }, { c, t, first, ps, flags }) {
@@ -102,15 +104,15 @@ export const team = [
     for (let _ of ps) yield* reveal2();
   }],
   [[105], function* teamEvilStorm({ seat, splash2 }, { S, t }) {
-    yield* splash2(S.team.filter((h) => seat(h.ctrl).threat >= 35), 1, t);
+    yield* splash2(S.team.filter((h) => seat(controllerOf(h)).threat >= 35), 1, t);
   }],
   [[106], function* teamPursuedbyShadow({ mine, threat2 }, { t, ps }) {
     for (let p of ps) threat2(p, mine(p).filter((h) => !h.q).length, t);
   }],
-  [[107], function* teamTreacherousFog({ fogEffect, pick, pull, seat, toss }, { t, ps }) {
+  [[107], function* teamTreacherousFog({ fogEffect, pick, take, seat, toss }, { t, ps }) {
     if (fogEffect()) for (let p of ps) {
       let s = seat(p);
-      if (s.threat >= 35 && s.hand.length) toss(pull(s.hand, yield* pick(p, t, "Buang satu kartu.", s.hand)));
+      if (s.threat >= 35 && s.hand.length) toss(take(s.hand, yield* pick(p, t, "Buang satu kartu.", s.hand)));
     }
   }],
   [[111], function* teamUndertheShadow(_, { S, ps }) {

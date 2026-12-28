@@ -131,10 +131,42 @@ function test() {
     S.loc=card(O.eaves)
     assert(oathCannotCancel(O.upon,true));assert(oathCannotCancel(83))
     S.loc=null
+    // Shadow Key is a forced wound, never Hill Troll combat damage.
+    if(n>1){
+      t.init2(cfg)
+      S.setting=false
+      // Resources follow eligible heroes at the current table. A teammate
+      // or an ally cannot cover the cost of Wandering Took.
+      const target=S.team[0], next=S.team[1], other=coop.ownH(1)[0]
+      const took=t.piece(57,0), ally=t.piece(58,0)
+      S.players[0].hand=[took]
+      S.team.push(ally)
+      target.r=1
+      other.r=ally.r=4
+      assert.match(coop.reason(0,took,true),/belum cukup/)
+      assert.match(coop.reason(1,took,true),/ikon bekal/)
+      next.r=1
+      assert.equal(coop.reason(0,took,true),'')
+      run(t.use2(0,took))
+      assert(S.team.includes(took))
+      assert.deepEqual([target.r,next.r,other.r,ally.r],[0,0,4,4])
+      run(t.attach2(target,card(117)))
+      beginRound12(6)
+      run(t.refresh2())
+      assert.equal(target.d,1)
+      const wound=roundBooks12.get(S)[0].events.find(x=>x.type==='wound')
+      assert.equal(wound.source,C[117].name)
+      assert.equal(wound.p,0)
+      assert(!S.scar)
+      assert.throws(()=>engineCore.controllerOf(card(117)),/pengendali/)
+      assert.throws(()=>engineCore.ownerOf(card(117)),/pemilik/)
+      S.sc=3
+      S.loc=card(O.eaves)
+    }
     markSession(cfg,{rules:14})
     assert(oathCannotCancel(O.upon,true))
     assert.equal(def(pillar),0)
   }
-  console.log('v1.3.4 · modifiers, previews, control, duration, interrupts and replacement effects passed (1–4P)')
+  console.log('v1.3.6 · Shadow Key source, modifiers, previews, control, duration, interrupts and replacement effects passed (1–4P)')
 }
 new Function('data','assert','app',src+'\n('+test.toString()+')()')(data,assert,{addEventListener(){}})

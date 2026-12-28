@@ -2,7 +2,7 @@
 
 **Target v2.0** · Satu aplikasi offline untuk bermain solo atau kooperatif 2–4 pemain, menyusun dek lintas produk, memindahkan progres tim dengan aman, dan menuntaskan perjalanan dari The Fellowship of the Ring hingga The Return of the King. Mirkwood Paths, Angmar Awakened, Dream-chaser dan Ered Mithrin tetap punya jurnal masing-masing.
 
-**Posisi saat ini** · [v1.3 hasil audit](https://github.com/kampretopalso/lotr-lcg/commit/214078b6a024e004c7a6a0a02f92aa5e8e39ba88) menjadi pembanding tetap. Pengembangan berlanjut di [engine/typescript](https://github.com/kampretopalso/lotr-lcg/tree/engine/typescript). Lima tahap migrasi mendahului aktivasi Dwarves of Durin. Setiap tahap harus tetap menghasilkan satu berkas HTML yang bisa dimainkan tanpa koneksi internet.
+**Posisi saat ini** · [v1.3 hasil audit](https://github.com/kampretopalso/lotr-lcg/commit/214078b6a024e004c7a6a0a02f92aa5e8e39ba88) menjadi pembanding tetap. Pengembangan berlanjut di [engine/typescript](https://github.com/kampretopalso/lotr-lcg/tree/engine/typescript). Enam tahap migrasi mendahului aktivasi Dwarves of Durin. Setiap tahap harus tetap menghasilkan satu berkas HTML yang bisa dimainkan tanpa koneksi internet.
 
 ## Fondasi engine sebelum ekspansi hero
 
@@ -13,6 +13,7 @@
 | **1.3.3** | **Lulus uji teknis di cabang migrasi.** [Alur bersama](MESIN-1.3.3.md) mengatur tujuh fase, giliran persiapan dan keputusan. Langkah tambahan dapat dipasang di setiap fase. | [Empat sesi](tests/sessions.cjs) menang berselang-seling tanpa mengubah sesi di layar. Pilihan pemain pertama, serah perangkat, Sentinel dan Ranged tetap berfungsi. Jurnal v1.3 hingga v1.3.2 diuji terpisah. |
 | **1.3.4** | **Lulus uji teknis di cabang migrasi.** [Statistik dan efek](EFEK-1.3.4.md) menyatukan sumber angka, durasi, tipe dan kontrol, larangan, kekebalan, pembatalan, penggantian serta antrean Forced dan Response. | [Uji 1–4 pemain](tests/effects.cjs) memeriksa pratinjau dan hasil. [Uji luka dan bayangan](test-damage.cjs) serta [rekaman kampanye](test-mirkwood.cjs) memeriksa urutan keputusan. Bab baru memakai aturan 15. Simpanan lama mempertahankan aturan asal. |
 | **1.3.5** | **Lulus uji teknis di cabang migrasi.** [Modul efek dan hasil audit](MODUL-1.3.5.md) mencakup Core Set dan The Dark of Mirkwood. | [Audit mesin](scripts/audit-135.cjs) cocok pada 4.993 keputusan. Enam kemenangan bab V, 431 pemulihan, 35 pemindahan jurnal dan uji Chrome offline lulus. Hasil performa, ukuran HTML dan batas uji layar dicatat. |
+| **1.3.6** | **Lulus uji teknis di cabang migrasi.** [Migrasi mesin TypeScript](MESIN-1.3.6.md) mencakup sesi solo, kooperatif dan semua modul kartu. | Pengujian mencakup 31 pemeriksaan, 431 pemulihan, 42 jurnal lintas versi dan perbandingan 4.993 keputusan dengan v1.3.5. |
 
 **Prinsip migrasi** · Pertahankan data jurnal, urutan pilihan dan kocokan selama migrasi. Bila koreksi aturan mengubah jalur permainan, sediakan pembaca versi lama dan uji khusus. Bandingkan hasil dengan acuan tetap sebelum menggabungkan cabang. Mekanik khusus seperti Sailing dan dek gua masuk bersama ekspansinya.
 
@@ -43,7 +44,7 @@
 
 ## Persiapan tiap ekspansi
 
-1. Tuntaskan lima tahap migrasi dan tinjau hasilnya sebelum mengaktifkan paket hero pertama.
+1. Gunakan hasil migrasi v1.3.6 sebagai acuan sebelum mengaktifkan paket hero pertama. Pertahankan pengujian simpanan lama saat menambah kartu.
 2. Mulai v1.4 dengan satu dek Dwarves of Durin. Gunakan identitas produk dan nomor cetakan untuk membedakan kartu yang judulnya sama. Tinjau catatan koreksi dalam [kajian inventaris](KAJIAN-EKSPANSI.md) sebelum mengaktifkan efek.
 3. Untuk setiap paket, cocokkan teks asli, terjemahan, jumlah, persiapan, biaya, sasaran, waktu pemicu dan batas pemakaian. Rekam contoh legal dan ilegal, lalu uji simpan dan muat tepat sebelum dan setelah keputusan. Ulangi uji pada mode solo, 2–4 pemain, Mudah dan Standar jika disediakan skenario.
 

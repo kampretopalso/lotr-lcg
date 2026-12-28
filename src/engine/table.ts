@@ -67,3 +67,11 @@ export function playerOrder(players: readonly Player[], from: number): Seat[] {
 export function netHits(power: number, armor: number): number {
   return Math.max(0, power - armor)
 }
+
+// Used only for required entries, e.g. an active seat or a printed card.
+// Optional targets and empty piles are handled by the caller.
+export function requiredAt<T>(items: readonly T[], index: number): T {
+  const entry = items[index]
+  if (entry === undefined) throw new RangeError('Indeks di luar daftar · ' + index)
+  return entry
+}

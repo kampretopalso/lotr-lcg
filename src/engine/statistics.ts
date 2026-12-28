@@ -31,8 +31,8 @@ interface Context {
   goblins: boolean
   fog: number
   modern: boolean
-  target?: Unit
-  defenders?: readonly Unit[]
+  target?: Unit | undefined
+  defenders?: readonly Unit[] | undefined
 }
 function count(c: Unit, id: number) {
   let total = 0

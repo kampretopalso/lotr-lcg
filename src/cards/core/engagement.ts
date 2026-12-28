@@ -1,5 +1,5 @@
-import { M } from "../mirkwood/ids.js";
-export function* do_engage({ applyEffect, damage, exhaust, fx, heroes, note, pick, pull, sharedGoblins, soloOath, soloPaths }, S, e) {
+import { M } from "../mirkwood/ids";
+export function* do_engage({ applyEffect, damage, exhaust, fx, heroes, note, pick, pull, sharedGoblins, soloOath, soloPaths }: SoloAPI, S: GameState, e: Unit): Step {
   pull(S.stage, e);
   S.fight.push(e);
   e.eng = true;
@@ -11,7 +11,7 @@ export function* do_engage({ applyEffect, damage, exhaust, fx, heroes, note, pic
   if (e.i === M.stalk) soloPaths.stalk();
   if (sharedGoblins()) yield* soloOath.engaged(e, 0);
 }
-export function* engage2({ cue, exhaust2, hurt2, label, live, ownH, pick, pull, sharedGoblins, teamOath, teamPaths, tell }, S, e, p) {
+export function* engage2({ cue, exhaust2, hurt2, label, live, ownH, pick, pull, sharedGoblins, teamOath, teamPaths, tell }: TeamAPI, S: GameState, e: Unit, p: Seat): Step {
   if (!live(p)) return;
   pull(S.stage, e);
   pull(S.fight, e);

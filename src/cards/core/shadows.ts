@@ -1,4 +1,4 @@
-export const solo = [
+export const solo: Hooks<"solo", "shadow"> = [
   [[73], function* soloKingSpider({ exhaust }, { s, un }) {
     yield* exhaust(un ? 2 : 1, s.name);
   }],
@@ -28,14 +28,14 @@ export const solo = [
       S.wolves.push(s);
       return;
     }
-    const keys = ["attacking", "extra", "ignore", "oathRepeat", "oathReturn", "returnOnKill", "threatOnHit"];
-    const parent = keys.map((k) => [k, S[k], Object.hasOwn(S, k)]);
+    const keys = ["attacking", "extra", "ignore", "oathRepeat", "oathReturn", "returnOnKill", "threatOnHit"] as const;
+    const parent = keys.map((k) => [k, S[k], Object.hasOwn(S, k)] as const);
     note("Wolf Rider menyela serangan " + e.name + ".");
     try {
       yield* enemyAttack(s, true);
       if (!S.ed.includes(s)) S.wolves.push(s);
     } finally {
-      for (const [key, value, exists] of parent) if (exists) S[key] = value;
+      for (const [key, value, exists] of parent) if (exists) Object.assign(S, { [key]: value });
       else delete S[key];
     }
     note("Lanjutkan serangan " + e.name + ".");
@@ -79,7 +79,7 @@ export const solo = [
     hurt().forEach((h) => h.t = true);
   }]
 ];
-export const team = [
+export const team: Hooks<"team", "shadow"> = [
   [[73], function* teamKingSpider({ exhaust2 }, { p, t, u }) {
     yield* exhaust2(p, u ? 2 : 1, t);
   }],

@@ -85,7 +85,8 @@ function isolatedGame(source,digest) {
 // Transfer journals mid-game via the actual export and import code, running
 // each version in its own context. Digest the entire game across the boundary.
 const v134 = '2e458a1fb0b233218d2691d5153ff92f0a796bc8';
-const inputs=checkJournals?[base,'0ae1c8a874fa9e09cfe241ea7e2cc1dc3a49c8d3','2903264364f453df6fd64ae75347254ff5200dd6','2d31d494494677ac082288fff96458ba1a14d6fa',v134]:[null];
+const v135 = 'e0b32eb8a59a7127f758bfc57b207457c10f961d';
+const inputs=checkJournals?[base,'0ae1c8a874fa9e09cfe241ea7e2cc1dc3a49c8d3','2903264364f453df6fd64ae75347254ff5200dd6','2d31d494494677ac082288fff96458ba1a14d6fa',v134,v135]:[null];
 for (const sha of inputs) {
   const historical=sha && script(fromGit(sha,bundle));
   result.games=[];
@@ -104,7 +105,7 @@ for (const sha of inputs) {
   const expected=JSON.parse(fs.readFileSync(fixture,'utf8'));
   // Standard games started on v1.3.4 or later use rules 15. Older exports
   // must keep their original rules. Compare all decisions to the same fixture.
-  if (sha === v134 || (!sha && !reference)) {
+  if (sha === v135 || sha === v134 || (!sha && !reference)) {
     for (const game of expected.games) if (game.rules===14) game.rules=15;
   }
   assert.deepEqual(result,expected);

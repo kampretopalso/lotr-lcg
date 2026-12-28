@@ -1,12 +1,12 @@
 {
   "name": "lotr-lcg",
   "private": true,
-  "version": "1.3.5",
+  "version": "1.3.6",
   "scripts": {
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.cards.json",
+    "typecheck": "tsc --noEmit",
     "build": "node build.cjs",
     "test": "node scripts/test.cjs",
-    "audit:engine": "node scripts/audit-135.cjs"
+    "audit:engine": "node scripts/audit-135.cjs --v135"
   },
   "devDependencies": {
     "esbuild": "0.27.3",

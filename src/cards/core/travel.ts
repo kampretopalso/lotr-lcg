@@ -1,8 +1,9 @@
-export function* do_travel({ applyEffect, by, caused, cue, draw, explain, fx, heroes, locations, match, note, orc, pick, priorRules, progress, pull, rand, ready, response, reveal, soloCave, soloOath, tired, untap, yes }, S) {
+import { requiredAt } from '../../engine/table'
+export function* do_travel({ applyEffect, by, caused, cue, draw, explain, fx, heroes, locations, match, note, orc, pick, priorRules, progress, take, rand, ready, response, reveal, soloCave, soloOath, tired, untap, yes }: SoloAPI, S: GameState): Step {
   if (S.loc) return;
   let a = locations().filter((l2) => (S.sc !== 4 || soloCave.canTravel(l2)) && (S.sc !== 3 || soloOath.canTravel(l2)) && (l2.i !== 76 || heroes().some((k) => !k.t)) && (l2.i !== 85 || S.hand.length >= 2) && (l2.i !== 77 || S.enc.length || priorRules()));
   let required = a.filter(by(99));
-  let l = (required.length > 1 ? yield* pick("The East Bight", "Perjalanan wajib. Pilih salah satu lokasi ini.", required) : required[0]) || (yield* pick("Pilih lokasi", "Lokasi aktif berhenti menyumbang ancaman. Selesaikan lokasinya sebelum maju di misi.", a, true, (c) => c.quest_points - c.p + " langkah"));
+  let l = (required.length > 1 ? yield* pick("The East Bight", "Perjalanan wajib. Pilih salah satu lokasi ini.", required) : required[0]) || (yield* pick("Pilih lokasi", "Lokasi aktif berhenti menyumbang ancaman. Selesaikan lokasinya sebelum maju di misi.", a, true, (c) => (c.quest_points ?? 0) - c.p + " langkah"));
   if (!l) return;
   if (S.sc === 4) yield* soloCave.travelCost(l);
   if (S.sc === 3) yield* soloOath.travelCost(l);
@@ -11,14 +12,14 @@ export function* do_travel({ applyEffect, by, caused, cue, draw, explain, fx, he
     applyEffect(76, () => h.t = true, "Biaya perjalanan");
   }
   if (l.i === 85) applyEffect(85, () => {
-    for (let i = 0; i < 2; i++) S.bin.push(S.hand.splice(Math.floor(rand() * S.hand.length), 1)[0]);
+    for (let i = 0; i < 2; i++) S.bin.push(S.hand.splice(Math.floor(rand() * S.hand.length), 1)[0]!);
     note(l.name + " · Buang " + S.bin.slice(-2).map((x) => x.name).join(" dan "));
   }, "Biaya perjalanan");
   if (l.i === 77) {
     explain(l.name, "Biaya perjalanan", ["Buka kartu pertemuan sebelum menjadikan lokasi ini aktif."], l.effect_summary, l.i);
     yield* reveal();
   }
-  S.loc = pull(S.stage, l);
+  S.loc = take(S.stage, l);
   cue("travel", l);
   note("Berjalan ke " + l.name + ".");
   fx("ready", l);
@@ -35,17 +36,17 @@ export function* do_travel({ applyEffect, by, caused, cue, draw, explain, fx, he
     yield* caused(61, progress(2, l));
   }
 }
-export function* travel2({ C, actions, by, cue, draw2, free, locations, match, mine, orc2, order, ownH, pick, progress2, pull, rand, response2, reveal2, risk, seat, teamCave, teamOath, tell, tired, toss, yn }, S) {
+export function* travel2({ C, actions, by, cue, draw2, free, locations, match, mine, orc2, order, ownH, pick, progress2, take, rand, response2, reveal2, risk, seat, teamCave, teamOath, tell, tired, toss, yn }: TeamAPI, S: GameState): Step {
   if (!S.loc) {
     let p = S.first, s = seat(p), ls = locations().filter((l2) => (S.sc !== 4 || teamCave.canTravel(l2)) && (S.sc !== 3 || teamOath.canTravel(l2)) && (l2.i !== 76 || order().every((j) => ownH(j).some((h) => !h.t))) && (l2.i !== 85 || s.hand.length >= 2) && (l2.i !== 77 || S.enc.length));
-    let must = ls.filter(by(99)), l = yield* pick(p, "Pilih lokasi", must.length ? "The East Bight wajib dikunjungi." : "Pemain pertama memilih tujuan bersama.", must.length ? must : ls, !must.length, (c) => risk(c) + " ancaman · " + (c.quest_points - c.p) + " kemajuan tersisa");
+    let must = ls.filter(by(99)), l = yield* pick(p, "Pilih lokasi", must.length ? "The East Bight wajib dikunjungi." : "Pemain pertama memilih tujuan bersama.", must.length ? must : ls, !must.length, (c) => risk(c) + " ancaman · " + ((c.quest_points ?? 0) - c.p) + " kemajuan tersisa");
     if (l) {
       if (S.sc === 4 && !(yield* teamCave.travelCost(l))) return;
       if (S.sc === 3) yield* teamOath.travelCost(l);
       if (l.i === 76) for (let j of order()) (yield* pick(j, l.name, "Lelahkan satu pahlawanmu.", ownH(j).filter((h) => !h.t))).t = true;
-      if (l.i === 85) for (let k = 0; k < 2; k++) toss(s.hand.splice(Math.floor(rand() * s.hand.length), 1)[0]);
+      if (l.i === 85) for (let k = 0; k < 2; k++) toss(s.hand.splice(Math.floor(rand() * s.hand.length), 1)[0]!);
       if (l.i === 77) yield* reveal2();
-      S.loc = pull(S.stage, l);
+      S.loc = take(S.stage, l);
       cue("travel", l);
       tell("Lokasi aktif · " + l.name, l.i);
       if (S.sc === 3) yield* teamOath.traveled(l);
@@ -59,7 +60,7 @@ export function* travel2({ C, actions, by, cue, draw2, free, locations, match, m
       for (let j of order()) {
         let a = () => free(j).filter((h) => match(h, "Spirit"));
         while (S.loc && a().length && (yield* response2(61, "Tambahkan 2 kemajuan dengan melelahkan karakter Spirit.", [j]))) {
-          (yield* pick(j, C[61].name, "Lelahkan karakter Spirit.", a())).t = true;
+          (yield* pick(j, requiredAt(C, 61).name, "Lelahkan karakter Spirit.", a())).t = true;
           yield* progress2(2, l);
         }
       }

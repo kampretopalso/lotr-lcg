@@ -16,13 +16,13 @@ Tidak ada perubahan aturan, urutan pilihan atau isi dek yang disengaja. Perubaha
 | [Core Set](src/cards/core) | Aksi, peristiwa, sekutu, sasaran, pertemuan, perjalanan, misi, respons, pertempuran, kartu yang meninggalkan meja dan bayangan. |
 | [The Dark of Mirkwood](src/cards/mirkwood) | Efek khas The Oath dan The Caves of Nibin-Dûm, serta aturan Mirkwood Paths, bantuan dan beban. |
 | [Urutan efek](src/cards/timing.js) | Pemicu bersama saat akhir pertempuran, akhir ronde dan penyelesaian bayangan. |
-| [Mesin sesi](engine.js) dan [perhitungan](src/engine/statistics.ts) | Mengatur giliran, menyediakan keadaan meja, membuka kesempatan respons dan menghitung statistik. Sejumlah pengecualian yang berkaitan langsung dengan pembayaran, larangan, kemenangan dan simpanan lama tetap berada di lapisan ini. |
+| [Mesin sesi v1.3.5](https://github.com/kampretopalso/lotr-lcg/blob/e0b32eb8a59a7127f758bfc57b207457c10f961d/engine.js) dan [perhitungan](src/engine/statistics.ts) | Mengatur giliran, menyediakan keadaan meja, membuka kesempatan respons dan menghitung statistik. Sejumlah pengecualian yang berkaitan langsung dengan pembayaran, larangan, kemenangan dan simpanan lama tetap berada di lapisan ini. |
 
 Lima kelompok pemicu terdaftar meliputi masuk meja, memainkan peristiwa, membuka kartu, menggunakan aksi dan menyelesaikan bayangan. Ada 114 pasangan kartu dan pemicu solo serta 115 kooperatif. Selisihnya berasal dari aksi **Wandering Took** yang membutuhkan pemain lain. Satu kartu dapat mempunyai beberapa pemicu. Efek berkelanjutan dan respons fase dihitung terpisah.
 
 Untuk menambah kartu, cocokkan identitas cetak dengan katalog, lalu pilih indeks yang dipakai saat bermain. Cetakan ulang dengan aturan sama memakai indeks efek yang sama. Daftarkan pemicu pada modul produknya dan uji kedua mode, termasuk saat efek dibatalkan atau sasarannya sudah pergi. Daftar fungsi tetap sama selama sesi. Fungsi menerima meja yang sedang berjalan agar simulasi dan permainan di layar tidak berbagi keadaan.
 
-Mesin inti dan pendaftaran pemicu memakai TypeScript ketat. Modul efek memakai JavaScript dengan [pemeriksaan tipe](tsconfig.cards.json). [Proses build](scripts/engine-source.cjs) menyatukan keduanya untuk simulasi dan HTML offline.
+Mesin inti dan pendaftaran pemicu memakai TypeScript ketat. Modul efek memakai JavaScript dengan [pemeriksaan tipe](https://github.com/kampretopalso/lotr-lcg/blob/e0b32eb8a59a7127f758bfc57b207457c10f961d/tsconfig.cards.json). [Proses build](scripts/engine-source.cjs) menyatukan keduanya untuk simulasi dan HTML offline.
 
 ## Hasil pengujian
 
@@ -66,5 +66,5 @@ npm ci
 npm test
 node tests/parity.cjs --verify-v13
 node tests/parity.cjs --verify-journals
-npm run audit:engine
+node scripts/audit-135.cjs
 ```

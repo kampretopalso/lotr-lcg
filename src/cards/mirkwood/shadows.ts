@@ -1,5 +1,5 @@
-import { O, B, M } from "./ids.js";
-export const solo = [
+import { O, B, M } from "./ids";
+export const solo: Hooks<"solo", "shadow"> = [
   [[M.stalk], function* soloStalkingGoblin({ soloPaths }, { s, e }) {
     soloPaths.shadow(e, s);
   }],
@@ -10,7 +10,7 @@ export const solo = [
     yield* soloCave.shadow(0, s, e, defs, S);
   }]
 ];
-export const team = [
+export const team: Hooks<"team", "shadow"> = [
   [[O.spiders, O.great, O.speed, O.troop, O.runners, O.upon, O.eyes, O.arrows], function* teamSpidersofMirkwood({ teamOath }, { s, p, u, ctx }) {
     yield* teamOath.shadow(s, p, u, ctx);
   }],

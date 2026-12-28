@@ -2,7 +2,7 @@ import type { Prompt } from './flow'
 
 export type Trigger = 'enter' | 'play' | 'action' | 'reveal' | 'shadow'
 type Handler<A, C> = (api: A, context: C) => Generator<Prompt, unknown, number>
-type Group<A, C> = readonly [readonly number[], Handler<A, C>]
+export type Group<A, C> = readonly [readonly number[], Handler<A, C>]
 
 // A hook belongs to the canonical runtime index, never the display name or
 // physical copy. A card can register several triggers but only once per window.

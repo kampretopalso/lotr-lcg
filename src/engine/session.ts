@@ -6,7 +6,7 @@ import { answer } from './decisions'
 type State = (Solo | Cooperative) & {
   q: number
   progress: number
-  end?: {win: boolean; msg: string}
+  end?: {win: boolean; msg: string} | null
 }
 type Turn = IteratorResult<Prompt, void>
 

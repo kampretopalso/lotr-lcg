@@ -85,7 +85,7 @@ const demo = `for(const printId of ['MEC103-001','MEC114-006']){
   const r=data.catalog.flatMap(p=>p.cards).find(c=>c.printId===printId);
   C.push({...C[0],name:r.name,sphere:r.sphere,id:printId,source:{number:printId,name:r.name}});
 }`;
-run(script.replace('const pool132=',demo+'\nconst pool132='),function(){
+run(script.replace(/const\s+pool132\s*=/,demo+'\n$&'),function(){
   assert.deepEqual(heroIds.slice(-2),[190,191]);
   validateHeroes([0,1,190]);
   assert.throws(()=>validateHeroes([0,190,191]));

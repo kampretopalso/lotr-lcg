@@ -43,3 +43,14 @@ export function makeCard(
 export function forSeat(card: Card, seat: Seat): Card {
   return Object.assign(card, { owner: seat, ctrl: seat })
 }
+
+// Encounter cards have no controller in staging. Only ask for a seat when
+// a player actually owns or controls the card in this window.
+export function controllerOf(card: Card): Seat {
+  if (card.ctrl == null) throw Error('Kartu tanpa pengendali · ' + card.name)
+  return card.ctrl
+}
+export function ownerOf(card: Card): Seat {
+  if (card.owner == null) throw Error('Kartu tanpa pemilik · ' + card.name)
+  return card.owner
+}
