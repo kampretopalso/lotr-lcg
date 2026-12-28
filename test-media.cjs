@@ -21,15 +21,15 @@ const run=new Function('assert','document','window','localStorage','bank',js+`
   assert(modal.innerHTML.includes('fullArt artNo'+i));
   assert(!modal.innerHTML.includes('undefined'));
  }
- galleryFilter='the dark of mirkwood';
- assert.equal(galleryCards().length,51);assert(paintGallery().includes('oathMark'));
- for(const [,i] of galleryCards()){
+ galleryState.status='active';galleryState.query='the dark of mirkwood';
+ assert.equal(galleryCards().length,51);assert(paintGallery().includes('printMark'));
+ for(const {runtime:i} of galleryCards()){
   viewArt(i);assert(modal.innerHTML.includes('MEC102-'));assert(!modal.innerHTML.includes('undefined'))
  }
- galleryFilter='the caves of nibin-dum';
+ galleryState.query='the caves of nibin-dum';
  assert.equal(galleryCards().length,35);
- galleryFilter='eowyn';
- assert.deepEqual(galleryCards().map(([,i])=>i),[6]);
+ galleryState.query='eowyn';
+ assert.deepEqual(galleryCards().map(c=>c.runtime),[6]);
  const used=new Set(['card_hover','handoff_open','ui_click','ui_save']);
  playSound=name=>{assert(bank[name],name);used.add(name)};
  unlocked=true;

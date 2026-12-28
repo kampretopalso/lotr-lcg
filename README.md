@@ -2,13 +2,17 @@
 
 Permainan kartu berbahasa Indonesia untuk 1–4 pemain di satu perangkat. Tersedia mode solo, kooperatif bergantian, lima skenario mandiri, Mirkwood Paths lima bab, mini-kampanye dua bab, penyusun dek, dan latihan satu ronde.
 
-[Panduan jurnal dan audit v1.3](JURNAL-1.3.md) · [Hasil uji kooperatif bab V](UJI-BAB-V.md) · [Status v1.2 dan usulan sampai v2.0](ROADMAP-2.0.md)
+[Panduan jurnal dan audit v1.3](JURNAL-1.3.md) · [Hasil uji kooperatif bab V](UJI-BAB-V.md) · [Roadmap hingga v2.0](ROADMAP-2.0.md)
 
-## v1.3.1 · Fondasi TypeScript
+## v1.3.2 · Katalog kartu universal
 
-Unduh [HTML v1.3.1 uji](dist/LOTR-Dark-of-Mirkwood.html) dari cabang ini dan buka di browser. Satu berkas memuat aturan, tampilan, ilustrasi dan audio. Untuk membawa kampanye dari v1.3, gunakan **Simpan / Muat → Ekspor** pada versi asal lalu **Impor jurnal → Simpan salinan** pada versi uji. Simpanan lokal dapat terpisah bila alamat berkas berubah.
+Unduh [HTML v1.3.2 uji](dist/LOTR-Dark-of-Mirkwood.html), buka di browser, lalu pilih **Koleksi kartu**. Cari `dain` untuk melihat dua versi Dáin Ironfoot atau pilih **Semua jenis → Hero** untuk menelusuri 73 cetakan hero. [Panduan katalog](KATALOG-1.3.2.md) menjelaskan filter, stok, cetakan ulang dan kartu unik.
 
-Cabang `engine/typescript` memulai [lima tahap migrasi](ROADMAP-2.0.md#fondasi-engine-sebelum-ekspansi-hero) dari [versi audit v1.3](https://github.com/kampretopalso/lotr-lcg/tree/214078b6a024e004c7a6a0a02f92aa5e8e39ba88). Versi ini mempertahankan lima skenario, koleksi, format ekspor jurnal dan urutan pilihan. Target berikutnya adalah katalog lintas produk pada v1.3.2.
+Dari 1.193 cetakan di 15 produk, 189 sudah aktif. Sebanyak 1.004 cetakan lain masih berstatus **Pratinjau** dengan teks asli bahasa Inggris. Pemilihan hero tetap menyediakan 12 hero inti sampai ekspansi masing-masing aktif.
+
+Satu berkas memuat aturan, tampilan, ilustrasi dan audio. Untuk membawa kampanye dari v1.3 atau v1.3.1, gunakan **Simpan / Muat → Ekspor** pada versi asal lalu **Impor jurnal → Simpan salinan** pada versi uji. Simpanan lokal dapat terpisah bila alamat berkas berubah.
+
+Cabang `engine/typescript` memulai [lima tahap migrasi](ROADMAP-2.0.md#fondasi-engine-sebelum-ekspansi-hero) dari [versi audit v1.3](https://github.com/kampretopalso/lotr-lcg/tree/214078b6a024e004c7a6a0a02f92aa5e8e39ba88). Versi ini mempertahankan lima skenario, format ekspor jurnal dan urutan pilihan. Target berikutnya pada v1.3.3 adalah menyatukan alur solo dan kooperatif serta memisahkan kondisi antarpermainan.
 
 ## Mirkwood Paths · Lima bab
 
@@ -80,12 +84,13 @@ Buka [server lokal](http://127.0.0.1:5197/). Jalankan kembali perintah build set
 
 Jalankan `npm test` setelah `npm ci` untuk membangun HTML dan menjalankan seluruh rangkaian. Proses berhenti pada kegagalan pertama.
 
-[Uji pembanding](tests/parity.cjs) memutar ulang tujuh kemenangan bab I dengan total 1.067 keputusan. Empat permainan menggunakan skema rekaman 11 untuk 1–4 pemain dan tiga menggunakan skema 14 untuk tim 2–4 pemain. Setiap langkah merekam urutan dek, tangan, kondisi kartu, kemajuan, fase, pemain serta pilihan. Ringkasannya harus cocok dengan [acuan v1.3](tests/reference-v1.3.json). Jalankan `node tests/parity.cjs --verify-v13` untuk memeriksa acuan terhadap commit asli bila riwayat Git tersedia. Pengujian rutin hanya memerlukan berkas lokal.
+[Uji pembanding](tests/parity.cjs) memutar ulang tujuh kemenangan bab I dengan total 1.067 keputusan. Empat permainan menggunakan skema rekaman 11 untuk 1–4 pemain dan tiga menggunakan skema 14 untuk tim 2–4 pemain. Setiap langkah merekam urutan dek, tangan, kondisi kartu, kemajuan, fase, pemain serta pilihan. Ringkasannya harus cocok dengan [acuan v1.3](tests/reference-v1.3.json). Jalankan `node tests/parity.cjs --verify-v13` untuk memeriksa acuan terhadap commit asli bila riwayat Git tersedia. Untuk menguji pemindahan 14 jurnal dari dua versi terdahulu di tengah bab, jalankan `node tests/parity.cjs --verify-journals` pada repositori yang memuat kedua commit tersebut. Pengujian rutin hanya memerlukan berkas lokal.
 
 Untuk menjalankan pemeriksaan satu per satu setelah build, gunakan perintah berikut.
 
 ```sh
 node tests/engine.cjs
+node tests/catalog.cjs
 node tests/parity.cjs
 node test-journal.cjs
 node test-damage.cjs

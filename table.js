@@ -34,7 +34,11 @@ function resizeParty(n){
  let b=lobby;
  while(b.seats.length<n){
  const used=b.seats.flatMap(s=>s.ids),preferred=b.seats.length===2?[3,5,7]:[2,8,10];
- const ids=[...new Set([...preferred,...C.slice(0,12).map((_,i)=>i)])].filter(i=>!used.includes(i)).slice(0,3);
+ const ids=[];
+ for(const i of [...preferred,...heroIds]){
+  if(pool132.isHero(i)&&!pool132.has([...used,...ids],i))ids.push(i);
+  if(ids.length===3)break
+ }
  b.seats.push(newDuoSeat(ids,b.sc))
  }
  b.seats.length=n;b.focus=Math.min(b.focus,n-1);if(b.first>=n)b.first=0;renderLobby()
@@ -51,7 +55,7 @@ function reserveFallback(){
  if(!previous)return;
  camp.personal??=seats.map(()=>0);
  const occupied=seats.flatMap(s=>s.ids);
- if(C.slice(0,12).some((_,i)=>!occupied.includes(i)&&!previous.flat().includes(i)&&!camp.fallen.includes(i)))return;
+ if(heroIds.some(i=>!pool132.has([...occupied,...previous.flat(),...camp.fallen],i)))return;
  seats.forEach((s,p)=>s.ids.forEach((v,j)=>{
  if(v!=null)return;
  let id=previous[p][j];s.ids[j]=id;camp.fallen=camp.fallen.filter(k=>k!==id);camp.personal[p]++;
@@ -67,16 +71,16 @@ function penalty2(){
 }
 function legalHero(p,j,i){
  let {previous,seats,camp}=lobby;
- if(seats.flatMap(s=>s.ids).includes(i)||camp?.fallen.includes(i))return false;
+ if(!pool132.isHero(i)||pool132.has(seats.flatMap(s=>s.ids),i)||pool132.has(camp?.fallen||[],i))return false;
  if(previous){
  let old=previous[p][j];if(i===old)return true;
  if(!camp.fallen.includes(old)&&seats.some(s=>s.ids.includes(null)))return false;
- if(previous.flat().includes(i))return false;
+ if(pool132.has(previous.flat(),i))return false;
  if(!camp.fallen.includes(old)&&old===seats[p].ids[j]&&seatChanges(p))return false
  }
  return true
 }
-const lobbyValid=()=>lobby.seats.every((s,p)=>!s.ids.includes(null)&&seatChanges(p)<=1&&deckStatus(s.ids,s.list).ready)&&new Set(lobby.seats.flatMap(s=>s.ids)).size===3*lobby.seats.length;
+const lobbyValid=()=>lobby.seats.every((s,p)=>!s.ids.includes(null)&&seatChanges(p)<=1&&deckStatus(s.ids,s.list).ready)&&pool132.distinct(lobby.seats.flatMap(s=>s.ids));
 function drawSeat(p){
  let s=lobby.seats[p],missing=s.ids.includes(null),st=missing?null:deckStatus(s.ids,s.list),pen=penalty2()+(lobby.camp?.personal?.[p]||0);
  return `<section class="seatPane d${p}">
@@ -98,7 +102,7 @@ function renderLobby(){
  const count=b.seats.length,slotCount=archiveRows().length;
  const names=['Dua','Tiga','Empat'];
  const seatTabs=b.seats.map((s,p)=>`<button class="seatTab d${p}" data-act="co-focus-${p}" aria-pressed="${p===b.focus}"><b>${icon(seatIcons[p])} Pemain ${p+1} ${b.first===p?icon('flag'):''}</b><span>${s.ids.map(i=>C[i]?.name||'Ganti hero').join(' · ')}</span><small>${s.ids.includes(null)?'Ganti hero gugur':!deckStatus(s.ids,s.list).ready?'Periksa dek':s.list.length+' kartu · '+(squadThreat(s.ids)+penalty2()+(b.camp?.personal?.[p]||0))+' ancaman'}</small></button>`).join('');
- app.innerHTML=`<div class="setupbar duoNav"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>KOOPERATIF · V1.3.1 UJI</small></div></div>
+ app.innerHTML=`<div class="setupbar duoNav"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>KOOPERATIF · V1.3.2 UJI</small></div></div>
  <div class="miniTools">${util('v8-home','home8','Menu utama')+dBtn('solo',icon('undo')+'Solo')+dBtn('archive',icon('book')+'Simpanan'+(slotCount?' · '+slotCount:''))+btn('v8-train',icon('flag')+'Latihan','quiet')+dBtn('help',icon('info')+'Cara bermain')}</div></div>
  <div class="dSetup">${setupHeading(prep?'Siapkan bab '+(chapterNo(b,b.sc)) :names[count-2]+' pemain, satu misi',prep?'Ganti hero gugur lebih dulu. Tiap pemain boleh menukar satu hero lain. Setiap pergantian menambah 1 ancaman awal untuk semua pemain.':'Pilih jumlah pemain, lalu tekan nama pemain untuk mengatur tiga hero dan deknya.')}
  ${prep?restoredBetween12():'<div class="playersBar">'+seg('co-size-',['2 pemain','3 pemain','4 pemain'],count-2)+'</div>'}
@@ -121,7 +125,7 @@ function renderLobby(){
 }
 function chooseHero2(p,j){
  let i=lobby.seats[p].ids[j];
- popup('Pemain '+(p+1)+' · '+(i!=null?'Ganti '+C[i].name:'Pilih pengganti'),`<p>Setiap hero hanya boleh dipakai satu pemain. ${lobby.previous?'Selesaikan penggantian hero gugur terlebih dahulu.':'Pilih hero rekan untuk bertukar. Dek otomatis kedua pemain akan menyesuaikan.'}</p><div class="coHeroes">${C.slice(0,12).map((c,k)=>`<button data-act="co-pick-${p}-${j}-${k}" class="${c.sphere}" ${legalHero(p,j,k)||bench(p,j,k)?'':'disabled'}>${badge(k)}<span><b>${c.name}</b><small>${c.sphere} · ${c.threat_cost} ancaman</small><small>${lobby.camp?.fallen.includes(k)?'Gugur':lobby.seats.some(s=>s.ids.includes(k))?(bench(p,j,k)?'Tukar dengan P':'Dipakai P')+(1+lobby.seats.findIndex(s=>s.ids.includes(k))):roles[k]}</small></span></button>`).join('')}</div>`,'coWide')
+ popup('Pemain '+(p+1)+' · '+(i!=null?'Ganti '+C[i].name:'Pilih pengganti'),`<p>Setiap hero hanya boleh dipakai satu pemain. ${lobby.previous?'Selesaikan penggantian hero gugur terlebih dahulu.':'Pilih hero rekan untuk bertukar. Dek otomatis kedua pemain akan menyesuaikan.'}</p><div class="coHeroes">${heroIds.map(k=>{const c=C[k];return `<button data-act="co-pick-${p}-${j}-${k}" class="${c.sphere}" ${legalHero(p,j,k)||bench(p,j,k)?'':'disabled'}>${badge(k)}<span><b>${c.name}</b><small>${c.sphere} · ${c.threat_cost} ancaman</small><small>${pool132.has(lobby.camp?.fallen||[],k)?'Gugur':lobby.seats.some(s=>s.ids.includes(k))?(bench(p,j,k)?'Tukar dengan P':'Dipakai P')+(1+lobby.seats.findIndex(s=>s.ids.includes(k))):heroRole(k)}</small></span></button>`}).join('')}</div>`,'coWide')
 }
 function duoLoad(file){
  if(!file||!Array.isArray(file.hist))throw Error('Simpanan tidak lengkap.');
@@ -149,7 +153,7 @@ function row2(a,empty='',hand=false){
  return `<div class="dRail ${hand?'dHand':''}">${a.length?a.map(c=>face2(c,hand)).join(''):`<small>${empty}</small>`}</div>`
 }
 function coHeader(p){
- return `<div class="coHeader"><div class="brand">${icon('tree')}<div>Ronde ${S.round}<small>KOOPERATIF · 1.3.1 UJI</small></div></div><div class="coSteps">${phases.map((t,i)=>`<span class="${!S.setting&&i===S.phase?'on':''}">${icon(phaseIcons[i])}${t}</span>`).join('')}</div>
+ return `<div class="coHeader"><div class="brand">${icon('tree')}<div>Ronde ${S.round}<small>KOOPERATIF · 1.3.2 UJI</small></div></div><div class="coSteps">${phases.map((t,i)=>`<span class="${!S.setting&&i===S.phase?'on':''}">${icon(phaseIcons[i])}${t}</span>`).join('')}</div>
  <div class="miniTools">${sceneButton()+util('co-log','log','Riwayat dan efek')+util('co-help','info','Cara bermain')+util('co-lock','eye','Tutup tangan')+util('co-menu','menu','Menu kooperatif')}</div></div>`
 }
 function lockDuo(){

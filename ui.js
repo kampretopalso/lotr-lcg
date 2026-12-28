@@ -84,7 +84,7 @@ function activeMods(c,key){
 
 
 function header(){
- return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.3.1 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
+ return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.3.2 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
 }
 function stats(c){
  let stat=(i,v,t)=>stat9(c,i,v,t),v='';
@@ -105,7 +105,7 @@ function cardSlope(c,hand){
 }
 function tile(c,hand=false){
  let selected=P?.sel?.includes(c),lit=optionFor(c)>=0,host=c.a.some(k=>optionFor(k)>=0);
- let badge=c.type==='Hero'?c.r:hand?c.cost:effectiveCost(c),mid=c.type==='Hero'?heroMarks[c.i]:trait(c,'Spider')?'spider':emblem(c.type);
+ let badge=c.type==='Hero'?c.r:hand?c.cost:effectiveCost(c),mid=c.type==='Hero'?(heroMarks[c.i]||'star'):trait(c,'Spider')?'spider':emblem(c.type);
  let tags=[caveChiefSafe(c)?'Kebal':c.b.noCombat?'Kebal pertempuran':'',c.eng||duoPlaying&&S.fight.includes(c)?'Terlibat':'',S.loc===c?'Aktif':'',c.q?'Misi':'',c.t?'Lelah':'',c.temp?'Sementara':'',c.guard?'Dijaga':'',c.sh.length?'Bayangan ×'+c.sh.length:'',c.i===81&&c.r?'+'+c.r*2:'',has(c,32)||(duoPlaying?c.b.feint!=null&&c.b.feint===c.ctrl:c.b.feint)?'Terjerat':''].filter(Boolean);
  return `<button data-u="${storeCard(c)}"${cardSlope(c,hand)} data-act="c${c.u}" aria-label="${attr(cardLabel9(c,hand,tags,selected,lit||host))}" class="card face8 artNo${c.i} type${c.type} ${c.d?"wounded":""} ${c.q?"onQuest":""} ${colour(c)} ${lit||host?'lit':''} ${selected?'picked':''} ${c.t?'spent':''} ${P?.enemy===c||S.attacking===c?'marked':''}">${edgeMesh}${portrait(c)}${frame}
  <div class="kind">${label(c)}</div>${hand?`<span class="handKind" title="${label(c)}">${icon(emblem(c.type))}</span>`: ''}${badge!=null?`<div class="cost ${c.type==='Enemy'?'foe':hand?'paid':'gold'}" title="${hand?'Biaya':c.type==='Enemy'?'Ambang pertemuan':'Bekal'}">${c.type==="Hero"?icon("coin"):""}${badge}</div>`:''}
@@ -375,7 +375,7 @@ function showRest(persist=true){
 function restChoice(j){
  let r=rest,opts=eligible(r,j),old=r.base[j];
  popup('Pilih pengganti',`<p>${C[old].name} · ${r.camp.fallen.includes(old)?'Gugur dan tidak bisa dipilih lagi.':'Pilih satu pengganti sukarela. Memilih kembali pahlawan awal membatalkan pertukaran.'}</p>
- ${opts.map(i=>btn('jr-pick-'+j+'-'+i,`<div><b>${C[i].name}</b> · ${C[i].sphere}<br><small>${roles[i]}</small></div><span>${i===old?'Batalkan':icon('eye')+' '+C[i].threat_cost}</span>`,'choice')).join('')}${btn('close','Kembali','secondary')}`)
+ ${opts.map(i=>btn('jr-pick-'+j+'-'+i,`<div><b>${C[i].name}</b> · ${C[i].sphere}<br><small>${heroRole(i)}</small></div><span>${i===old?'Batalkan':icon('eye')+' '+C[i].threat_cost}</span>`,'choice')).join('')}${btn('close','Kembali','secondary')}`)
 }
 function openRestEditor(x){
  editRest=true;dbBegin(x||{list:[...rest.list],name:rest.name});saveRestDraft()
@@ -529,7 +529,7 @@ function guide(){
 function activeList(){return cfg.camp?.support&&cfg.camp.include!==false?[...listFor(cfg),132]:listFor(cfg)}
 function menu(){
  popup('Menu permainan',`<div class="cap">${cfg.camp?'Kampanye':'Solo'} · ${S.easy?'Mudah':'Standar'}</div><h3>${scenarios[S.sc]}</h3><p>${deckTitle(cfg)} · Ronde ${S.round} · ${phases[S.phase]}</p>
- ${(cfg.camp?btn('jr-book','Jurnal kampanye','choice')+btn('jr-save','Simpan kampanye','choice'):'')+hubControls()+btn('co-home','Kooperatif · 2–4 pemain','choice')+btn('jr-archive','Kampanye saya','choice')+btn('new','Permainan baru'+icon('next'),'primary')+btn('decklist','Susunan dek · '+activeList().length+' kartu','choice')+btn('db-session','Edit salinan dek untuk permainan baru','choice')+btn('retry','Ulangi skenario','choice')+btn('library','Koleksi kartu · 178','choice')+btn('guide','Panduan bermain','choice')+btn('traceAll','Jejak efek','choice')+btn('log','Riwayat permainan','choice')+btn('sound',sound?'Matikan suara':'Aktifkan suara','choice')}
+ ${(cfg.camp?btn('jr-book','Jurnal kampanye','choice')+btn('jr-save','Simpan kampanye','choice'):'')+hubControls()+btn('co-home','Kooperatif · 2–4 pemain','choice')+btn('jr-archive','Kampanye saya','choice')+btn('new','Permainan baru'+icon('next'),'primary')+btn('decklist','Susunan dek · '+activeList().length+' kartu','choice')+btn('db-session','Edit salinan dek untuk permainan baru','choice')+btn('retry','Ulangi skenario','choice')+btn('library','Koleksi kartu','choice')+btn('guide','Panduan bermain','choice')+btn('traceAll','Jejak efek','choice')+btn('log','Riwayat permainan','choice')+btn('sound',sound?'Matikan suara':'Aktifkan suara','choice')}
  <small>${saved?'Pilihan tersimpan otomatis di peramban ini.':'Penyimpanan peramban tidak tersedia. Biarkan tab tetap terbuka.'}</small>`)
 }
 const seed=()=>Math.floor(Math.random()*4294967296),training={lesson:true,sc:0,d:0,easy:true,seed:816};
@@ -577,7 +577,7 @@ function action(a){if(a==='replay-scene')return replayScene();if(a.startsWith("v
  case 'retry':popup('Ulangi skenario','<p>Sesi ini akan dimulai ulang dengan susunan kartu baru. Kemajuan kampanye sebelumnya tetap tersimpan.</p>'+btn('again','Ulangi sekarang','primary')+btn('close','Batal','choice'));break;
  case 'again':if(cfg.lesson)return start(training);start({...cfg,attempt:(cfg.attempt||1)+1,seed:seed()});break;
 
- case 'library':listPage('Koleksi kartu',collectionCards().map(([c,i])=>({...c,i,b:{},a:[],r:0,p:0,d:0})));break;
+ case 'library':gallery();break;
  case 'decklist':showList(activeList(),heroSet(cfg));break;
  case 'deck':listPage('Buangan pemain',[...S.dead,...S.bin.slice().reverse()],'<p>'+S.deck.length+' kartu tersisa · '+S.iron.length+' Iron Shackles</p>');break;
  case 'enc':listPage('Buangan pertemuan',S.ed.slice().reverse(),'<p>'+S.enc.length+' kartu tersisa · '+victory()+' poin kemenangan</p>');break;
@@ -674,7 +674,7 @@ const roles=[
  'Buang kartu untuk +1 tekad','Membatalkan muslihat','Menyerang dari jauh',
  'Mengintip kartu pertemuan','Memulihkan luka','Menarik dua kartu'
 ];
-const heroRules=C.slice(0,12).map(c=>c.effect_summary);
+const heroRole=i=>roles[i]||C[i].traits.join(' · ');
 const sphereMarks=['crown','combat','star','leaf'],heroMarks=['king','horse','anvil','axe','bow','hammer','sunflower','feather','spear','tower','sunblade','compass'];
 Object.assign(paths,{
  king:'M3 6l5 5 4-8 4 8 5-5-2 10H5ZM6 19h12M8 22h8M12 10v3M2 3h.01M22 3h.01',
@@ -694,7 +694,7 @@ const sphereKey=i=>decks.indexOf(C[i].sphere);
 const domains=ids=>groupIds(ids).map(g=>decks[g]).join(' · ');
 const squadThreat=ids=>sum(ids,i=>C[i].threat_cost);
 function rawHero(i){return {...C[i],i,b:{},a:[],d:0,r:0,p:0}}
-function badge(i){return `<span class="artNo${i} crest ${C[i].sphere}">${icon(heroMarks[i])}</span>`}
+function badge(i){return `<span class="artNo${i} crest ${C[i].sphere}">${icon(heroMarks[i]||'star')}</span>`}
 function configPage(campaign=false){forgetScenes();document.body.classList.remove('dplaying','dlobby');duoEdit=null;rest=null;editRest=false;document.body.classList.remove('camping','editing');
  hideTip();modal.close();selecting=true;
  buildState={step:0,ids:[],sc:campaign==='mini'?6:campaign?3:0,easy:true,detail:false,style:'auto'};
@@ -708,7 +708,7 @@ function dismissSetup(){
 function caps(n,label){return `<span class="num">${n}</span> ${label}`}
 function setupNav(){
  let {step,ids}=buildState;
- return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.3.1 UJI</small></div></div>
+ return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.3.2 UJI</small></div></div>
  <div class="trail" aria-label="Tahap persiapan">${['Pahlawan','Skenario','Dek'].map((s,i)=>`<button data-act="step${i}" class="${i===step?'active':i<step?'finished':''}" ${ids.length<3&&i?'disabled':''} ${i===step?'aria-current="step"':''}>${caps(i<step?icon('check'):i+1,s)}</button>`).join('<i></i>')}</div>
  <div class="toptools">${util("v8-home","home8","Menu utama")}${btn("co-home",icon("swap")+"Kooperatif · 2–4 pemain","dbGold coEntry")}${cfg?btn('returnTable',icon('undo')+'Lanjutkan','quiet','Kembali ke permainan yang sedang berlangsung'):btn('trainIntro',icon('book')+'Latihan','quiet','Latihan satu ronde')}${util('setupHelp','info','Cara bermain')}</div></div>`
 }
@@ -720,13 +720,13 @@ function heroCard(i){
  return `<article class="person ${hero.sphere} ${picked?'chosen':''}">
  <button type="button" class="chooseHero" data-act="take${i}" aria-pressed="${picked}" aria-label="${hero.name}">
  ${badge(i)}<div class="heroBody"><div class="heroLine"><h3>${hero.name}</h3><span class="costThreat" title="Ancaman awal">${icon('eye')}${hero.threat_cost}</span></div>
- <div class="abilityText">${roles[i]}</div>${stats(rawHero(i))}</div>
+ <div class="abilityText">${heroRole(i)}</div>${stats(rawHero(i))}</div>
  ${picked?'<i class="hTick">'+icon('check')+'</i>':''}</button>
  ${btn('bio'+i,icon('info'),'readHero','Detail '+hero.name)}</article>`
 }
 function heroesPage(){
  return setupHeading('Pilih 3 pahlawan','Gabungkan pahlawan dari bidang mana pun. Klik lagi untuk melepas pilihan.')+
- `<div class="heroGrid">${[0,1,2,3].map(g=>`<section class="guild ${decks[g]}"><div class="guildName">${icon(sphereMarks[g])}${decks[g]}</div>${trios[g].map(heroCard).join('')}</section>`).join('')}</div>
+ `<div class="heroGrid">${[0,1,2,3].map(g=>`<section class="guild ${decks[g]}"><div class="guildName">${icon(sphereMarks[g])}${decks[g]}</div>${heroIds.filter(i=>C[i].sphere===decks[g]).map(heroCard).join('')}</section>`).join('')}</div>
  <div class="rosterTools">${btn('recommended',icon('star')+'Rekomendasi pemula','quiet')+btn('presets',icon('cards')+'6 dek siap pakai','quiet')+btn('db-library',icon('book')+'Dek saya','quiet')+btn('jr-archive',icon('book')+'Kampanye saya','quiet journeyShortcut')+btn('legend',icon('info')+'Arti simbol','quiet')}</div>`
 }
 const sceneBrief=[
@@ -804,7 +804,7 @@ function showSetup(move=false){
 }
 function heroInfo(i){
  let c=C[i],isPicked=buildState.ids.includes(i);
- popup(c.name,inspect(rawHero(i),`<div class="cap">${c.sphere} · Ancaman ${c.threat_cost}</div><div class="details">${stats(rawHero(i))}</div><p>${heroRules[i]}</p>${sourceText(i)}<p class="subtle">${c.traits.join(' · ')}</p>${!buildState.step?btn('take'+i,isPicked?'Lepas dari rombongan':'Pilih '+c.name,'primary'):''}`),'inspect8')
+ popup(c.name,inspect(rawHero(i),`<div class="cap">${c.sphere} · Ancaman ${c.threat_cost}</div><div class="details">${stats(rawHero(i))}</div><p>${c.effect_summary}</p>${sourceText(i)}<p class="subtle">${c.traits.join(' · ')}</p>${!buildState.step?btn('take'+i,isPicked?'Lepas dari rombongan':'Pilih '+c.name,'primary'):''}`),'inspect8')
 }
 function setupAction(a){
  let b=buildState,ids=b.ids,i=Number(a.match(/\d+$/)?.[0]);
@@ -818,12 +818,13 @@ function setupAction(a){
  if(a==='recommended'||a.startsWith('preset')){
  b.ids=[...trios[a==='recommended'?4:i]];b.style=a==='recommended'?'auto':'preset';
  }else if(a.startsWith('take')){
- if(!Number.isInteger(i)||i<0||i>11)return;
+ if(!pool132.isHero(i))return;
  if(ids.includes(i))ids.splice(ids.indexOf(i),1);
+ else if(pool132.has(ids,i))ids[ids.findIndex(k=>pool132.has([k],i))]=i;
  else if(ids.length===3)return popup('Ganti pahlawan',`<p>Siapa yang akan digantikan oleh <b>${C[i].name}</b>?</p>${ids.map((h,j)=>btn('exchange'+j+'x'+i,C[h].name+icon('swap'),'choice')).join('')}${btn('close','Batal','secondary')}`);
  else ids.push(i);
  if(b.style!=='custom')b.style='auto'
- }else if(a.startsWith('exchange')){let pos=+a.split('x').at(-2).slice(-1);ids[pos]=i;if(b.style!=='custom')b.style='auto'}
+ }else if(a.startsWith('exchange')){let pos=+a.split('x').at(-2).slice(-1);if(!pool132.isHero(i)||!pool132.distinct(ids.map((id,j)=>j===pos?i:id)))return;ids[pos]=i;if(b.style!=='custom')b.style='auto'}
  else if(a.startsWith('scenario'))b.sc=i;
  else if(a.startsWith('easyMode'))b.easy=i===0;
  else if(a.startsWith('style'))b.style=a.slice(5);

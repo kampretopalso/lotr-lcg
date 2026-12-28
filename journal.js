@@ -31,7 +31,7 @@ function downloadJournal(f){
  }catch(err){archive8(attr(err.message))}
 }
 const jNum=(v,max=100000,min=0)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
-const jHero=v=>jNum(v,11),jUnique=a=>new Set(a).size===a.length;
+const jHero=pool132.isHero,jUnique=a=>new Set(a).size===a.length;
 const jArray=(a,test,max=100)=>Array.isArray(a)&&a.length<=max&&a.every(v=>test(v));
 const jId=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(v);
 function jPaths(x,n,afterOath){
@@ -53,12 +53,12 @@ function jCamp(c,sc,n,id){
  const log=c.log.map((r,j)=>{
   journalCheck(r.sc===j+(mini?3:0)&&jNum(r.round,10000,1)&&[[120,121],[124],[127],[O.rear]][r.sc].includes(r.stage)
    &&jArray(r.threat,t=>jNum(t),n)&&r.threat.length===n&&jArray(r.heroes,a=>jArray(a,jHero,3)&&a.length===3,n)&&r.heroes.length===n
-   &&jUnique(r.heroes.flat())&&jArray(r.dead,i=>jHero(i)&&r.heroes.flat().includes(i),12)
+   &&pool132.distinct(r.heroes.flat())&&jArray(r.dead,i=>jHero(i)&&r.heroes.flat().includes(i),3*n)
    &&jNum(r.penalty??0)&&jNum(r.points??0,1000000,-10000),'Catatan hasil bab tidak cocok.');
   return {sc:r.sc,round:r.round,dead:r.dead,stage:r.stage,threat:r.threat,penalty:r.penalty??0,heroes:r.heroes,points:r.points,
    ...(r.paths?{paths:jPaths(r.paths,n,r.sc===3)}:{})}
  });
- journalCheck(jArray(c.fallen,jHero,12)&&jUnique(c.fallen)&&c.fallen.every(i=>log.some(r=>r.dead.includes(i)))
+ journalCheck(jArray(c.fallen,jHero,heroIds.length)&&pool132.distinct(c.fallen)&&c.fallen.every(i=>log.some(r=>r.dead.includes(i)))
   &&jArray(c.items,a=>Array.isArray(a)&&a.length===2&&[133,137].includes(a[0])&&jHero(a[1]),24)
   &&jNum(c.penalty??0)&&(!c.personal||jArray(c.personal,v=>jNum(v),n)&&c.personal.length===n)
   &&(c.prison==null||jHero(c.prison))&&(c.burden==null||[135,136].includes(c.burden)));
@@ -77,12 +77,12 @@ function jSeats(rows,n,prep=false){
  journalCheck(Array.isArray(rows)&&rows.length===n);
  const seats=rows.map(s=>{
   journalCheck(jArray(s.ids,i=>jHero(i)||prep&&i===null,3)&&s.ids.length===3);
-  const st=deckStatus(s.ids.includes(null)?[0,1,2]:s.ids,s.list);
+  const st=deckStatus(s.ids.includes(null)?trios[0]:s.ids,s.list);
   journalCheck(prep||st.ready,'Dek belum siap dimainkan.');
   journalCheck(s.name==null||typeof s.name==='string'&&s.name.length<=100);
   return {ids:s.ids,list:s.list,auto:!!s.auto,support:s.support!==false,name:s.name||'Dek pemain'}
  });
- journalCheck(jUnique(seats.flatMap(s=>s.ids).filter(i=>i!==null)),'Pahlawan ganda.');
+ journalCheck(pool132.distinct(seats.flatMap(s=>s.ids).filter(i=>i!==null)),'Pahlawan ganda.');
  return seats
 }
 function jPrep(config,x){
@@ -119,7 +119,7 @@ function unpackJournal(x){
    journalCheck(jNum(n,4,2)&&jNum(c.first,n-1)&&jNum(c.seed,4294967295)&&typeof c.easy==='boolean'
     &&jArray(d.hist,k=>jNum(k),30000)&&[undefined,11,12,13,14].includes(d.rules));
    const camp=jCamp(c.camp,c.sc,n,id),seats=jSeats(c.seats,n);
-   journalCheck(!seats.some(s=>s.ids.some(i=>camp.fallen.includes(i))),'Pahlawan gugur ada di meja.');
+   journalCheck(!seats.some(s=>s.ids.some(i=>pool132.has(camp.fallen,i))),'Pahlawan gugur ada di meja.');
    const config={id,seats,first:c.first,sc:c.sc,easy:c.easy,detail:!!c.detail,seed:c.seed,camp};
    f={config,hist:d.hist,rules:d.rules};
    markSession(config,f);

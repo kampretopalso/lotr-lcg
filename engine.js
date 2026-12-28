@@ -21,6 +21,10 @@ if(data.paths){
  if(C.length!==M.stalk||data.paths.length!==11)throw Error('Data kampanye MEC102 tidak lengkap.');
  C.push(...data.paths)
 }
+// Keep the executable array separate from the full print catalogue. Never
+// append preview-only cards here: numeric IDs are part of old saves.
+const pool132=engineCore.activePool(C);
+const heroIds=pool132.heroes;
 const chapterNo=(camp,sc)=>sc-(camp?.mini?3:0)+1;
 const campaignEnd=camp=>camp?.mini||camp?.full?5:3;
 const campaignLength=camp=>camp?.mini?2:campaignEnd(camp);
@@ -109,22 +113,24 @@ function deckList(d){
 // Hero IDs index the Revised Core Set. The game stores the exact deck before shuffling.
 const groupIds=ids=>[...new Set(ids.map(i=>decks.indexOf(C[i].sphere)))].sort((a,b)=>a-b);
 function validateHeroes(ids){
- if(!Array.isArray(ids)||ids.length!==3||new Set(ids).size!==3||ids.some(i=>!Number.isInteger(i)||i<0||i>=12))throw Error('Pilih tiga pahlawan berbeda.');
+ if(!Array.isArray(ids)||ids.length!==3||!pool132.distinct(ids))throw Error('Pilih tiga pahlawan berbeda.');
 }
 function presetFor(ids){return trios.findIndex(t=>t.every(h=>ids.includes(h))&&ids.length===3)}
 const heroSet=cfg=>cfg.camp?.heroes||cfg.party||trios[cfg.d];
 function listFor(cfg){return cfg.list||deckList(cfg.d)}
-const availableCards=C.flatMap((c,i)=>c.category==='player'?[i]:[]);
+const availableCards=pool132.players;
 const directMatch=(ids,i)=>C[i].sphere==='Neutral'||ids.some(h=>C[h].sphere===C[i].sphere);
 function deckStatus(ids,list){
  validateHeroes(ids);
  if(!Array.isArray(list)||list.length>availableCards.length*3)throw Error('Daftar kartu tidak valid.');
- const counts=new Map(),outside=new Set();
+ const counts=new Map(),stock=new Map(),outside=new Set();
  for(let i of list){
  if(!Number.isInteger(i)||C[i]?.category!=='player')throw Error('Hanya kartu pemain yang dapat masuk ke dek.');
- let c=C[i],n=(counts.get(c.name)||0)+1;
- if(n>Math.min(3,c.copies))throw Error('Maksimal 3 salinan '+c.name+'.');
- counts.set(c.name,n);
+ let c=C[i],title=engineCore.titleKey(c.name),n=(counts.get(title)||0)+1;
+ if(n>3)throw Error('Maksimal 3 salinan '+c.name+'.');
+ const used=(stock.get(i)||0)+1;
+ if(used>c.copies)throw Error('Stok cetakan '+c.name+' tidak cukup.');
+ stock.set(i,used);counts.set(title,n);
  if(!directMatch(ids,i))outside.add(i);
  }
  let p=presetFor(ids),starter=p>=0&&p<4&&list.length===47&&String([...list].sort())===String(deckList(p).sort()),ready=starter||list.length>=50;
@@ -190,9 +196,9 @@ function buildDeck(ids,sc=0,style='auto'){
  for(let j=0;j<groups.length;j++){
  let g=groups[j],quota=quotas[j],supply=mix[j];
  let pool=[];
- for(let i=12;i<72;i++){
+ for(const i of availableCards){
  let c=C[i];if(c.sphere!==decks[g]||i===50||i===18&&!hasDwarf||i===47&&!ids.includes(4))continue;
- let value=priority[i]-Math.max(0,(c.cost==='X'?2:c.cost)-supply)*1.6;
+ let value=(priority[i]??0)-Math.max(0,(c.cost==='X'?2:c.cost)-supply)*1.6;
  for(let k=0;k<3;k++)pool.push({id:i,type:c.type,value:value+(i===54&&k===0&&ids.includes(3)?6:0)-k*1.45-(k===2&&c.unique?3:0)});
  }
  pool.sort((a,b)=>b.value-a.value||a.id-b.id);
@@ -410,7 +416,7 @@ board=()=>S.team.concat(field()),gear=()=>board().flatMap(c=>c.a),has=(c,i)=>c.a
 trait=(c,t)=>c.traits.includes(t)||(t==='Gondor'&&has(c,19)),
 match=(c,s)=>s==='Neutral'||c.sphere===s||c.a?.some(a=>a.icon===s&&M.adapt.includes(a.i))||(s==='Spirit'&&c.i===0&&has(c,20)),
 sources=c=>heroes().filter(h=>match(h,c.sphere)),money=c=>sum(sources(c),h=>h.r),
-count=(c,i)=>c.a.filter(by(i)).length,canEnter=c=>!c.unique||![...board(),...gear()].some(by(c.i)),
+count=(c,i)=>c.a.filter(by(i)).length,canEnter=c=>engineCore.canEnterUnique(c,[...board(),...gear()]),
 restricted=c=>[20,53,54,55,56,115,116,117,B.torch].includes(c.i),
 objective=c=>c.i>=115&&c.i<=117, permanent=c=>[133,137].includes(c.i),
 hp=c=>(cavePillar(c)?4:c.hit_points||0)+count(c,54)*4,life=c=>hp(c)-c.d,
@@ -1434,7 +1440,7 @@ function conclude(state=S){
  if(state.paths){if(!darkChapter(camp,sc))camp.paths=structuredClone(state.paths);chapter.paths=structuredClone(camp.paths)}
  camp.log=[...camp.log,chapter];
  let ids=base.map(i=>dead.includes(i)?null:i),fallback=[];
- for(let j=0;j<3;j++)if(ids[j]===null&&sc+1<campaignEnd(camp)&&!C.slice(0,12).some((h,i)=>!camp.fallen.includes(i)&&!ids.includes(i)&&!base.includes(i))){
+ for(let j=0;j<3;j++)if(ids[j]===null&&sc+1<campaignEnd(camp)&&!heroIds.some(i=>!pool132.has([...camp.fallen,...ids,...base],i))){
  let id=base[j];ids[j]=id;camp.fallen=camp.fallen.filter(i=>i!==id);fallback.push(id)
  }
  return {camp,ids,fallback,sc:sc+1,base:[...base],list:[...listFor(cfg)],name:cfg.customName||'Dek rombongan',easy:cfg.easy,detail:!!cfg.detail}
@@ -1443,7 +1449,7 @@ function eligible(r,j){
  const hero=r.base[j],dead=r.camp.fallen.includes(hero);
  const swapped=r.ids.some((h,k)=>k!==j&&!r.camp.fallen.includes(r.base[k])&&h!==r.base[k]);
  if(!dead&&(swapped||r.fallback.includes(hero)))return [];
- return C.slice(0,12).flatMap((_,i)=>r.camp.fallen.includes(i)||r.ids.includes(i)||r.base.includes(i)&&i!==hero?[]:[i])
+ return heroIds.filter(i=>!pool132.has(r.camp.fallen,i)&&!pool132.has(r.ids,i)&&(!pool132.has(r.base,i)||i===hero))
 }
 function chooseMember(r,j,i){
  if(!eligible(r,j).includes(i))throw Error('Pahlawan ini tidak tersedia untuk posisi tersebut.');
@@ -1455,9 +1461,9 @@ function penaltyFor(r){
 function nextConfig(r,seedValue){
  if(r.sc<1||r.sc>=campaignEnd(r.camp)||r.camp.log.length!==chapterNo(r.camp,r.sc)-1)throw Error('Bab tujuan tidak valid.');
  validateHeroes(r.ids);
- if(r.ids.some(id=>r.camp.fallen.includes(id)))throw Error('Pahlawan gugur tidak boleh kembali.');
+ if(r.ids.some(id=>pool132.has(r.camp.fallen,id)))throw Error('Pahlawan gugur tidak boleh kembali.');
  const voluntary=r.ids.filter((i,j)=>i!==r.base[j]&&!r.camp.fallen.includes(r.base[j]));
- if(voluntary.length>1||r.ids.some((id,j)=>id!==r.base[j]&&r.base.includes(id)))throw Error('Hanya satu pahlawan yang boleh diganti secara sukarela.');
+ if(voluntary.length>1||r.ids.some((id,j)=>id!==r.base[j]&&pool132.has(r.base,id)))throw Error('Hanya satu pahlawan yang boleh diganti secara sukarela.');
  const camp={...r.camp,heroes:[...r.ids],penalty:penaltyFor(r)};
  // If the recorded prisoner retired, keep the original log and use the normal random draw.
  return setupRoster({party:[...r.ids],camp,sc:r.sc,build:'custom',list:[...r.list],customName:r.name,easy:r.easy,detail:r.detail,attempt:1,seed:seedValue})
@@ -1474,7 +1480,7 @@ const seat=p=>S.players[p],live=p=>seat(p)&&!seat(p).out,order=(from=S.first)=>e
  tell=(s,i)=>{S.log.push({msg:s,i,r:S.round,p:S.phase});if(S.log.length>500)S.log.shift()},
  choose=engineCore.option,skip=(t='Lewati')=>choose(t,null),
  options=(a,f)=>a.map(c=>choose(c.name,c,c,f?f(c):[who(c),c.hit_points?life(c)+' nyawa':'',c.type==='Hero'?c.r+' bekal':''].filter(Boolean).join(' · '))),
- blocked=c=>!!c.t||has(c,115),active=()=>S.team.concat(field()),unique=c=>!c.unique||!active().concat(gear()).some(k=>k.name===c.name),
+ blocked=c=>!!c.t||has(c,115),active=()=>S.team.concat(field()),unique=c=>engineCore.canEnterUnique(c,active().concat(gear())),
  encounter=i=>i>=73&&i<=117,stock=(p,c)=>ownH(p).filter(h=>match(h,c.sphere)),funds=(p,c)=>sum(stock(p,c),h=>h.r),
  canPay=(p,c)=>stock(p,c).length&&funds(p,c)>=(c.cost==='X'?1:c.cost),
  win=(ok,msg)=>{S.end={win:ok,msg};throw S.end};
@@ -1495,7 +1501,7 @@ function* player(p,c,allowed=order()){
 }
 function init2(config){
  const n=config.seats.length;
- if(n<2||n>4||!Number.isInteger(config.first)||!config.seats[config.first]||new Set(config.seats.flatMap(x=>x.ids)).size!==3*n)throw Error('Setiap pemain perlu tiga pahlawan berbeda.');
+ if(n<2||n>4||!Number.isInteger(config.first)||!config.seats[config.first]||!pool132.distinct(config.seats.flatMap(x=>x.ids)))throw Error('Setiap pemain perlu tiga pahlawan berbeda.');
  const {sc,first,easy,camp,seed}=config;
  S={cfg:config,sc,seed,first,uid:0,easy,round:1,phase:0,setting:true,team:[],fight:[],stage:[],enc:[],ed:[],victory:[],players:[],log:[],bonus:0,q:[118,122,125,O.raid,B.dark][sc],progress:0,campaign:!!camp};
  config.seats.forEach(({ids,list,support},p)=>{

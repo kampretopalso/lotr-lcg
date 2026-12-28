@@ -162,7 +162,10 @@ function hubAction(op){
  case 'quick':return quickGuide();
  case 'gallery':return gallery();
  case 'art':return viewArt(+b);
- case 'shelf':return gallery(+b);
+ case 'shelf':return gallery(false);
+ case 'print':return showPrinting(op.slice(6));
+ case 'sheet':return galleryPage(+b);
+ case 'allcards':return gallery();
  case 'single':return partyList(false);
  case 'story':return partyList(true);
  case 'mini':return partyList('mini');
@@ -204,6 +207,6 @@ function main8(){
  <nav>${entries.map(([a,i,t])=>btn('v8-'+a,icon(i)+'<span>'+t+'</span>'+icon('next'),'mainItem8')).join('')}</nav>
  <div class="homeExtras">${btn('v8-train',icon('book')+' Latihan satu ronde','practice8')+btn('v8-gallery',icon('cards')+' Koleksi kartu','practice8')}</div>
  </section>
- <footer><span>Revised Core Set · The Dark of Mirkwood</span><span>V1.3.1 UJI &nbsp; · &nbsp; 1–4 pemain</span></footer>
+ <footer><span>Revised Core Set · The Dark of Mirkwood</span><span>V1.3.2 UJI &nbsp; · &nbsp; 1–4 pemain</span></footer>
  </main>`
 }

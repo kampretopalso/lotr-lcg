@@ -7,20 +7,32 @@ const assert = require('node:assert/strict');
 const base = '214078b6a024e004c7a6a0a02f92aa5e8e39ba88';
 const record = process.argv.includes('--record-v13');
 const reference = record || process.argv.includes('--verify-v13');
-const read = path => reference
-  ? execFileSync('git', ['show', base + ':' + path], {encoding:'utf8', maxBuffer:64*1024**2})
-  : fs.readFileSync(path, 'utf8');
+const fromGit = (sha,path) => execFileSync('git', ['show', sha + ':' + path],
+  {encoding:'utf8', maxBuffer:64*1024**2});
+const read = path => reference ? fromGit(base,path) : fs.readFileSync(path,'utf8');
 const fixture = 'tests/reference-v1.3.json';
-const src = read('dist/LOTR-Dark-of-Mirkwood.html').split('<script>')[1].split('</script>')[0]
+const bundle = 'dist/LOTR-Dark-of-Mirkwood.html';
+const script = html => html.split('<script>')[1].split('</script>')[0]
   .replace("landscape($('#world'))","void 0").replace("landscape(mini,true)","void 0");
+const src = script(read(bundle));
+const checkJournals = process.argv.includes('--verify-journals');
+if (checkJournals && reference) throw Error('Run journal verification on the current build only');
 const json = path => JSON.parse(read(path));
 const standard = json('routes-standard.json');
 const result = {base, games:[]};
 
-function play(n, modern, recording) {
+function play(n, modern, recording, transfer) {
   main8();clear8();prefs.forecast=true;
   const {seed, seq} = recording;
-  if (modern) {
+  if (transfer?.packet) {
+    confirmJournal(unpackJournal(transfer.packet));
+    recoverJournal();
+    const copy = saveRows.findIndex(f=>f.copy);
+    assert(copy >= 0);
+    load8(copy);
+    assert.equal((n===1?hist:coHist).length,transfer.at);
+    if(n>1)assert.equal(seenBy,null);
+  } else if (modern) {
     duoHome(true);action('co-size-'+(n-2));action('co-level-1');
     const offer=lobby.gift;
     action('co-start');
@@ -41,6 +53,11 @@ function play(n, modern, recording) {
       S.loc && unit(S.loc),prompt,S.end]);
   }
   for(const [i,k] of seq.entries()){
+    if (transfer?.packet && i < transfer.at) continue;
+    if (transfer && !transfer.packet && i === transfer.at) {
+      if (n === 1) save(); else duoSave();
+      return JSON.parse(JSON.stringify(packJournal(archiveRows()[0])));
+    }
     assert(P?.opts[k], n+'P step '+i+' '+P?.title);
     snapshot();
     (n===1?hist:coHist).push(k);
@@ -50,8 +67,7 @@ function play(n, modern, recording) {
   assert(S.end?.win);
   return {players:n, rules:rulesFor(S.cfg), steps:seq.length, round:S.round, progress:S.progress};
 }
-for (const n of [1,2,3,4]) for (const modern of n===1?[false]:[false,true]) {
-  const recording = modern ? standard[n][0] : json('routes'+n+'.json')[0];
+function isolatedGame(source,digest) {
   const mem = new Map();
   const storage = {getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v),
     removeItem:k=>mem.delete(k),key:i=>[...mem.keys()][i],get length(){return mem.size}};
@@ -62,11 +78,28 @@ for (const n of [1,2,3,4]) for (const modern of n===1?[false]:[false,true]) {
   const nodes = {};
   const document = {body:stub(),documentElement:stub(),querySelector:k=>nodes[k]??=stub(),
     createElement:stub,querySelectorAll:()=>[],addEventListener:noop};
-  const digest = createHash('sha256');
   const sample = row=>digest.update(JSON.stringify(row)+'\n');
-  const game = new Function('assert','sample','localStorage','document','window','addEventListener',
-    src+'\nreturn ('+play.toString()+')')(assert,sample,storage,document,{scrollTo:noop,addEventListener:noop},noop);
-  result.games.push({...game(n,modern,recording),digest:digest.digest('hex')});
+  return new Function('assert','sample','localStorage','document','window','addEventListener',
+    source+'\nreturn ('+play.toString()+')')(assert,sample,storage,document,{scrollTo:noop,addEventListener:noop},noop);
+}
+// Transfer journals mid-game via the actual export and import code, running
+// each version in its own context. Digest the entire game across the boundary.
+const inputs=checkJournals?[base,'0ae1c8a874fa9e09cfe241ea7e2cc1dc3a49c8d3']:[null];
+for (const sha of inputs) {
+  const historical=sha && script(fromGit(sha,bundle));
+  result.games=[];
+  for (const n of [1,2,3,4]) for (const modern of n===1?[false]:[false,true]) {
+    const recording=modern ? standard[n][0] : json('routes'+n+'.json')[0];
+    const digest=createHash('sha256');
+    const at=Math.floor(recording.seq.length/2);
+    const packet=historical && isolatedGame(historical,digest)(n,modern,structuredClone(recording),{at});
+    const end=isolatedGame(src,digest)(n,modern,recording,packet?{at,packet}:null);
+    result.games.push({...end,digest:digest.digest('hex')});
+  }
+  if (sha) {
+    assert.deepEqual(result,JSON.parse(fs.readFileSync(fixture,'utf8')));
+    console.log(sha.slice(0,7), 'journal transfers passed:',result.games.length);
+  }
 }
 if (record) fs.writeFileSync(fixture, JSON.stringify(result,null,2)+'\n');
 else assert.deepEqual(result,JSON.parse(fs.readFileSync(fixture,'utf8')));

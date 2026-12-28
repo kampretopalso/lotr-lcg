@@ -2,7 +2,8 @@
 // u identifies a particular physical copy for the duration of this game.
 export type CardType = 'Hero' | 'Ally' | 'Attachment' | 'Event' | 'Enemy'
   | 'Location' | 'Treachery' | 'Objective' | 'Objective-Ally' | 'Quest' | 'Campaign'
-export type Sphere = 'Leadership' | 'Tactics' | 'Spirit' | 'Lore' | 'Neutral'
+  | 'Ship-Objective' | 'Ship-Enemy' | 'Encounter Side Quest' | 'Player Side Quest' | 'Treasure'
+export type Sphere = 'Leadership' | 'Tactics' | 'Spirit' | 'Lore' | 'Neutral' | 'Fellowship'
 export type Seat = 0 | 1 | 2 | 3
 
 export interface PrintedCard {
@@ -12,7 +13,7 @@ export interface PrintedCard {
   readonly id?: string
   readonly unique?: boolean
   readonly sphere?: Sphere | null
-  readonly cost?: number | 'X' | null
+  readonly cost?: number | 'X' | '-' | null
 }
 
 export interface Card extends PrintedCard {
