@@ -16,12 +16,12 @@ export const solo: Hooks<"solo", "action"> = [
     k = S.enc[0]!;
     if (yield* ask(c.name, "Kartu teratas · " + k.name + ". " + k.effect_summary, [opt("Biarkan di atas", false, k), ...c.i === 9 ? [opt("Pindahkan ke bawah", true)] : []])) S.enc.push(S.enc.shift()!);
   }],
-  [[10], function* soloGlorfindel({ change, heal, hurt, pick, previewChoice }, { c }) {
+  [[10], function* soloGlorfindel({ change, recover, hurt, pick, previewChoice }, { c }) {
     let k;
     k = yield* previewChoice(pick(c.name, "Sembuhkan 1 luka dengan 1 bekal.", hurt()), { panel: "fixed", card: c, host: c, cost: 1 });
     change(c, -1);
     c.used = true;
-    heal(k, 1);
+    yield* recover(k, 1);
   }],
   [[11, 31], function* soloBeravor({ draw }, { c }) {
     c.t = true;
@@ -42,9 +42,9 @@ export const solo: Hooks<"solo", "action"> = [
     c.t = true;
     yield* chooseAmount(k, 2);
   }],
-  [[35], function* soloSelfPreservation({ heal }, { c, h }) {
+  [[35], function* soloSelfPreservation({ recover }, { c, h }) {
     c.t = true;
-    heal(h, 2);
+    yield* recover(h, 2);
   }],
   [[45], function* soloBeorn({ modify }, { c }) {
     c.used = true;
@@ -94,12 +94,12 @@ export const team: Hooks<"team", "action"> = [
     k = S.enc[0]!;
     if (yield* ask(p, t, "Kartu teratas · " + k.name + " · " + k.effect_summary, [choose("Biarkan di atas", false), ...i === 9 ? [choose("Pindahkan ke bawah", true)] : []])) S.enc.push(S.enc.shift()!);
   }],
-  [[10], function* teamGlorfindel({ heal2, pick, previewChoice }, { S, c, p, t }) {
+  [[10], function* teamGlorfindel({ recover, pick, previewChoice }, { S, c, p, t }) {
     let k;
     k = yield* previewChoice(pick(p, t, "Sembuhkan 1 luka dengan 1 bekal.", S.team.filter((x) => x.d)), { panel: "fixed", card: c, host: c, cost: 1 });
     c.r--;
     c.used = true;
-    heal2(k, 1);
+    yield* recover(k, 1);
   }],
   [[11, 31], function* teamBeravor({ draw2, order, player, seat }, { c, p, i }) {
     let j;
@@ -120,15 +120,15 @@ export const team: Hooks<"team", "action"> = [
     h.r += 2;
     tell(h.name + " · Bekal " + (h.r - 2) + " → " + h.r, 19);
   }],
-  [[27], function* teamDaughteroftheNimrodel({ ask, choose, heal2, heroes, pick }, { c, p, t }) {
+  [[27], function* teamDaughteroftheNimrodel({ ask, choose, recover, heroes, pick }, { c, p, t }) {
     let k;
     k = yield* pick(p, t, "Sembuhkan hingga 2 luka.", heroes().filter((x) => x.d));
     c.t = true;
-    heal2(k, k.d >= 2 ? (yield* ask(p, t, "Pilih jumlah luka.", [choose("2 luka", 2), choose("1 luka", 1)])) ?? 1 : 1);
+    yield* recover(k, k.d >= 2 ? (yield* ask(p, t, "Pilih jumlah luka.", [choose("2 luka", 2), choose("1 luka", 1)])) ?? 1 : 1);
   }],
-  [[35], function* teamSelfPreservation({ heal2 }, { c, h }) {
+  [[35], function* teamSelfPreservation({ recover }, { c, h }) {
     c.t = true;
-    heal2(h, 2);
+    yield* recover(h, 2);
   }],
   [[45], function* teamBeorn({ modify }, { c, i }) {
     c.used = true;

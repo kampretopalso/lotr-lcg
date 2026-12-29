@@ -21,8 +21,8 @@ run(script,function(){
   assert.equal(setupTips(ids,list,false).length,2)
   assert.deepEqual([...ids,...list],inventory.flatMap((c,i)=>Array(c.starter).fill(i+190)))
   assert.deepEqual(['Ally','Attachment','Event'].map(t=>list.filter(i=>C[i].type===t).length),[25,13,12])
-  assert.equal(C.slice(190).reduce((n,x)=>n+x.copies,0),82)
-  for(const [j,c] of C.slice(190).entries()){
+  assert.equal(C.slice(190,221).reduce((n,x)=>n+x.copies,0),82)
+  for(const [j,c] of C.slice(190,221).entries()){
     const e=library132.byRuntime.get(190+j)
     assert.equal(e.printId,'MEC103-'+String(j+1).padStart(3,'0'))
     assert.equal(e.text,c.source.text)
@@ -36,7 +36,7 @@ run(script,function(){
   assert(deckStatus(ids,list).ready)
   assert.equal(deckList(0).length,47)
   let combinations=0
-  for(const a of heroIds)for(const b of heroIds)for(const c of heroIds)if(a<b&&b<c&&c>=D.dain){
+  for(const a of heroIds)for(const b of heroIds)for(const c of heroIds)if(a<b&&b<c&&c>=D.dain&&c<E.celeborn){
     const party=[a,b,c]
     for(const style of ['auto','allies']){
       const deck=buildDeck(party,0,style)

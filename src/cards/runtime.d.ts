@@ -44,6 +44,7 @@ interface Unit extends Print {
   a: Unit[]; sh: Unit[]; b: Record<string, unknown> & { times?: number; feint?: Seat | boolean; blockSource?: string }
   r: number; d: number; t: boolean; p: number; q?: boolean; used?: boolean; done?: boolean
   temp?: boolean; boost?: boolean; hit?: boolean; eng?: boolean; guard?: Unit | null
+  entered?:number; guideRound?:number; usedRound?:number; celeborn?:number
   backing?: Unit; song?: number; transfer?: number; rush: number; support: number; hitBy: Seat[]
 }
 interface AttackContext {
@@ -51,6 +52,7 @@ interface AttackContext {
   oathReturn?: boolean; returnOnKill?: boolean; threatOnHit?: number | true
 }
 interface Participant {
+  engagedRound?:number; treePhase?:number
   hand: Unit[]; bin: Unit[]; deck: Unit[]; iron: Unit[]; dead: Unit[]; threat: number; out?: boolean; eowyn?: boolean; together?: boolean
 }
 interface Pool {
@@ -61,7 +63,7 @@ interface Chapter {
   heroes: number[] | number[][]; points: number; paths?: Pool; gained?: number[]; injuries?: number[][]; cards?: number; attempt?: number
 }
 interface Campaign {
-  durin?: boolean
+  durin?: boolean; lorien?: boolean
   id: string; full?: boolean; mini?: boolean; legacy?: boolean; legacyFrom?: string; rangerFrom?: string
   heroes: number[]; fallen: number[]; penalty: number; personal?: number[]; items: [number, number][]; log: Chapter[]
   support: boolean; include?: boolean; reward?: boolean; completed?: boolean; tied?: boolean
@@ -73,6 +75,7 @@ interface Config {
   customName?: string; attempt?: number; explain?: boolean; lesson?: boolean; lesson8?: boolean
 }
 interface GameState extends Participant, AttackContext {
+  discountPhase?:number
   cfg: Config; sc: number; seed: number; uid: number; first: Seat; players: Participant[]; d: number; easy: boolean
   team: Unit[]; stage: Unit[]; fight: Unit[]; enc: Unit[]; ed: Unit[]; victory: Unit[]; loc: Unit | null
   phase: Phase; round: number; q: number; bonus: number; progress: number; setting: boolean; campaign: boolean

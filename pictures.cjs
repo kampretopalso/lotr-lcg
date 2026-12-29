@@ -50,13 +50,14 @@ for(const [i,c] of cards.entries()){
 const scenarios = [...require('./expansions/oath.json'), ...require('./expansions/caves.json'), ...require('./expansions/paths.json')];
 const indices = new Map(scenarios.map((c,i)=>[c.source.number,cards.length+1+i])); // Skip Orc Guard.
 const backgrounds = new Map([['MEC102-050',3],['MEC102-051',4]]);
+let nextIndex=cards.length+1+scenarios.length;
 for (const pack of require('./expansions/catalog.json')) {
   if(!['MEC102','MEC103','MEC104','MEC105','MEC106'].includes(pack.code)) continue;
   for(const c of pack.cards){
     const file = pack.code+'/'+c.printId+'.webp';
     const bytes = fs.readFileSync(path.join(root,file));
     if (bytes.toString('ascii',8,12)!=='WEBP') throw Error('Ilustrasi tidak valid: '+file);
-    const i=pack.code==='MEC103'?cards.length+scenarios.length+Number(c.number):indices.get(c.printId)??c.printId;
+    const i=['MEC103','MEC104'].includes(pack.code)?nextIndex++:indices.get(c.printId)??c.printId;
     register(i,bytes,backgrounds.get(c.printId));
     csv.push([c.printId,'"'+c.name.replaceAll('"','""')+'"','"'+file+'"'].join(','));
   }

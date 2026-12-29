@@ -58,7 +58,7 @@ export function durinPrints(product: import('../engine').Product): Print[] {
 type DurinOps = Pick<ScenarioOps,'pick'|'yes'|'seat'|'log'|'raise'|'progress'> & {
   ask: SeatDecide
   draw(p:Seat,n:number):void
-  heal(h:Unit,n:number):void
+  heal(h:Unit,n:number):Step
   detach(a:Unit):Step
   enter(p:Seat,c:Unit,from:Unit[]):Step
   responses(title:string,tasks:TeamTask[]):Step
@@ -224,7 +224,7 @@ export function durinRules(api:typeof mirkwoodAPI, ops:DurinOps) {
       case D.cram: yield* ops.detach(c);wake(h);break
       case D.herbs: {
         const target=yield* pick(p,t,'Sembuhkan semua luka.',S.team.filter(x=>x.d))
-        h.t=true;yield* ops.detach(c);ops.heal(target,target.d);break
+        h.t=true;yield* ops.detach(c);yield* ops.heal(target,target.d);break
       }
       case D.king: {
         c.t=true
@@ -259,7 +259,7 @@ export function durinRules(api:typeof mirkwoodAPI, ops:DurinOps) {
         c.t=true;raise(p,1,t)
         if(s.out) return
         if(mode===labels[0]) gold(h,1)
-        else if(mode==='Pulihkan 1 luka') ops.heal(h,1)
+        else if(mode==='Pulihkan 1 luka') yield* ops.heal(h,1)
         else wake(h)
       }
     }

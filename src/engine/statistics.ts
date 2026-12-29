@@ -22,6 +22,7 @@ type Unit = Card & Partial<Record<Stat, number | 'X' | null>> & {
   rush?: number
   support?: number
   song?: number
+  celeborn?: number
   b: {sources?: Record<string, Record<string, number>>; origins?: Record<string, 'player' | 'encounter'>}
 }
 interface Context {
@@ -79,7 +80,7 @@ export function statistic(c: Unit, stat: Stat, ctx: Context) {
   if (c.i === 165 && (stat === 'attack' || stat === 'defense' || stat === 'threat')) base = ctx.caveStage
   if ((stat === 'attack' || stat === 'willpower') && hasTrait(c,'Dwarf') &&
       ctx.team.some(h => h.i === 190 && !h.t) && ctx.team.some(h=>h.u===c.u)) add('Dáin Ironfoot',1)
-  if (stat === 'attack' || stat === 'willpower' || stat === 'defense') add("Durin's Song", c.song)
+  if (stat === 'attack' || stat === 'willpower' || stat === 'defense') { add("Durin's Song", c.song); add('Celeborn',c.celeborn) }
   switch (stat) {
     case 'hit_points':
       if (c.i === 166) base = 4
@@ -96,6 +97,7 @@ export function statistic(c: Unit, stat: Stat, ctx: Context) {
       add('Goblin Troop', troopBonus(c,ctx), 'encounter')
       if (c.i === 3) add('Luka Gimli', c.d)
       if (c.i === 81) add('Token Ufthak', 2 * c.r, 'encounter')
+      add('Bow of the Galadhrim',count(c,247)*(ctx.target && (!ctx.fight.includes(ctx.target)||(ctx.target.ctrl??0)!==(c.ctrl??0))?2:1))
       add('Dwarven Axe', count(c,55) * (hasTrait(c,'Dwarf') ? 2 : 1))
       if (ctx.target && hasTrait(ctx.target,'Orc')) add('Blade of Gondolin', count(c,53))
       if (c.i === 8 && ctx.target && ctx.target.i !== 166 && ctx.stage.includes(ctx.target)) add('Dúnhere', 1)

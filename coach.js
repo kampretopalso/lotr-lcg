@@ -184,7 +184,7 @@ function advice(){
   const warning=q.reveal?' '+q.reveal+' kartu pertemuan dijadwalkan dibuka.'+(S.sc===3?' Usahakan selisih sekitar '+margin+' tekad sebagai cadangan.':' Hasil bisa berubah.'):'';
   if(pick&&q.delta<margin){
    const h=pick.c,next=questProjection(P,h);
-   return tip(pick,top+' '+h.name+' menambah '+(next.force-q.force)+' tekad.',next.force+' tekad memberi perkiraan '+questOutcome12(next)+'. '+h.name+' akan lelah. Tersisa '+next.defenders.length+' pembela siap.'+warning,'Sertakan '+h.name)
+   return tip(pick,top+' '+h.name+' menambah '+(next.force-q.force)+' tekad.',next.force+' tekad memberi perkiraan '+questOutcome12(next)+'. '+h.name+(questReady(h)?' tetap siap. Tersisa ':' akan lelah. Tersisa ')+next.defenders.length+' pembela siap.'+warning,'Sertakan '+h.name)
   }
   return tip(first,top+(reserve?' Sisakan pembela terakhir.':q.delta>=margin?' Simpan karakter lain untuk bertarung.':' Tidak ada peserta tambahan yang menambah tekad.'),'Perkiraan tim '+questOutcome12(q)+'. '+q.defenders.length+' karakter masih siap membela.'+warning)
  }
@@ -283,6 +283,10 @@ function advice(){
   }
   if(courage&&host(courage.c))return tip(courage,host(courage.c).name+' sedang lelah.','Unexpected Courage menjadi lelah dan pemakainya siap kembali.');
   if(heal&&host(heal.c))return tip(heal,host(heal.c).name+' punya '+host(heal.c).d+' luka.','Sembuhkan hingga 2 luka dengan melelahkan Self Preservation.');
+  const nenya=get(E.nenya,fieldCards),haldir=get(E.haldir,fieldCards),discount=get(E.lorien,fieldCards);
+  if(nenya&&questers().some(h=>h.i!==E.galadriel))return tip(nenya,'Galadriel dapat membantu misi dari luar rombongan.','Pilih peserta misi untuk menerima tambahan tekad. Galadriel dan Nenya akan lelah.');
+  if(haldir)return tip(haldir,'Belum ada musuh yang menghadapi pemainmu ronde ini.','Haldir bisa menyerang satu musuh di area ancaman atau yang menghadapi rekan. Ia akan lelah.');
+  if(discount&&S.phase===1&&playable.some(o=>o.c.type==='Ally'&&trait(o.c,'Silvan')&&o.c.cost>1))return tip(discount,'Ada sekutu Silvan yang dapat dimainkan.','Mainkan sekutu itu setelah O Lórien! agar hemat 1 bekal.');
   const king=get(D.king,fieldCards);
   if(king)return tip(king,'Pilih kartu untuk diambil dari dua kartu teratas dekmu.','Jika tersedia, buang Hidden Cache atau Ered Luin Miner untuk memicu respons.');
   const free=fieldCards.filter(o=>objective(o.c)&&!o.c.guard);

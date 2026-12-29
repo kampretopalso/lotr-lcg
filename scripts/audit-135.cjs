@@ -14,6 +14,7 @@ const solo = require('../routes1.json')[0]
 function runner() {
   // Keep both runs on the same 12-hero collection for the recorded campaign.
   if (typeof ownsDurin !== 'undefined') ownsDurin=false
+  if (typeof ownsElves !== 'undefined') ownsElves=false
   prefs.sound = prefs.motion = false
   const samples = []
   function prepare() {

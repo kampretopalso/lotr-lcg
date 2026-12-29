@@ -4,6 +4,10 @@ Permainan kartu berbahasa Indonesia untuk 1–4 pemain di satu perangkat. Tersed
 
 [Panduan jurnal dan audit v1.3](JURNAL-1.3.md) · [Hasil uji kooperatif bab V](UJI-BAB-V.md) · [Roadmap hingga v2.0](ROADMAP-2.0.md)
 
+## v1.5.0 · Elves of Lórien
+
+Buka [game offline](dist/LOTR-Dark-of-Mirkwood.html), lalu pilih **Pakai dek Elves of Lórien · 50 kartu** untuk bermain dengan Celeborn, Galadriel dan Haldir. Elrond dan kartu cadangan tersedia untuk dek sendiri. [Panduan Elves](LORIEN-1.5.md) memuat contoh satu ronde, cara membantu rekan, dan hasil uji di lima skenario.
+
 ## v1.4.0 · Dwarves of Durin
 
 Buka [game offline](dist/LOTR-Dark-of-Mirkwood.html). Saat memilih hero, tekan **Pakai dek Dwarves of Durin · 50 kartu** untuk langsung memakai Dáin Ironfoot, Ori dan Bifur. Nori tersedia di kolom Spirit. [Panduan v1.4](DURIN-1.4.md) menjelaskan cara memakai paket dalam solo dan kooperatif, menggali dek, serta memilih kartu lintas produk.
@@ -20,7 +24,7 @@ Solo dan kooperatif kini memakai urutan tujuh fase yang sama. Saat giliran berpi
 
 Pilih **Koleksi kartu**. Cari `dain` untuk melihat dua versi Dáin Ironfoot atau pilih **Semua jenis → Hero** untuk menelusuri 73 cetakan hero. [Panduan katalog](KATALOG-1.3.2.md) menjelaskan filter, stok, cetakan ulang dan kartu unik.
 
-Dari 1.193 cetakan di 15 produk, 220 sudah aktif. Sebanyak 973 cetakan lain masih berstatus **Pratinjau** dengan teks asli bahasa Inggris. Tersedia 16 hero yang bisa dimainkan, termasuk empat hero MEC103.
+Dari 1.193 cetakan di 15 produk, 251 sudah aktif. Sebanyak 942 cetakan lain masih berstatus **Pratinjau** dengan teks asli bahasa Inggris. Tersedia 20 hero yang bisa dimainkan, termasuk empat hero MEC103 dan empat hero MEC104.
 
 Satu berkas memuat aturan, tampilan, ilustrasi dan audio. Untuk membawa kampanye dari v1.3 hingga v1.3.6, gunakan **Simpan / Muat → Ekspor** pada versi asal lalu **Impor jurnal → Simpan salinan** pada versi uji. Simpanan lokal dapat terpisah bila alamat berkas berubah.
 
@@ -60,7 +64,7 @@ Lihat [panduan pratinjau keputusan](PRATINJAU-1.2.md) untuk membandingkan pesert
 
 Lihat [hasil audit 17 temuan](AUDIT-1.1.md). Skenario yang sedang berjalan dari simpanan lama tetap memakai urutan keputusan lama. Mulai bab berikutnya atau ulangi skenario untuk memakai perbaikan aturan.
 
-Game offline memuat ilustrasi untuk 317 cetakan. Sebanyak 220 cetakan aktif berasal dari Core Set, The Dark of Mirkwood dan Dwarves of Durin. Sebanyak 97 cetakan Defenders of Gondor, Elves of Lórien dan Riders of Rohan bisa dilihat sebagai pratinjau. Buka **Koleksi kartu** dari menu awal atau lihat [panduan meja 3D, latar skenario dan audio](TAMPILAN-1.1.md).
+Game offline memuat ilustrasi untuk 317 cetakan. Sebanyak 251 cetakan aktif berasal dari Core Set, The Dark of Mirkwood, Dwarves of Durin dan Elves of Lórien. Sebanyak 66 cetakan Defenders of Gondor dan Riders of Rohan bisa dilihat sebagai pratinjau. Buka **Koleksi kartu** dari menu awal atau lihat [panduan meja 3D, latar skenario dan audio](TAMPILAN-1.1.md).
 
 
 Pilih **Mulai Permainan** untuk masuk ke latihan, permainan mandiri atau kampanye. Pilih **Simpan / Muat** untuk melanjutkan v0.9, v1.0, atau v1.1 dari profil dan alamat yang sama. Simpanan browser dan berkas JSON kampanye solo didukung.

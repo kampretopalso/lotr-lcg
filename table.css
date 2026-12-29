@@ -111,3 +111,5 @@ body.dplaying #app{background:linear-gradient(135deg,#08161fcc,#0a2332aa 50%,#07
 }
 
 .prisonNotice{padding:12px;background:#382423;border:1px solid #995b42;border-radius:6px;color:#ffe1bf;margin-bottom:12px}
+
+@media(max-width:700px){.playersBar,.seatPane .miniTools{flex-wrap:wrap;gap:6px 14px;justify-content:center}.playersBar>:first-child{flex-basis:100%}.playersBar .quiet{padding:5px 0}.seatPane .miniTools button{min-height:34px}}

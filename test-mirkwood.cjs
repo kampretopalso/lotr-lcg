@@ -5,7 +5,7 @@ let nodes={},document={body:stub(),documentElement:stub(),querySelector:k=>nodes
 let file=fs.readFileSync('dist/LOTR-Dark-of-Mirkwood.html','utf8'),script=file.split('<script>')[1].split('</script>')[0];
 new Function('require','assert','mem','localStorage','document','window',script.replace("landscape($('#world'))","void 0").replace("landscape(mini,true)","void 0")+`
 // Historical routes use the 12 Core heroes only, including the four-player fallback.
-ownsDurin=false;
+ownsDurin=false;ownsElves=false;
 const readRoutes=n=>{
  const r=structuredClone(require('./routes'+n+'.json'));
  if(n===3)r[1].seq.splice(436,0,0);

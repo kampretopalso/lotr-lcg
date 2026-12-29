@@ -11,8 +11,8 @@ function forecast12(prompt,candidate=null,remove=false){
  const team=[...(context.members||[]),...selected.filter(c=>!remove||c!==member)];
  if(member&&!remove&&!settled&&!team.includes(member))team.push(member);
  const power=context.power??(attack?projectedStrike(team,enemy):atk(enemy,undefined,team));
- const armor=context.armor??(attack?def(enemy):sum(team,def));
- const hits=attack?attackHits(enemy,power):netHits(power,armor);
+ const armor=context.armor??(attack?attackArmor(enemy,team):sum(team,def));
+ const hits=attack?attackHits(enemy,power,team):netHits(power,armor);
  const target=attack?enemy:kind==='damage'?member:team.length===1?team[0]:null;
  const before=target?life(target):null,after=target?Math.max(0,before-hits):null;
  const hidden=!attack&&!settled&&enemy.sh.length>0;

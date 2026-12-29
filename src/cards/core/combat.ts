@@ -1,12 +1,12 @@
 import { requiredAt } from '../../engine/table'
 import { controllerOf } from '../../engine/cards'
 // A true result ends the attack immediately when Valor defeats the target.
-export function* soloValorAttack({ damage, heal, optional, ordered, popCause, pushCause, timing13, yes }: SoloAPI, S: GameState, list: Unit[], e: Unit): Step<boolean | void> {
+export function* soloValorAttack({ damage, recover, optional, ordered, popCause, pushCause, timing13, yes }: SoloAPI, S: GameState, list: Unit[], e: Unit): Step<boolean | void> {
   if (timing13()) {
     let killed = false;
     const replies = list.flatMap((h) => h.a.filter((a) => a.i === 133 && !a.t).map((a) => optional(133, "Sembuhkan 1 luka " + h.name + " dan beri 1 luka pada " + e.name + ".", function*() {
       a.t = true;
-      heal(h, 1);
+      yield* recover(h, 1);
       killed = yield* damage(e, 1);
     }, { label: "Valor · " + h.name, when: () => !killed && S.team.includes(h) })));
     yield* ordered("Penyerang dipilih", replies);
@@ -15,14 +15,14 @@ export function* soloValorAttack({ damage, heal, optional, ordered, popCause, pu
     if (yield* yes("Valor", "Sembuhkan 1 luka " + h.name + " dan beri 1 luka pada " + e.name + ".")) {
       pushCause(133);
       a.t = true;
-      heal(h, 1);
+      yield* recover(h, 1);
       let killed = yield* damage(e, 1);
       popCause();
       if (killed) return true;
     }
   }
 }
-export function* teamValorAttack({ heal2, hurt2, priority13, timing13, yn }: TeamAPI, S: GameState, list: Unit[], e: Unit): Step<boolean | void> {
+export function* teamValorAttack({ recover, hurt2, priority13, timing13, yn }: TeamAPI, S: GameState, list: Unit[], e: Unit): Step<boolean | void> {
   if (timing13()) {
     let killed = false;
     const queue = list.flatMap((h) => h.a.filter((a) => a.i === 133 && !a.t).map((a) => ({
@@ -33,7 +33,7 @@ export function* teamValorAttack({ heal2, hurt2, priority13, timing13, yn }: Tea
       when: () => !killed && !a.t && S.team.includes(h),
       run: function*() {
         a.t = true;
-        heal2(h, 1);
+        yield* recover(h, 1);
         killed = yield* hurt2(e, 1);
       }
     })));
@@ -42,7 +42,7 @@ export function* teamValorAttack({ heal2, hurt2, priority13, timing13, yn }: Tea
   } else for (let h of list) for (let a of h.a.filter((x) => x.i === 133 && !x.t)) {
     if (yield* yn(controllerOf(h), "Valor", "Sembuhkan 1 luka pada " + h.name + " dan berikan 1 luka kepada " + e.name + "?")) {
       a.t = true;
-      heal2(h, 1);
+      yield* recover(h, 1);
       if (yield* hurt2(e, 1)) return true;
     }
   }

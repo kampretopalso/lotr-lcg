@@ -11,7 +11,7 @@ function questProjection(prompt,candidate=null){
  const force=sum(team,h=>afterCommit(h,'willpower',picked)),opposition=danger(),delta=force-opposition;
  const players=S.players?coop.order():[null];
  const reveal=choosing?questReveals(players.length):0;
- const defenders=S.team.filter(h=>able(h)&&!picked.includes(h));
+ const defenders=S.team.filter(h=>able(h)&&(!picked.includes(h)||questReady(h)));
  const loc=locationShare(S.loc,delta),stage=allowedProgress(delta-loc);
  const threats=players.map(p=>{
   const before=p==null?S.threat:coop.seat(p).threat;
@@ -61,7 +61,7 @@ function questDetail12(q){
   if(S.stage.some(by(108))&&S.stage.some(objective))out+=note12('Dungeon Jailor dapat mengembalikan objektif ke dek pertemuan.')
  }
  out+='<div class="cap">Peserta misi · '+q.team.length+'</div>';
- out+=q.team.map(h=>changeRow12(seatName12(h),afterCommit(h,'willpower',q.picked)+' tekad'+(q.picked.includes(h)?' · Akan lelah':h.t?' · Lelah':' · Siap'))).join('');
+ out+=q.team.map(h=>changeRow12(seatName12(h),afterCommit(h,'willpower',q.picked)+' tekad'+(q.picked.includes(h)?questReady(h)?' · Tetap siap':' · Akan lelah':h.t?' · Lelah':' · Siap'))).join('');
  if(q.picked.some(by(0)))out+=note12('Jika punya 1 bekal saat responsnya, Aragorn bisa siap kembali tanpa keluar dari misi.');
  if(q.picked.some(by(1)))out+=note12('Théodred dapat memberi 1 bekal kepada pahlawan peserta misi.');
  if(q.picked.some(h=>[58,59].includes(h.i)))out+=note12('Kemajuan tambahan dari respons peserta belum dihitung.');
@@ -71,6 +71,7 @@ function questDetail12(q){
 
 // Use the exact payment pool and allocation order of do_pay / pay2.
 function actionPrice(c,p){
+ if(c.type==='Ally'&&c.i!==D.guard&&typeof c.cost==='number')return soloElves.cost(c,c.cost);
  return c.i===D.cache||c.i===D.guard?(p==null?soloDurin:teamAPI.teamDurin).cost(p??0,c):c.cost
 }
 function paymentProjection(c,p,cost=actionPrice(c,p),first=null){
@@ -78,7 +79,7 @@ function paymentProjection(c,p,cost=actionPrice(c,p),first=null){
  const variable=cost==='X';
  const amount=variable?0:cost;
  const plan=paymentPlan(pool,amount,p==null,first,c.i===50);
- const eligible=heroes().filter(h=>(p==null||h.ctrl===p)&&match(h,c.sphere));
+ const eligible=heroes().filter(h=>(p==null||h.ctrl===p)&&matchesCard(h,c));
  const rows=eligible.map(h=>({h,before:h.r,after:h.r-(plan[pool.indexOf(h)]||0)}));
  const enough=!!eligible.length&&(variable?pool.length>0:sum(plan,x=>x)===amount)&&(c.i!==50||pool.length===3);
  return {card:c,cost,rows,enough,variable,canChoose:pool.length>1&&sum(pool,h=>h.r)>amount&&c.i!==50&&amount>0}
@@ -119,7 +120,8 @@ function gearProjection(ctx,choice){
   delta('Tekad',wp);delta('Serangan',x=>atk(x));delta('Pertahanan',def);
   delta('Sisa nyawa',x=>Math.max(0,life(x)));delta('Nyawa maksimum',hp);
   if(a.i===53)delta('Serangan melawan Orc',x=>atk(x,{traits:['Orc'],a:[]}));
-  if(a.i===20)delta('Ikon Spirit',x=>match(x,'Spirit')?'Ada':'Tidak ada');
+  if(a.i===E.nenya)delta('Ikon Lore',x=>match(x,'Lore')?'Ada':'Tidak ada');
+  if(a.i===20||a.i===E.vilya)delta('Ikon Spirit',x=>match(x,'Spirit')?'Ada':'Tidak ada');
   if(a.i===19)delta('Sifat Gondor',x=>trait(x,'Gondor')?'Ada':'Tidak ada');
   if(a.i===115)delta('Menyerang dan membela',x=>has(x,115)?'Dilarang':'Boleh');
   if(a.i===79)delta('Biaya siap saat pemulihan',x=>2*count(x,79));

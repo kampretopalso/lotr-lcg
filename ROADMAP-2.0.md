@@ -35,7 +35,7 @@
 |---|---|---|
 | **1.3** | The Dark of Mirkwood dan Mirkwood Paths lima bab. Dua skenario mandiri, mini-kampanye, dan kelanjutan dari jurnal inti. | [Tim 2–4 pemain menang dalam mode Mudah dan Standar](UJI-BAB-V.md). [Ekspor, pemulihan jurnal, luka serentak dan bayangan berantai](JURNAL-1.3.md) lulus pengujian otomatis. Sudah dikirim ke GitHub. Uji penerimaan pemain tetap terpisah dari simulasi. |
 | **1.4** | [Dwarves of Durin · versi uji lokal](DURIN-1.4.md). Tersedia filter kepemilikan produk, identitas cetakan, pilihan dek bawaan 50 kartu dan pahlawan alternatif. | Cocokkan semua baris MEC103 dengan stok dan teks. Uji bonus Dáin saat siap dan lelah, kartu terbuang dari dek, dan aturan unik untuk Glóin. |
-| **1.5** | Defenders of Gondor, Elves of Lórien dan Riders of Rohan, bertahap per dek. Tampilkan saran kombinasi tanpa membocorkan tangan rekan. | Uji keempat dek bawaan dan dek campuran. Periksa syarat bekal Gondor, Silvan yang kembali ke tangan, dan sekutu Rohan yang keluar dari permainan. Cocokkan 128 baris cetakan dari empat paket. |
+| **1.5** | [Elves of Lórien](LORIEN-1.5.md) aktif dalam versi uji. Berikutnya Defenders of Gondor dan Riders of Rohan, bertahap per dek. Tampilkan saran kombinasi tanpa membocorkan tangan rekan. | Uji keempat dek bawaan dan dek campuran. Periksa syarat bekal Gondor, Silvan yang kembali ke tangan, dan sekutu Rohan yang keluar dari permainan. Cocokkan 128 baris cetakan dari empat paket. |
 | **1.6** | Perluas pemulihan jurnal dan pengujian respons serentak v1.3 ke tim dengan dek campuran dari empat paket. | Lanjutkan permainan pada keputusan yang sama tanpa menimpa sumber. Beri peringatan mengenai isi privat berkas. Uji Théodred dengan Aragorn, Legolas dengan Blade of Gondolin, dan kegagalan impor berkas rusak. |
 | **1.7** | Angmar Awakened. Tambahkan pahlawan, misi sampingan, dan kampanye tersendiri. | Uji pemilihan misi aktif, penempatan kemajuan, Capture dan keselamatan tawanan. Pulihkan simpanan saat ada dua misi. |
 | **1.8** | Dream-chaser. Tambahkan kapal, pelayaran, musuh yang menaiki kapal, dan lokasi yang belum dipetakan. | Uji pembagian kapal, Sailing, Boarding dan Uncharted untuk 1–4 pemain. Simpan dan lanjutkan ketika tantangan sedang berlangsung. |
@@ -51,7 +51,7 @@
 ## Dasar aturan dan kebutuhan data
 
 - **MEC101 dan The Dark of Mirkwood** menjadi acuan permainan dasar, mode Mudah dan kampanye. Buku The Dark of Mirkwood halaman 7 membedakan jurnal dua bab dari kelanjutan perjalanan lima bab.
-- **MEC103–106** memuat panduan dan susunan dek pemula. Inventaris beserta sumber kartu sudah tersedia. MEC103 aktif pada versi uji v1.4. MEC104–106 masih dalam pratinjau.
+- **MEC103–106** memuat panduan dan susunan dek pemula. Inventaris beserta sumber kartu sudah tersedia. MEC103 dan MEC104 aktif. MEC105 dan MEC106 masih dalam pratinjau.
 - **MEC107 dan 108**, **110 dan 111**, serta **114 dan 115** memasangkan perluasan pahlawan dan kampanye Angmar Awakened, Dream-chaser dan Ered Mithrin. **MEC109, 112, 113** menjadi acuan urutan Saga.
 - Inventaris awal 15 CSV memuat 1.193 baris dan 2.515 salinan. Angka tersebut mencakup cetakan ulang. CSV kampanye MEC108, MEC111 dan MEC115 belum memuat kartu misi utama bertipe Quest. Lengkapi data sebelum pengujian skenario terkait.
 - Untuk MEC107–115, buku aturan yang diberikan cukup untuk merencanakan mekanisme. Sebelum implementasi, cocokkan inventaris dan teks setiap kartu, termasuk kedua sisi misi, efek bayangan, jumlah salinan serta pengecualian mode Mudah. Gambar dapat menyusul dengan bingkai yang sudah tersedia.
