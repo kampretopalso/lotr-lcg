@@ -3,22 +3,11 @@
 function forecast12(prompt,candidate=null,remove=false){
  const context=combatPrompts.get(prompt);
  if(!context)return null;
- const {enemy,kind,seat}=context;
- const attack=['attack','quick','ranged'].includes(kind);
- const settled=kind==='damage'||kind==='revealed';
- const selected=prompt.sel||[];
- const member=candidate&&prompt.opts.some(o=>o.c===candidate)&&kind!=='revealed'?candidate:null;
- const team=[...(context.members||[]),...selected.filter(c=>!remove||c!==member)];
- if(member&&!remove&&!settled&&!team.includes(member))team.push(member);
- const power=context.power??(attack?projectedStrike(team,enemy):atk(enemy,undefined,team));
- const armor=context.armor??(attack?attackArmor(enemy,team):sum(team,def));
- const hits=attack?attackHits(enemy,power,team):netHits(power,armor);
- const target=attack?enemy:kind==='damage'?member:team.length===1?team[0]:null;
- const before=target?life(target):null,after=target?Math.max(0,before-hits):null;
- const hidden=!attack&&!settled&&enemy.sh.length>0;
- const excess=!attack&&enemy.i===93&&target?Math.max(0,hits-before):0;
+ const member=candidate&&prompt.opts.some(o=>o.c===candidate)&&context.kind!=='revealed'?candidate:null;
+ const f=combatForecast(context,prompt.sel||[],member,remove);
+ const {enemy,attack,target,after,hits}=f;
  const result=attack&&cavePillar(enemy)?(after===0?'Perjalanan terbuka':after+' luka lagi'):target&&after===0?(attack?'Musuh kalah':'Gugur'):hits+' luka';
- return {kind,enemy,seat,attack,team,member,settled,power,armor,hits,hidden,target,before,after,excess,result}
+ return {...f,result}
 }
 function currentForecast12(){
  if(!prefs.forecast||!S||S.end||!P||selecting||duoPlaying&&seenBy!==P.p)return null;
@@ -28,6 +17,7 @@ function portrait12(c){
  return '<i aria-hidden="true" class="face12 artNo'+artIndex(c)+'">'+(hasImage(c)?'':icon(c.type==='Enemy'?'sword':'shield'))+'</i>'
 }
 function formula12(f){
+ if(f.blocked)return '<span class="math12">'+icon('sword')+' '+f.power+' · Luka dicegah · <strong>0 luka</strong></span>';
  if(f.attack&&!allows(f.enemy,'combatDamage'))return '<span class="math12">'+f.power+' serang · <strong>0 luka</strong> · '+(caveChiefSafe(f.enemy)?'Belum bisa dilukai':'Luka tempur batal')+'</span>';
  return '<span class="math12"><span aria-label="Serangan">'+icon('sword')+' '+f.power+'</span> − <span aria-label="Pertahanan">'+icon('shield')+' '+f.armor+'</span> = <strong>'+f.hits+' luka</strong></span>'
 }
@@ -56,7 +46,8 @@ function consequence12(f){
  if(f.attack&&cavePillar(f.enemy))lines.push('Pertahanan tiang sama dengan ancamannya. Setelah ada 4 luka, kunjungi lokasi ini lalu tempatkan 2 kemajuan.');
  if(f.attack&&caveChiefSafe(f.enemy))lines.push('Goblin Chieftain tidak bisa dilukai sampai ada sedikitnya 8 kemajuan pada tahap IV.');
  if(f.attack&&f.enemy.b.noCombat)lines.push('Lightless Passage membatalkan luka pertempuran terhadap musuh ini.');
- if(!f.attack&&f.enemy.i===B.troll&&f.before!=null&&f.hits>f.before)lines.push('Great Cave-troll menghapus hingga '+(f.hits-f.before)+' kemajuan karena luka berlebih.');
+ if(f.lost)lines.push('Great Cave-troll menghapus '+f.lost+' kemajuan karena luka berlebih.');
+ if(f.attack&&f.team.length===1&&f.team[0].i===E.runner&&f.enemy.type==='Enemy')lines.push('Mirkwood Runner mengabaikan pertahanan hanya saat menyerang sendiri.');
  if(f.hidden)lines.push('Bayangan masih tertutup. Efeknya bisa mengubah hasil.');
  if(f.kind==='defend'&&f.seat!=null&&coop.supporters('sentinel',f.seat,f.enemy).length)lines.push('Untuk meminta Sentinel, kembali ke meja dan pilih Minta Sentinel.');
  if(f.kind==='sentinel')lines.push('Kamu menentukan apakah akan membela Pemain '+(f.seat+1)+'. Jika setuju, Sentinel milikmu menanggung luka yang lolos.');
@@ -76,7 +67,7 @@ function consequence12(f){
 }
 function detail12(f){
  const side=f.attack?'Serangan':'Pertahanan',owner=c=>duoPlaying&&c.ctrl!=null?'P'+(1+c.ctrl)+' · ':'';
- const rows=f.team.map(c=>'<div>'+portrait12(c)+'<span>'+owner(c)+attr(c.name)+'</span><b>'+icon(f.attack?'sword':'shield')+' '+(f.attack?afterCommit(c,'attack',f.team,f.enemy):def(c))+'</b></div>').join('');
+ const rows=f.team.map((c,i)=>'<div>'+portrait12(c)+'<span>'+owner(c)+attr(c.name)+'</span><b>'+icon(f.attack?'sword':'shield')+' '+f.values[i]+'</b></div>').join('');
  const hpMax=f.target?hp(f.target):1;
  const meter=f.target?'<div class="vital12"><span>'+attr(f.target.name)+'</span>'+health12(f)+'</div><div class="meter12" style="--left:'+100*f.after/hpMax+'%;--before:'+100*f.before/hpMax+'%"></div>':'';
  return '<div class="duel12">'+portrait12(f.enemy)+'<div><small>'+(f.settled?'Hasil saat ini':'Perkiraan · '+side)+'</small><h3>'+attr(f.enemy.name)+'</h3>'+formula12(f)+'</div></div>'+meter+'<div class="fighters12">'+rows+'</div><div class="notes12">'+consequence12(f)+'</div>'
@@ -98,7 +89,7 @@ function compare12(){
   const picked=P.mode==='select'&&P.sel?.includes(o.c),next=forecast12(P,o.c,picked);
   items+=btn('look12-'+k,portrait12(o.c)+'<span>'+attr(o.c.name)+'<small>'+(picked?'Jika dilepas · ':'')+(next.attack&&!next.team.length?'Tanpa penyerang':next.hits+' luka'+(f.attack?' pada musuh':''))+'</small></span>'+health12(next),'compare12')
  });
- const intro=f.team.length||f.settled?detail12(f):'<p>'+attr(f.enemy.name)+' · '+(f.attack?def(f.enemy)+' pertahanan · '+life(f.enemy)+' nyawa':f.power+' serangan'+(f.hidden?' · Bayangan tertutup':''))+'</p>';
+ const intro=f.team.length||f.settled?detail12(f):'<p>'+attr(f.enemy.name)+' · '+(f.attack?f.armor+' pertahanan · '+life(f.enemy)+' nyawa':f.power+' serangan'+(f.hidden?' · Bayangan tertutup':''))+'</p>';
  popup('Pratinjau pertempuran',intro+(items?'<div class="cap">'+(f.team.length?'Periksa pilihan':'Bandingkan pilihan')+'</div>'+items:'')+btn('close','Kembali ke meja','secondary'),'forecastDialog12')
 }
 function inspectMove12(k){
@@ -134,7 +125,7 @@ function highlightForecast12(node){
  if(ctx){strip.innerHTML=planSummary12(ctx,optionIndex12(a));return}
  if(!currentForecast12())return;
  const c=P.opts[optionIndex12(a)]?.c;
- strip.innerHTML=summary12(forecast12(P,c))
+ strip.innerHTML=summary12(forecast12(P,c,P.mode==='select'&&P.sel?.includes(c)))
 }
 for(const name of ['pointerover','focusin'])app.addEventListener(name,e=>{
  if(e.pointerType!=='touch'&&e.target.closest?.('.card,.coChoices button'))highlightForecast12(e.target)

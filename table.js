@@ -102,7 +102,7 @@ function renderLobby(){
  const count=b.seats.length,slotCount=archiveRows().length;
  const names=['Dua','Tiga','Empat'];
  const seatTabs=b.seats.map((s,p)=>`<button class="seatTab d${p}" data-act="co-focus-${p}" aria-pressed="${p===b.focus}"><b>${icon(seatIcons[p])} Pemain ${p+1} ${b.first===p?icon('flag'):''}</b><span>${s.ids.map(i=>C[i]?.name||'Ganti hero').join(' · ')}</span><small>${s.ids.includes(null)?'Ganti hero gugur':!deckStatus(s.ids,s.list).ready?'Periksa dek':s.list.length+' kartu · '+(squadThreat(s.ids)+penalty2()+(b.camp?.personal?.[p]||0))+' ancaman'}</small></button>`).join('');
- app.innerHTML=`<div class="setupbar duoNav"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>KOOPERATIF · V1.5.2 UJI</small></div></div>
+ app.innerHTML=`<div class="setupbar duoNav"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>KOOPERATIF · V1.5.3 UJI</small></div></div>
  <div class="miniTools">${util('v8-home','home8','Menu utama')+dBtn('solo',icon('undo')+'Solo')+dBtn('archive',icon('book')+'Simpanan'+(slotCount?' · '+slotCount:''))+btn('v8-train',icon('flag')+'Latihan','quiet')+dBtn('help',icon('info')+'Cara bermain')}</div></div>
  <div class="dSetup">${setupHeading(prep?'Siapkan bab '+(chapterNo(b,b.sc)) :names[count-2]+' pemain, satu misi',prep?'Ganti hero gugur lebih dulu. Tiap pemain boleh menukar satu hero lain. Setiap pergantian menambah 1 ancaman awal untuk semua pemain.':'Pilih jumlah pemain, lalu tekan nama pemain untuk mengatur tiga hero dan deknya.')}
  ${prep?restoredBetween12():'<div class="playersBar">'+seg('co-size-',['2 pemain','3 pemain','4 pemain'],count-2)+durinToggle('co-ownership')+elvesToggle('co-elfpack')+'</div>'}
@@ -153,7 +153,7 @@ function row2(a,empty='',hand=false){
  return `<div class="dRail ${hand?'dHand':''}">${a.length?a.map(c=>face2(c,hand)).join(''):`<small>${empty}</small>`}</div>`
 }
 function coHeader(p){
- return `<div class="coHeader"><div class="brand">${icon('tree')}<div>Ronde ${S.round}<small>KOOPERATIF · 1.5.2 UJI</small></div></div><div class="coSteps">${phases.map((t,i)=>`<span class="${!S.setting&&i===S.phase?'on':''}">${icon(phaseIcons[i])}${t}</span>`).join('')}</div>
+ return `<div class="coHeader"><div class="brand">${icon('tree')}<div>Ronde ${S.round}<small>KOOPERATIF · 1.5.3 UJI</small></div></div><div class="coSteps">${phases.map((t,i)=>`<span class="${!S.setting&&i===S.phase?'on':''}">${icon(phaseIcons[i])}${t}</span>`).join('')}</div>
  <div class="miniTools">${sceneButton()+util('co-log','log','Riwayat dan efek')+util('co-help','info','Cara bermain')+util('co-lock','eye','Tutup tangan')+util('co-menu','menu','Menu kooperatif')}</div></div>`
 }
 function lockDuo(){
@@ -182,7 +182,7 @@ function coOptions(){
  let indices=P.opts.map((o,k)=>k).filter(k=>!act||!P.opts[k].c||(P.opts[k].c.type==='Attachment'||P.opts[k].c.i===M.guilt)&&!coop.seat(p).hand.includes(P.opts[k].c));
  const suggested=nextLesson();if(suggested)indices=indices.filter(k=>k!==suggested.k);
  if(sel||P.mode==='target')indices.sort((a,b)=>Number(!!P.opts[a].c)-Number(!!P.opts[b].c));
- return `<div class="cap">Pemain ${p+1} · ${S.setting?'Persiapan awal':phases[S.phase]}</div><h2>${attr(P.title)}</h2>${help?assistPanel12(help):'<p>'+attr(P.desc)+'</p>'}
+ return `<div class="cap">Pemain ${p+1} · ${S.setting?'Persiapan awal':phases[S.phase]}</div><h2>${attr(P.title)}</h2>${help?assistPanel12(help):'<p>'+attr(decisionText12(P))+'</p>'}
  ${act&&cards.length?'<small>Tekan kartu yang berpendar untuk melihat efek dan menggunakannya.</small>':''}
  ${strip12()}${coach8()}${coachButton12()}<div class="coChoices ${P.title==='Pilih Adaptation'?'pathChoices':''}">${indices.map(k=>{
  let o=P.opts[k];return `<button class="${k===0&&!o.c&&(!help||help.selected.length)?'primary':'choice'}" data-act="co-do-${k}"><span>${P.sel?.includes(o.c)?icon('check'):''}${attr(coLabel12(o,help))}</span>${o.sub?`<small>${attr(o.sub)}</small>`:''}</button>`
@@ -222,7 +222,7 @@ function showDuo(){
  app.innerHTML=coHeader(p)+shortcuts(p)+`<div class="dBoard ${S.players.length>2?'manySeats':''}">
  <div class="coMain"><div class="coStage">
  <button class="dQuest artNo${S.q} area${S.sc}" data-act="co-quest">${frame}<div class="vista"></div><small>${stageLabel()}</small><b>${q.name}</b><span>${goal()?S.progress+' / '+goal()+' kemajuan':S.q===B.chasm?pillarLabel():S.q===120?'Kalahkan Ungoliant’s Spawn':'Kalahkan semua musuh'}</span><i><em style="width:${goal()?Math.min(100,100*S.progress/goal()):0}%"></em></i></button>
- <div class="stageRow"><div class="sideTitle"><b>Area ancaman</b><span>${icon('star')} ${will()} tekad</span><span>${icon('eye')} ${danger()} ancaman</span><button data-act="co-enc">Dek ${S.enc.length} · Buang ${S.ed.length}</button></div>
+ <div class="stageRow"><div class="sideTitle"><b>Area ancaman</b><span>${icon('star')} ${planPrompts.get(P)?.panel==='quest'?questProjection(P).force:will()} tekad</span><span>${icon('eye')} ${danger()} ancaman</span><button data-act="co-enc">Dek ${S.enc.length} · Buang ${S.ed.length}</button></div>
  ${row2([...(S.loc?[S.loc]:[]),...S.stage],S.setting?'Menunggu semua pemain siap.':'Area aman')}</div></div>
  <div class="coTeams">${view.players.map((player,j)=>coBoard(j,player)).join('')}</div>
  <section class="handDeck d${p}"><div class="sideTitle"><b>${icon('cards')} Tangan Pemain ${p+1} · ${hand.length}</b><span>${coSaved?'Tersimpan otomatis':'Penyimpanan gagal'}</span>${dBtn('lock',icon('eye')+' Tutup tangan')}</div>

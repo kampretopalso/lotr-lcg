@@ -1,6 +1,7 @@
 import { requiredAt } from '../../engine/table'
 import { controllerOf } from '../../engine/cards'
 import { B } from "./ids"
+import { woundResult } from '../../engine/outcomes'
 // Scenario rules shared by both runners. Prompt and zone operations are
 // supplied by the runner so hands and searches stay with the correct seat.
 export function caveRules({ state, C, batchRules, by, canEnter, card, caveDark, caveStage, caveTorch, clearShadows, cue, enemies, goal, has, heroes, life, oathMine, oathReturn, pull, ready, risk, shuffle, trait }: MirkwoodAPI, { players, seat, pick, yes, choose, log, attach, enter, leave, progress, reveal, hit, raise, finish, mendor, discarded }: CaveOps) {
@@ -157,7 +158,7 @@ export function caveRules({ state, C, batchRules, by, canEnter, card, caveDark, 
     }
   }
   function* after(e: Unit, p: Seat, ctx: AttackContext, n: number, remaining: number, killed: boolean): Step {
-    if (e.i === B.troll) lose(Math.max(0, n - remaining), e.name);
+    if (e.i === B.troll) lose(woundResult(n,remaining).overkill, e.name);
     if (n) for (let i = 0; i < Number(ctx.threatOnHit) && players().includes(p); i++)raise(p, n, 'Collapsed Mine');
     if (!players().includes(p) || !enemies().includes(e)) return;
     if (e.i === B.chief) {

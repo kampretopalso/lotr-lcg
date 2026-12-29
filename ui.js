@@ -82,7 +82,7 @@ function explainStats(c){
  return lines.length?`<div class="whyStats"><div class="cap">Mengapa angkanya berubah?</div>${lines.map(t=>'<p>'+t+'</p>').join('')}</div>`:''
 }
 function header(){
- return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.5.2 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
+ return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.5.3 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
 }
 function stats(c){
  let stat=(i,v,t)=>stat9(c,i,v,t),v='';
@@ -130,12 +130,15 @@ function dial(){
 }
 function heading(txt,i,n){return `<div class="heading"><i></i>${txt} <b class="${i}">${icon(i)} ${n}</b><i></i></div>`}
 function controls(){
- let extra='',actions='',title=P.title,desc=P.desc;
+ let extra='',actions='',title=P.title,desc=decisionText12(P);
  let choice=(o,i,cls='')=>btn('o'+i,o.label+(i===0&&['window','start','select'].includes(P.mode)?icon('next'):''),cls);
  if(P.mode==='select'){
  if(P.job==='quest'){
- let v=sum(P.sel,wp);desc=`Tekad <b>${v}</b> melawan <b>${danger()}</b> ancaman sebelum kartu baru dibuka. Pilih peserta di meja.`
- }else desc=`${sum(P.sel,c=>atk(c,P.enemy))} serang − ${def(P.enemy)} pertahanan. <b>${Math.max(0,sum(P.sel,c=>atk(c,P.enemy))-def(P.enemy))} luka</b> untuk ${P.enemy.name}.`;
+ const q=questProjection(P);desc=`Tekad <b>${q.force}</b> melawan <b>${q.opposition}</b> ancaman sebelum kartu baru dibuka. Pilih peserta di meja.`
+ }else{
+ const f=forecast12(P);
+ desc=`${f.power} serang − ${f.armor} pertahanan. <b>${f.hits} luka</b> untuk ${P.enemy.name}.`+(f.blocked?' Luka pertempuran dicegah.':'')
+ }
  actions=choice(P.opts[0],0,'primary')
  }else if(P.mode==='window'||P.mode==='start'){
  actions=choice(P.opts[0],0,'primary');
@@ -724,7 +727,7 @@ function dismissSetup(){
 function caps(n,label){return `<span class="num">${n}</span> ${label}`}
 function setupNav(){
  let {step,ids}=buildState;
- return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.5.2 UJI</small></div></div>
+ return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.5.3 UJI</small></div></div>
  <div class="trail" aria-label="Tahap persiapan">${['Pahlawan','Skenario','Dek'].map((s,i)=>`<button data-act="step${i}" class="${i===step?'active':i<step?'finished':''}" ${ids.length<3&&i?'disabled':''} ${i===step?'aria-current="step"':''}>${caps(i<step?icon('check'):i+1,s)}</button>`).join('<i></i>')}</div>
  <div class="toptools">${util("v8-home","home8","Menu utama")}${btn("co-home",icon("swap")+"Kooperatif · 2–4 pemain","dbGold coEntry")}${cfg?btn('returnTable',icon('undo')+'Lanjutkan','quiet','Kembali ke permainan yang sedang berlangsung'):btn('trainIntro',icon('book')+'Latihan','quiet','Latihan satu ronde')}${util('setupHelp','info','Cara bermain')}</div></div>`
 }

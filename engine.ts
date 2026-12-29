@@ -68,7 +68,10 @@ function stopAttack(e: Unit, p: Seat | boolean, id: number) {
 }
 const caveChiefSafe = (c: Unit) => c.i === B.chief && !allows(c, 'damage');
 const attackArmor = (e:Unit,list:Unit[]) => list.length===1 && list[0]!.i===E.runner && e.type==='Enemy' ? 0 : def(e);
-const attackHits = (e: Unit, power: number, list:Unit[]=[]) => allows(e, 'combatDamage') ? netHits(power, attackArmor(e,list)) : 0;
+function strikeResult(enemy:Unit,power:number,team:Unit[]) {
+  return engineCore.combatTotals(power,attackArmor(enemy,team),!allows(enemy,'combatDamage'))
+}
+const attackHits = (e:Unit,power:number,list:Unit[]=[]) => strikeResult(e,power,list).hits
 const effectiveCost = (e: Unit) => S?.q === B.surprise && S.phase === 4 && e.type === 'Enemy' ? 0 : e.engagement_cost;
 const caveStageCap = () => S.sc === 4 && S.stage.some(by(B.mine)) ? Math.max(0, 4 - (S.cave.round === S.round ? S.cave.placed : 0)) : Infinity;
 const allowedProgress = (n: number) => takesProgress() ? Math.min(Math.max(0, n), caveStageCap()) : 0;
@@ -321,12 +324,12 @@ function publicFace(c?: Print | Unit | null) {
   if (!c) return null;
   return { i: 'i' in c ? c.i : C.indexOf(c), u: 'u' in c ? c.u : undefined, printId: c.printId ?? engineCore.printingId(c), name: c.name, type: c.type, seat: 'ctrl' in c ? c.ctrl : undefined, hp: c.hit_points ? ('a' in c ? life(c) : c.hit_points) : null }
 }
-function clash(attackers: Unit[], target: Unit | undefined, power: number, armor: number, guards: Unit[] = []) {
+function clash(attackers:Unit[], target:Unit|undefined, result:ReturnType<typeof engineCore.combatTotals>, guards:Unit[] = []) {
   if (!sceneListener || !target) return;
   const offense = target.type === 'Enemy' || cavePillar(target);
   sceneListener({
     kind: offense ? 'strike' : 'defend', sources: attackers.map(publicFace), guards: guards.map(publicFace),
-    card: publicFace(target), power, armor, amount: offense ? attackHits(target, power, attackers) : netHits(power, armor), bow: offense && attackers.some(ranged)
+    card: publicFace(target), power:result.power, armor:result.armor, amount:result.hits, bow:offense && attackers.some(ranged)
   })
 }
 // Snapshots cover public values only. The action history replays the same explanations on load.
@@ -455,7 +458,7 @@ const by = (i: number) => (c: Unit) => c.i === i,
   def = (c: Unit) => statDetails(c, 'defense').value,
   risk = (c: Unit) => statDetails(c, 'threat').value,
   contribution = (c: Unit) => c.b.zero ? 0 : risk(c),
-  danger = () => sum(S.stage, contribution) + S.bonus, will = () => sum(questers(), wp),
+  danger = () => sum(S.stage, contribution) + S.bonus, will = () => questScore().force,
   victory = () => sum(S.victory, c => c.victory_points || 0),
   score = () => S.threat + sum(S.dead, c => c.threat_cost ?? 0) + sum(heroes(), c => c.d) + 10 * (S.round - 1) - victory(),
   goal = () => S.q === B.surprise ? 4 * enemies().length : S.q === B.chasm ? 0 : requiredAt(C, S.q).quest_points ?? 0, held = () => gear().filter(objective).length;
@@ -515,16 +518,74 @@ function* previewChoice<T>(task: Step<T>, context: Preview | null | undefined): 
   }
   return result.value
 }
-// Project exhaustion without changing the live board or spending an action.
-function afterCommit(h:Unit,stat:'attack'|'willpower',picked:Unit[],enemy?:Unit) {
-  if (!picked.some(k=>k.i===D.dain && !k.t && !(stat==='willpower'&&questReady(k)))) return stat==='attack'?atk(h,enemy):wp(h)
-  const ctx=statContext(enemy)
-  ctx.team=ctx.team.map(k=>k.i===D.dain?{...k,t:true}:k)
-  return engineCore.statistic(h,stat,ctx).value
+// Both resolution and previews read the same board. Only pending choices
+// project exhaustion. Already committed characters keep their current state.
+function questScore(picked:Unit[] = []) {
+  const team=[...new Set([...questers(),...picked])]
+  const exhausted=picked.filter(h=>!questReady(h))
+  return {team,exhausted,...engineCore.questBalance(statContext(),team,exhausted,danger())}
 }
-const projectedStrike = (team:Unit[],enemy:Unit) => sum(team,h=>afterCommit(h,'attack',team,enemy));
-const strikePower = (team: Unit[], enemy: Unit) => sum(team, h => atk(h, enemy));
-const netHits = engineCore.netHits;
+function questForecast(picked:Unit[],choosing:boolean) {
+  const score=questScore(picked)
+  const players:(Seat|null)[]=S.players?teamAPI.order():[null]
+  const reveal=choosing?questReveals(players.length):0
+  const defenders=S.team.filter(h=>able(h)&&!score.exhausted.includes(h))
+  const loc=locationShare(S.loc,score.delta),stage=allowedProgress(score.delta-loc)
+  const threats=players.map(p=>{
+    const before=p===null?S.threat:teamAPI.seat(p).threat
+    return {p,before,after:before+score.raise}
+  })
+  return {...score,choosing,picked,defenders,loc,stage,reveal,threats}
+}
+function strikeForecast(team:Unit[],enemy:Unit) {
+  const {power,values}=engineCore.strikeStrength(statContext(enemy),team,true)
+  return {...strikeResult(enemy,power,team),values}
+}
+function attackEstimate(enemy:Unit,p:Seat|null) {
+  const team=p===null?ready().filter(h=>able(h)&&(!S.stage.includes(enemy)||cavePillar(enemy)||h.i===8)):teamAPI.fighters(p,enemy)
+  let all=strikeForecast(team,enemy)
+  if(team.length>1 && team.some(by(D.dain))){
+    const without=strikeForecast(team.filter(h=>h.i!==D.dain),enemy)
+    if(without.hits>all.hits)all=without
+  }
+  const runner=team.find(by(E.runner))
+  if(runner && enemy.type==='Enemy'){
+    const solo=strikeForecast([runner],enemy)
+    if(solo.hits>=all.hits)return {...solo,alone:true}
+  }
+  return {...all,alone:false}
+}
+const projectedStrike = (team:Unit[],enemy:Unit) => strikeForecast(team,enemy).power
+const strikePower = (team:Unit[],enemy:Unit,bonus=0) => engineCore.strikeStrength(statContext(enemy),team,false,bonus).power
+const netHits = engineCore.netHits
+
+function defenseResult(enemy:Unit,defs:Unit[],ctx?:AttackContext) {
+  const members=ctx?defs.filter(h=>S.team.includes(h)):defs
+  return {members,...engineCore.defenseTotals(statContext(),enemy,members,ctx)}
+}
+function defensePreview(enemy:Unit,score:ReturnType<typeof defenseResult>,kind='revealed') {
+  const {power,armor,members,values}=score
+  return {kind,enemy,power,armor,members,values}
+}
+
+type CombatView = {kind:string;enemy:Unit;seat?:Seat;members?:Unit[];power?:number;armor?:number;values?:number[]}
+function combatForecast(context:CombatView,selected:Unit[],member:Unit|null,remove=false) {
+  const {enemy,kind,seat}=context
+  const attack=['attack','quick','ranged'].includes(kind)
+  const settled=kind==='damage'||kind==='revealed'
+  const team=[...(context.members||[]),...selected.filter(c=>!remove||c!==member)]
+  if(member&&!remove&&!settled&&!team.includes(member))team.push(member)
+  const score=attack?strikeForecast(team,enemy):settled?
+    {...engineCore.combatTotals(context.power!,context.armor!),values:context.values??team.map(def)}:
+    defenseResult(enemy,team)
+  const target=attack?enemy:kind==='damage'?member:team.length===1?team[0]:null
+  const hp=target?engineCore.woundResult(score.hits,life(target)):null
+  const hidden=!attack&&!settled&&enemy.sh.length>0
+  const excess=!attack&&enemy.i===93?hp?.overkill??0:0
+  const lost=!attack&&enemy.i===B.troll?Math.min(S.progress,hp?.overkill??0):0
+  return {...score,kind,enemy,seat,attack,team,member,settled,hidden,target,
+    before:hp?.before??null,after:hp?.after??null,excess,lost}
+}
 function* decision<T>(prompt: import('./src/engine').SoloDecision<T> | import('./src/engine').TeamDecision<T>): Step<T> {
   const k = yield prompt;
   return engineCore.answer(prompt, k)
@@ -957,10 +1018,14 @@ function* do_quest(): Step {
   if (S.cfg.detail || abilities().some(c => c.i>=D.dain || [9, 29].includes(c.i)) || S.hand.some(c=>c.i>=D.dain && !reason(c))) yield* windowActions('Sebelum membuka kartu', 'Gunakan aksi yang tersedia sebelum kartu pertemuan dibuka.', 'Buka pertemuan');
   let n = questReveals(1);
   for (let i = 0; i < n; i++)yield* reveal();
-  yield* windowActions('Hasil misi', () => will() + ' tekad melawan ' + danger() + ' ancaman. ' + (will() > danger() ? 'Maju ' + (will() - danger()) + ' langkah.' : will() === danger() ? 'Seimbang.' : 'Ancaman naik ' + (danger() - will()) + '.'), 'Selesaikan misi', true, undefined, () => ({ panel: 'result' }));
-  let diff = will() - danger(); roundEvent12('resolve', { i: will() }, danger()); note('Misi · ' + will() + ' tekad − ' + danger() + ' ancaman = ' + diff);
-  if (diff > 0) yield* caused('Hasil misi', progress(diff), 'Misi', will() + ' tekad − ' + danger() + ' ancaman. Kemajuan mengisi lokasi aktif lebih dulu.');
-  if (diff < 0) { applyEffect('Misi gagal', () => threat(-diff, 'Misi gagal'), 'Misi', danger() + ' ancaman − ' + will() + ' tekad. Selisih menaikkan ancaman pemain.'); for (let j of S.stage.filter(by(108))) { let o = yield* pick(j.name, 'Kocok kembali satu objektif ke dek pertemuan.', S.stage.filter(objective)); if (o) applyEffect(108, () => { o.guard = null; S.enc.push(take(S.stage, o)); shuffle(S.enc) }) } }
+  yield* windowActions('Hasil misi', () => {
+    const {force,opposition,delta,raise}=questScore()
+    return force+' tekad melawan '+opposition+' ancaman. '+(delta>0?'Maju '+delta+' langkah.':delta===0?'Seimbang.':'Ancaman naik '+raise+'.')
+  }, 'Selesaikan misi', true, undefined, () => ({ panel: 'result' }));
+  const {force,opposition,delta,raise}=questScore()
+  roundEvent12('resolve', { i: force }, opposition); note('Misi · '+force+' tekad − '+opposition+' ancaman = '+delta)
+  if (delta > 0) yield* caused('Hasil misi', progress(delta), 'Misi', force+' tekad − '+opposition+' ancaman. Kemajuan mengisi lokasi aktif lebih dulu.');
+  if (raise) { applyEffect('Misi gagal', () => threat(raise, 'Misi gagal'), 'Misi', opposition+' ancaman − '+force+' tekad. Selisih menaikkan ancaman pemain.'); for (let j of S.stage.filter(by(108))) { let o = yield* pick(j.name, 'Kocok kembali satu objektif ke dek pertemuan.', S.stage.filter(objective)); if (o) applyEffect(108, () => { o.guard = null; S.enc.push(take(S.stage, o)); shuffle(S.enc) }) } }
   S.team.forEach(h => h.q = false)
 }
 function* travel(...v: Parameters<typeof do_travel>): Step { return yield* caused('Perjalanan', do_travel(...v), 'Fase', 'Lokasi aktif berhenti menyumbang ancaman di area. Kemajuan misi akan mengisinya lebih dulu.') }
@@ -989,16 +1054,17 @@ function* do_attack(e: Unit, list: Unit[],bonus=0): Step {
   let valid = () => board().includes(e) && list.some(h => S.team.includes(h));
   if (S.cfg.detail) yield* windowActions('Sesudah deklarasi', names + ' menyerang ' + e.name + '. Aksi sekarang bisa menambah kekuatan.', 'Hitung serangan', false, valid);
   if (!valid()) return;
-  let attackers = list.filter(h => S.team.includes(h)), power = strikePower(attackers, e)+bonus;
+  let attackers = list.filter(h => S.team.includes(h)), power = strikePower(attackers,e,bonus);
   for (let h of attackers) if (atk(h, e) !== atk(h)) {
     let id = h.i === 8 && S.stage.includes(e) ? 8 : has(h,E.bow)?E.bow:53;
     explain(requiredAt(C, id).name, 'Berkelanjutan', [h.name + ' · Serangan ' + atk(h) + ' → ' + atk(h, e) + ' melawan ' + e.name], (h.i === 8 && S.stage.includes(e) ? 'Dúnhere menyerang sendiri ke area ancaman. ' : '') + (has(h, 53) && trait(e, 'Orc') ? 'Blade of Gondolin memberi +1 per pedang melawan Orc.' : has(h,E.bow)?'Bow of the Galadhrim memberi +2 melawan musuh yang tidak terlibat denganmu.':''), id);
   }
   if (S.cfg.detail) yield* windowActions('Kekuatan ditetapkan', power + ' serangan sudah dihitung. Bonus berikutnya tidak mengubah total ini.', 'Terapkan serangan', false, valid);
   if (!valid()) return;
-  let n = attackHits(e, power,attackers), line = names + ' · ' + power + ' serang − ' + attackArmor(e,attackers) + ' bertahan = ' + n + ' luka.';
+  const result=strikeResult(e,power,attackers), n=result.hits
+  const line=names+' · '+power+' serang − '+result.armor+' bertahan'+(result.blocked?' · Luka pertempuran dicegah.':' = '+n+' luka.')
   note(line); explain('Serangan ke ' + e.name, 'Serangan', [line], attackers.length===1 && attackers[0]?.i===E.runner?'Mirkwood Runner menyerang sendiri dan mengabaikan pertahanan musuh.':'Jumlahkan kekuatan semua penyerang. Kurangi pertahanan musuh sekali.');
-  clash(attackers, e, power, attackArmor(e,attackers));
+  clash(attackers,e,result)
   if (cavePillar(e)) { e.d += n; note('Cracked Pillar · ' + e.d + ' / 4 luka.'); return }
   if (yield* damage(e, n, attackers.map(h => h.name).join(' + '))) {
     yield* cardModules.soloVictoryEffects(soloAPI, attackers, e);
@@ -1045,15 +1111,23 @@ function* do_enemyAttack(e: Unit, wolf = false): Step {
   else while (e.sh.some(s => !seen.has(s))) {
     let s = e.sh.find(k => !seen.has(k))!; seen.add(s); yield* shadow(e, defs, s)
   }
-  let live = () => defs.filter(h => S.team.includes(h)), amount = () => netHits(atk(e) + S.extra, S.ignore ? 0 : sum(live(), def));
-  let desc = () => e.name + ' · ' + (atk(e) + S.extra) + ' serang − ' + (S.ignore ? 0 : sum(live(), def)) + ' bertahan = ' + amount() + ' luka. ' + (!live().length ? 'Satu pahlawan menanggung semuanya.' : '');
-  yield* windowActions('Serangan musuh', desc, 'Terapkan luka', true, valid, () => ({ kind: 'revealed', enemy: e, power: atk(e) + S.extra, armor: S.ignore ? 0 : sum(live(), def), members: live() }));
-  if (!valid()) return;
-  let n = amount(), d = live().length === 1 ? live()[0] : n ? yield* previewChoice(pick('Penerima luka', n + ' luka dari ' + e.name + '.', live().length ? live() : heroes(), false, h => life(h) + ' nyawa'), { kind: 'damage', enemy: e, power: atk(e) + S.extra, armor: S.ignore ? 0 : sum(live(), def), members: live() }) : null;
-  explain(e.name, 'Serangan', [desc()], S.ignore ? 'Efek Despair mengabaikan pertahanan.' : live().length ? 'Pertahanan mengurangi serangan, paling rendah sampai nol.' : 'Tanpa pembela, satu pahlawan menerima semua luka.', e.i);
-  clash([e], d || live()[0], atk(e) + S.extra, S.ignore ? 0 : sum(live(), def), live());
-  const remaining = d ? life(d) : 0;
-  if (d) { fx('strike', e, 0, d); let excess = Math.max(0, n - life(d)); if (e.i === 93) S.trollHit = d; yield* damage(d, n, e.name); S.trollHit = null; if (e.i === 93 && excess) applyEffect(93, () => threat(excess, e.name), 'Wajib', 'Luka melebihi sisa nyawa. Selisihnya menaikkan ancaman.') }
+  const current=()=>defenseResult(e,defs,S)
+  const describe=({power,armor,hits,members}=current())=>e.name+' · '+power+' serang − '+armor+' bertahan = '+hits+' luka. '+(!members.length?'Satu pahlawan menanggung semuanya.':'')
+  yield* windowActions('Serangan musuh',describe,'Terapkan luka',true,valid,()=>defensePreview(e,current()))
+  if(!valid())return
+  const result=current(),{members:g,hits:n}=result
+  const d=g.length===1?g[0]:n?yield* previewChoice(pick('Penerima luka',n+' luka dari '+e.name+'.',g.length?g:heroes(),false,h=>life(h)+' nyawa'),defensePreview(e,result,'damage')):null
+  explain(e.name,'Serangan',[describe(result)],S.ignore?'Efek Despair mengabaikan pertahanan.':g.length?'Pertahanan mengurangi serangan, paling rendah sampai nol.':'Tanpa pembela, satu pahlawan menerima semua luka.',e.i)
+  clash([e],d||g[0],result,g)
+  const remaining=d?life(d):0
+  if(d){
+    fx('strike',e,0,d)
+    const {overkill}=engineCore.woundResult(n,remaining)
+    if(e.i===93)S.trollHit=d
+    yield* damage(d,n,e.name)
+    S.trollHit=null
+    if(e.i===93 && overkill)applyEffect(93,()=>threat(overkill,e.name),'Wajib','Luka melebihi sisa nyawa. Selisihnya menaikkan ancaman.')
+  }
   note(e.name + ' menyerang · ' + n + ' luka.');
   if (S.sc === 4) yield* soloCave.after(e, 0, S, n, remaining, !!d && n >= remaining);
   if (S.cfg.detail) yield* windowActions('Sesudah luka', 'Selesaikan aksi sebelum serangan berakhir.', 'Akhiri serangan', false, valid);
@@ -1733,10 +1807,10 @@ const { coop, teamAPI } = (() => {
   function* phase2(n: Phase): Step {
     yield* expirePhase2(); if (S.cave) S.cave.lost = false; checkpoint12(n); engineCore.setPhase(S, n); tell('Ronde ' + S.round + ' · ' + phases[n]);
   }
-  function* selectMany(p: Seat, t: string, a: Unit[], verb: string, detail: (sel: Unit[]) => string, enemy?: Unit): Step<Unit[]> {
+  function* selectMany(p: Seat, t: string, a: Unit[], verb: string, detail: (sel: Unit[]) => string, contribution:(h:Unit,sel:Unit[])=>string, enemy?: Unit): Step<Unit[]> {
     let sel: Unit[] = [];
     for (; ;) {
-      let k = yield* ask(p, t, detail(sel), [skip(verb + (sel.length ? ' · ' + sel.length : '')), ...options(a, h => sel.includes(h) ? 'Batal pilih' : enemy ? atk(h, enemy) + ' serangan' : wp(h) + ' tekad')], { mode: 'select', sel: [...sel], enemy });
+      let k = yield* ask(p, t, detail(sel), [skip(verb + (sel.length ? ' · ' + sel.length : '')), ...options(a, h => sel.includes(h) ? 'Batal pilih' : contribution(h,sel))], { mode: 'select', sel: [...sel], enemy });
       if (!k) return sel;
       if (!pull(sel, k)) sel.push(k)
     }
@@ -1770,7 +1844,12 @@ const { coop, teamAPI } = (() => {
     if (S.cfg.detail || S.sc === 4 || oathDens().length) yield* actions('Awal misi', 'Gunakan aksi sebelum memilih peserta.');
     for (let p of order()) {
       if (!live(p)) continue;
-      let groups = [], a = free(p).filter(h=>h.i!==E.galadriel), sel = a.length ? yield* previewChoice(selectMany(p, 'Pilih peserta misi', a, 'Kirim ke misi', x => 'Tekad tim ' + sum([...questers(),...x],h=>afterCommit(h,'willpower',x)) + ' · Ancaman area ' + danger() + '. Sisakan pembela.'), { panel: 'quest' }) : []; groups.push(...sel);
+      const a=free(p).filter(h=>h.i!==E.galadriel)
+      const sel=a.length?yield* previewChoice(selectMany(p,'Pilih peserta misi',a,'Kirim ke misi',x=>{
+        const {force,opposition}=questScore(x)
+        return 'Tekad tim '+force+' · Ancaman area '+opposition+'. Sisakan pembela.'
+      },(h,sel)=>engineCore.contributionAfter(statContext(),h,'willpower',[...sel,h].filter(x=>!questReady(x)))+' tekad'),{panel:'quest'}):[]
+      const groups=[...sel]
       for (let h of sel) { h.t = !questReady(h); h.q = true }
       for(const h of sel) yield* teamElves.commit(h);
       tell(label(p) + ' mengirim ' + (sel.map(x => x.name).join(', ') || '0 karakter') + '.')
@@ -1780,11 +1859,15 @@ const { coop, teamAPI } = (() => {
     if (S.cfg.detail || order().some(p=>teamElves.abilities(p).length || teamDurin.abilities(p).length || seat(p).hand.some(c=>c.i>=D.dain && !reason2(p,c)))) yield* actions('Sebelum membuka pertemuan', 'Kalian dapat memakai aksi misi.');
     let n = questReveals(order().length);
     tell('Buka ' + n + ' kartu pertemuan untuk ' + order().length + ' pemain.', S.q); while (n--) yield* reveal2();
-    yield* actions('Hasil misi', () => will() + ' tekad bersama − ' + danger() + ' ancaman = ' + (will() - danger()) + '. Gunakan aksi atau lewatkan.', 'Setujui hasil', null, true, () => ({ panel: 'result' }));
-    let d = will() - danger(); roundEvent12('resolve', { i: will() }, danger()); tell('Misi · ' + will() + ' tekad − ' + danger() + ' ancaman = ' + d + '.');
-    if (d > 0) yield* progress2(d);
-    if (d < 0) {
-      for (let p of order()) threat2(p, -d, 'Misi gagal');
+    yield* actions('Hasil misi', () => {
+      const {force,opposition,delta}=questScore()
+      return force+' tekad bersama − '+opposition+' ancaman = '+delta+'. Gunakan aksi atau lewatkan.'
+    }, 'Setujui hasil', null, true, () => ({ panel: 'result' }));
+    const {force,opposition,delta,raise}=questScore()
+    roundEvent12('resolve',{i:force},opposition);tell('Misi · '+force+' tekad − '+opposition+' ancaman = '+delta+'.')
+    if(delta>0)yield* progress2(delta)
+    if(raise){
+      for(const p of order())threat2(p,raise,'Misi gagal')
       for (let e of S.stage.filter(by(108))) { let c = yield* pick(S.first, e.name, 'Kocok satu objektif yang belum diklaim.', S.stage.filter(objective)); if (c) { pull(S.stage, c); c.guard = null; S.enc.push(c); shuffle(S.enc) } }
     }
   }
@@ -1816,12 +1899,12 @@ const { coop, teamAPI } = (() => {
     if (yield* cardModules.teamValorAttack(teamAPI, S, list, e)) return;
     if (S.cfg.detail) yield* actions('Penyerang dipilih', 'Kalian dapat memperkuat serangan.');
     if (!enemies().includes(e) && !(cavePillar(e) && S.stage.includes(e))) return;
-    let attackers = list.filter(h => S.team.includes(h)), power = strikePower(attackers, e)+bonus;
+    const attackers=list.filter(h=>S.team.includes(h)),power=strikePower(attackers,e,bonus)
     if (S.cfg.detail) yield* actions('Kekuatan serangan', power + ' serangan telah dihitung. Gunakan aksi sebelum luka.');
     if (!enemies().includes(e) && !(cavePillar(e) && S.stage.includes(e))) return;
-    let n = attackHits(e, power,attackers);
-    tell(attackers.map(c => c.name).join(' + ') + ' → ' + e.name + ' · ' + power + ' serangan − ' + attackArmor(e,attackers) + ' pertahanan = ' + n + ' luka.', e.i);
-    clash(attackers, e, power, attackArmor(e,attackers));
+    const result=strikeResult(e,power,attackers), n=result.hits
+    tell(attackers.map(c => c.name).join(' + ') + ' → ' + e.name + ' · ' + power + ' serangan − ' + result.armor + ' pertahanan' + (result.blocked?' · Luka pertempuran dicegah.':' = '+n+' luka.'), e.i);
+    clash(attackers,e,result)
     if (cavePillar(e)) { e.d += n; tell('Cracked Pillar · ' + e.d + ' / 4 luka.', e.i); return }
     if (yield* hurt2(e, n, false, attackers.map(h => h.name).join(' + '))) {
       if (timing13()) yield* attackResponses13(e, attackers);
@@ -1842,10 +1925,13 @@ const { coop, teamAPI } = (() => {
     while (live(p)) {
       let a = legalTargets(p).concat(free(p).some(h => !blocked(h)) ? pillarTargets(p) : []).filter(e => !(e.hitBy || []).includes(p));
       let e = yield* pick(p, 'Pilih musuh', 'Satu serangan biasa per pemain per musuh. Ranged dapat menyerang musuh rekan.', a, true, x => cavePillar(x) ? caveProjection(x) : (who(x) || 'Area ancaman') + ' · ' + def(x) + ' pertahanan · ' + life(x) + ' nyawa'); if (!e) return;
-      let list = yield* previewChoice(selectMany(p, 'Pilih penyerang', fighters(p, e), 'Konfirmasi', s => e.name + ' · ' + projectedStrike(s,e) + ' serangan melawan ' + def(e) + ' pertahanan. Tanpa pilihan untuk kembali.', e), { kind: 'attack', enemy: e, seat: p });
+      let list=yield* previewChoice(selectMany(p,'Pilih penyerang',fighters(p,e),'Konfirmasi',s=>{
+        const {power,armor}=strikeForecast(s,e)
+        return e.name+' · '+power+' serangan melawan '+armor+' pertahanan. Tanpa pilihan untuk kembali.'
+      },(h,sel)=>engineCore.contributionAfter(statContext(e),h,'attack',[...sel,h])+' serangan',e),{kind:'attack',enemy:e,seat:p})
       if (!list.length) continue;
       for (const { p: j, cards: b } of supporters('ranged', p, e)) {
-        list.push(...yield* previewChoice(selectMany(j, 'Bantu dengan Ranged', b, 'Konfirmasi bantuan', s => label(p) + ' menyerang ' + e.name + ' · ' + projectedStrike([...list,...s],e) + ' serangan bersama. Kosongkan untuk lewat.', e), { kind: 'ranged', enemy: e, seat: p, members: [...list] }))
+        list.push(...yield* previewChoice(selectMany(j, 'Bantu dengan Ranged', b, 'Konfirmasi bantuan', s => label(p) + ' menyerang ' + e.name + ' · ' + projectedStrike([...list,...s],e) + ' serangan bersama. Kosongkan untuk lewat.', (h,sel)=>engineCore.contributionAfter(statContext(e),h,'attack',[...list,...sel,h])+' serangan',e), { kind: 'ranged', enemy: e, seat: p, members: [...list] }))
       }
       (e.hitBy ??= []).push(p); yield* attack2(e, list)
     }
@@ -1909,7 +1995,10 @@ const { coop, teamAPI } = (() => {
     if (S.cfg.detail && valid()) yield* actions('Musuh menyerang', e.name + ' menyerang ' + label(p) + '. Gunakan aksi sebelum memilih pembela.');
     if (!valid()) return;
     let a = mine(p).filter(h => !blocked(h));
-    if (a.length && seat(p).together && !wolf) defs = yield* previewChoice(selectMany(p, 'Bertahan bersama', a, 'Konfirmasi', ls => e.name + ' · ' + atk(e) + ' serangan melawan ' + sum(ls, def) + ' pertahanan.'), { kind: 'group', enemy: e, seat: p });
+    if (a.length && seat(p).together && !wolf) defs=yield* previewChoice(selectMany(p,'Bertahan bersama',a,'Konfirmasi',ls=>{
+      const {power,armor}=defenseResult(e,ls)
+      return e.name+' · '+power+' serangan melawan '+armor+' pertahanan.'
+    },h=>def(h)+' pertahanan'),{kind:'group',enemy:e,seat:p})
     else if (a.length) {
       let h = yield* previewChoice(pick(p, 'Bertahan', e.name + ' · ' + atk(e) + ' serangan. Lewati untuk meminta Sentinel jika tersedia.', a, true, h => def(h) + ' pertahanan · ' + life(h) + ' nyawa'), { kind: 'defend', enemy: e, seat: p }); if (h) defs.push(h)
     }
@@ -1924,14 +2013,22 @@ const { coop, teamAPI } = (() => {
     if (batchRules()) yield* shadowSeries14(e, valid, firstChoice, s => shadow2(p, e, defs, s, ctx));
     else while (valid() && e.sh.some(x => !seen.has(x))) { let s = e.sh.find(x => !seen.has(x))!; seen.add(s); yield* shadow2(p, e, defs, s, ctx) }
     if (!valid()) return;
-    let guards = () => defs.filter(h => S.team.includes(h)), power = () => atk(e) + ctx.extra, armor = () => ctx.ignore ? 0 : sum(guards(), def), hits = () => netHits(power(), armor());
-    if (S.cfg.detail) yield* actions('Serangan musuh', () => e.name + ' · ' + power() + ' − ' + armor() + ' = ' + hits() + ' luka.', 'Lanjutkan', null, false, () => ({ kind: 'revealed', enemy: e, power: power(), armor: armor(), members: guards() }));
-    if (!valid()) return;
-    let n = hits(), g = guards(); tell(e.name + ' · ' + power() + ' serangan − ' + armor() + ' pertahanan = ' + n + ' luka.', e.i);
-    let h = !n ? null : g.length === 1 ? g[0] : yield* previewChoice(pick(p, 'Penerima luka', e.name + ' · ' + n + ' luka. ' + (!g.length ? 'Tanpa pembela, semua luka harus diterima satu pahlawan.' : ''), g.length ? g : ownH(p)), { kind: 'damage', enemy: e, power: power(), armor: armor(), members: g });
-    clash([e], h || g[0], power(), armor(), g);
-    const remaining = h ? life(h) : 0;
-    if (h) { let excess = n - life(h); yield* hurt2(h, n, e.i === 93, e.name); if (e.i === 93 && excess > 0) threat2(p, excess, e.name) }
+    const current=()=>defenseResult(e,defs,ctx)
+    if(S.cfg.detail)yield* actions('Serangan musuh',()=>{
+      const {power,armor,hits}=current()
+      return e.name+' · '+power+' − '+armor+' = '+hits+' luka.'
+    },'Lanjutkan',null,false,()=>defensePreview(e,current()))
+    if(!valid())return
+    const result=current(),{members:g,hits:n,power,armor}=result
+    tell(e.name+' · '+power+' serangan − '+armor+' pertahanan = '+n+' luka.',e.i)
+    const h=!n?null:g.length===1?g[0]:yield* previewChoice(pick(p,'Penerima luka',e.name+' · '+n+' luka. '+(!g.length?'Tanpa pembela, semua luka harus diterima satu pahlawan.':''),g.length?g:ownH(p)),defensePreview(e,result,'damage'))
+    clash([e],h||g[0],result,g)
+    const remaining=h?life(h):0
+    if(h){
+      const {overkill}=engineCore.woundResult(n,remaining)
+      yield* hurt2(h,n,e.i===93, e.name)
+      if(e.i===93 && overkill)threat2(p,overkill,e.name)
+    }
     if (S.sc === 4) yield* teamCave.after(e, p, ctx, n, remaining, !!h && n >= remaining);
     if (S.cfg.detail) yield* actions('Sesudah luka', 'Gunakan aksi sebelum serangan musuh berakhir.');
     if (valid()) {

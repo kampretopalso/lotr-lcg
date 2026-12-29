@@ -174,9 +174,9 @@ function advice(){
  if(ctx?.panel==='quest'){
   const q=questProjection(P);
   const reserve=q.defenders.length<=1&&(enemiesHere.length||S.stage.some(e=>e.type==='Enemy'));
-  const active=unused.filter(o=>wp(o.c)>0&&(!reserve||!able(o.c))&&
-    (o.c.i!==D.dain||questProjection(P,o.c).force>q.force));
-  const pick=best(active,h=>wp(h)*5+(h.i===0&&h.r?4:0)+(h.i===1?2:0)-def(h));
+  const gain=h=>questProjection(P,h).force-q.force;
+  const active=unused.filter(o=>(!reserve||!able(o.c)||questReady(o.c))&&gain(o.c)>0);
+  const pick=best(active,h=>gain(h)*5+(h.i===0&&h.r?4:0)+(h.i===1?2:0)-def(h));
   // Forest locations accumulate quickly in The Oath. Allow for the
   // public number of reveals only, never the identities of hidden cards.
   const margin=q.reveal?(S.sc>=3?3*q.reveal+1:Math.max(2,q.reveal)):0;
@@ -237,20 +237,25 @@ function advice(){
  if(f&&f.kind!=='revealed'){
   const e=f.enemy;
   if(f.attack){
-   const o=best(unused,h=>projectedStrike([...f.team,h],e)-f.power);
-   if(o?.c.i===D.dain&&f.team.length&&projectedStrike([...f.team,o.c],e)<=f.power)
+   // A second attacker may remove Mirkwood Runner's armor bypass.
+   const options=unused.map(o=>({o,next:forecast12(P,o.c)}));
+   const choice=best12(options,({next})=>next.hits*100+next.power);
+   const o=choice?.o,next=choice?.next;
+   if(f.blocked&&skip)return tip(skip,e.name+' tidak dapat menerima luka pertempuran saat ini.','Simpan penyerang untuk sasaran lain.');
+   if(f.team.length&&next&&next.hits<=f.hits&&next.armor>f.armor&&f.hits>0)
+    return tip(skip||first,'Mirkwood Runner mengabaikan pertahanan saat menyerang sendiri.','Sendiri memberi '+f.hits+' luka. Dengan '+o.c.name+' hanya '+next.hits+' luka.');
+   if(o?.c.i===D.dain&&f.team.length&&next.power<=f.power)
     return tip(skip||first,'Dáin yang lelah tidak lagi memperkuat para Dwarf.','Gunakan '+f.power+' serangan yang sudah terkumpul.');
    if(cavePillar(e)){
     if(!o||f.after===0)return tip(skip||first,'Serangan tim saat ini memberi '+f.hits+' luka.',f.after?'Luka tetap tersimpan untuk ronde selanjutnya.':'Tiang bisa dikunjungi pada fase perjalanan.');
-    return tip(o,o.c.name+' menambah '+(projectedStrike([...f.team,o.c],e)-f.power)+' serangan terhadap '+f.armor+' pertahanan.','Sasaran perjalanan terbuka setelah 4 luka terkumpul.')
+    return tip(o,o.c.name+' menambah '+(next.power-f.power)+' serangan terhadap '+next.armor+' pertahanan.','Sasaran perjalanan terbuka setelah 4 luka terkumpul.')
    }
-   if(!o||f.after===0||f.kind==='ranged'&&atk(o.c,e)===0)return tip(skip||first,f.after===0?'Serangan sudah cukup untuk mengalahkan '+e.name+'.':'Tidak ada tambahan serangan yang berguna.',f.power+' serangan melawan '+f.armor+' pertahanan memberi '+f.hits+' luka. Karakter yang ikut menyerang akan lelah.');
-   const next=forecast12(P,o.c);
-   return tip(o,e.name+' memiliki '+f.before+' nyawa dan '+f.armor+' pertahanan. '+o.c.name+' menambah '+(next.power-f.power)+' serangan.',next.power+' serangan menghasilkan '+next.hits+' luka. '+(next.after?'Sisa nyawa musuh '+next.after+'.':'Musuh diperkirakan kalah.')+' Saat menyerang, '+o.c.name+' lelah.',(f.kind==='ranged'?'Bantu dengan ':'Serang dengan ')+o.c.name)
+   if(!o||f.after===0||f.kind==='ranged'&&next.power<=f.power)return tip(skip||first,f.after===0?'Serangan sudah cukup untuk mengalahkan '+e.name+'.':'Tidak ada tambahan serangan yang berguna.',f.power+' serangan melawan '+f.armor+' pertahanan memberi '+f.hits+' luka. Karakter yang ikut menyerang akan lelah.');
+   return tip(o,e.name+' memiliki '+f.before+' nyawa. '+o.c.name+' menambah '+(next.power-f.power)+' serangan.',next.power+' serangan melawan '+next.armor+' pertahanan menghasilkan '+next.hits+' luka. '+(next.after?'Sisa nyawa musuh '+next.after+'.':'Musuh diperkirakan kalah.')+' Saat menyerang, '+o.c.name+' lelah.',(f.kind==='ranged'?'Bantu dengan ':'Serang dengan ')+o.c.name)
   }
   const support=duoPlaying&&assist12();
   if(support?.guard&&skip&&!f.team.length&&support.remaining.length){
-   const safe=h=>life(h)>netHits(f.power,def(h));
+   const safe=h=>life(h)>defenseResult(e,[h]).hits;
    const helper=support.remaining.find(row=>row.cards.some(safe));
    if(helper&&!unused.some(o=>safe(o.c))){
     const h=helper.cards.find(safe);
@@ -352,10 +357,11 @@ function advice(){
   return tip(skip,'Hindari menarik musuh tambahan secara sukarela.',S.q===123?'Tahap ini melewati pemeriksaan otomatis.':auto.length?auto.map(o=>o.c.name).join(', ')+' masih dapat mendekat saat pemeriksaan.':'Ancamanmu saat ini di bawah ambang musuh yang ditawarkan.')
  }
  if(P.title==='Pilih musuh'&&cards.length){
-  const power=e=>projectedStrike(S.team.filter(h=>own(h)&&able(h)&&(S.stage.includes(e)?h.i===8:!duoPlaying||own(e)||ranged(h))),e);
-  const o=best(cards,e=>!allows(e,'combatDamage')?-1000:(power(e)>=life(e)+def(e)?100:0)+(hasGuard(e)?20:0)+atk(e)-life(e)),e=o.c;
-  if(skip&&power(e)<=def(e)&&!duoPlaying)return tip(skip,'Bahkan serangan gabungan saat ini belum menembus pertahanan '+e.name+'.','Akhiri kesempatan menyerang tanpa melelahkan penyerang.');
-  return tip(o,(hasGuard(e)?'Musuh ini menjaga objektif. ':'')+'Butuh '+(life(e)+def(e))+' serangan untuk mengalahkannya.','Kamu bisa mengerahkan hingga '+power(e)+' serangan sendiri. Pilih penyerang setelah menentukan sasaran.')
+  const attacks=cards.map(o=>({o,score:attackEstimate(o.c,p)}));
+  const {o,score}=best12(attacks,({o:{c:e},score:v})=>v.blocked?-1000:(v.hits>=life(e)?100:0)+(hasGuard(e)?20:0)+atk(e)-life(e)),e=o.c;
+  if(skip&&score.blocked)return tip(skip,'Luka pertempuran dicegah.','Simpan penyerang untuk kesempatan berikutnya.');
+  if(skip&&!score.hits&&!duoPlaying)return tip(skip,'Serangan saat ini belum menembus pertahanan '+e.name+'.','Akhiri kesempatan menyerang tanpa melelahkan penyerang.');
+  return tip(o,(hasGuard(e)?'Musuh ini menjaga objektif. ':'')+e.name+' memiliki '+life(e)+' nyawa.',(score.alone?'Mirkwood Runner sendiri':'Tim kamu')+' memberi '+score.power+' serangan melawan '+score.armor+' pertahanan, menghasilkan '+score.hits+' luka.')
  }
  if(P.title==='Urutan serangan'&&cards.length)return tip(best(cards,atk),'Hadapi serangan terkuat selagi pembela masih siap.','Pilih pembela berikutnya. Efek bayangan bisa mengubah jumlah luka.');
  if(P.title===C[48].name&&cards.some(o=>o.c.type==='Enemy')){

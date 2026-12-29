@@ -7,21 +7,19 @@ function questProjection(prompt,candidate=null){
   const i=picked.indexOf(candidate);
   if(i<0)picked.push(candidate);else picked.splice(i,1)
  }
- const team=[...new Set([...questers(),...picked])];
- const force=sum(team,h=>afterCommit(h,'willpower',picked)),opposition=danger(),delta=force-opposition;
- const players=S.players?coop.order():[null];
- const reveal=choosing?questReveals(players.length):0;
- const defenders=S.team.filter(h=>able(h)&&(!picked.includes(h)||questReady(h)));
- const loc=locationShare(S.loc,delta),stage=allowedProgress(delta-loc);
- const threats=players.map(p=>{
-  const before=p==null?S.threat:coop.seat(p).threat;
-  return {p,before,after:before+Math.max(0,-delta)}
- });
- return {choosing,team,picked,defenders,force,opposition,delta,loc,stage,reveal,threats}
+ return questForecast(picked,choosing)
 }
 function questOutcome12(q){
- if(q.delta<0)return '+'+(-q.delta)+' ancaman';
+ if(q.raise)return '+'+q.raise+' ancaman';
  return !q.delta?'Seimbang':q.loc&&q.stage?'+'+q.loc+' lokasi · +'+q.stage+' misi':q.loc?'+'+q.loc+' lokasi':q.stage?'+'+q.stage+' misi':'Tanpa kemajuan'
+}
+// Preserve recorded prompt text. Only the displayed decision includes
+// the scenario cap after location progress has been assigned.
+function decisionText12(prompt){
+ if(planPrompts.get(prompt)?.panel!=='result')return prompt.desc;
+ const q=questProjection(prompt);
+ if(q.delta<=q.loc+q.stage)return prompt.desc;
+ return q.force+' tekad melawan '+q.opposition+' ancaman. Selisih '+q.delta+'. '+questOutcome12(q)+'.'
 }
 function questCondition12(){
  if(S.sc===4)return cavesTask();
@@ -48,6 +46,7 @@ function questDetail12(q){
  out+=changeRow12(q.choosing?'Perkiraan saat ini':'Hasil saat ini',questOutcome12(q),q.delta<0?'warn12':'gain12');
  if(q.choosing)out+=note12(q.reveal?'Akan dibuka '+q.reveal+' kartu pertemuan, bisa lebih jika ada efek tambahan. Hasil masih bisa berubah.':'Tahap ini melewati pembukaan kartu pertemuan.');
  if(S.loc)out+=changeRow12(S.loc.name,S.loc.p+' → '+(S.loc.p+q.loc)+' / '+S.loc.quest_points+(q.loc&&q.loc+S.loc.p>=S.loc.quest_points?' · Selesai':''));
+ if(q.delta>q.loc+q.stage)out+=note12('Selisih tekad '+q.delta+'. Aturan skenario membatasi kemajuan yang bisa ditempatkan menjadi '+(q.loc+q.stage)+'.');
  const condition=questCondition12();
  if(takesProgress()){
   const next=S.progress+q.stage;
@@ -61,7 +60,7 @@ function questDetail12(q){
   if(S.stage.some(by(108))&&S.stage.some(objective))out+=note12('Dungeon Jailor dapat mengembalikan objektif ke dek pertemuan.')
  }
  out+='<div class="cap">Peserta misi · '+q.team.length+'</div>';
- out+=q.team.map(h=>changeRow12(seatName12(h),afterCommit(h,'willpower',q.picked)+' tekad'+(q.picked.includes(h)?questReady(h)?' · Tetap siap':' · Akan lelah':h.t?' · Lelah':' · Siap'))).join('');
+ out+=q.team.map((h,i)=>changeRow12(seatName12(h),q.values[i]+' tekad'+(q.picked.includes(h)?questReady(h)?' · Tetap siap':' · Akan lelah':h.t?' · Lelah':' · Siap'))).join('');
  if(q.picked.some(by(0)))out+=note12('Jika punya 1 bekal saat responsnya, Aragorn bisa siap kembali tanpa keluar dari misi.');
  if(q.picked.some(by(1)))out+=note12('Théodred dapat memberi 1 bekal kepada pahlawan peserta misi.');
  if(q.picked.some(h=>[58,59].includes(h.i)))out+=note12('Kemajuan tambahan dari respons peserta belum dihitung.');

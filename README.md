@@ -4,6 +4,16 @@ Permainan kartu berbahasa Indonesia untuk 1–4 pemain di satu perangkat. Tersed
 
 [Panduan jurnal dan audit v1.3](JURNAL-1.3.md) · [Hasil uji kooperatif bab V](UJI-BAB-V.md) · [Roadmap hingga v2.0](ROADMAP-2.0.md)
 
+## v1.5.3 · Pratinjau misi dan pertempuran
+
+Buka [game offline](dist/LOTR-Dark-of-Mirkwood.html), aktifkan pratinjau, lalu pilih peserta misi, penyerang atau pembela. Buka panel angka untuk membandingkan pilihan sebelum mengonfirmasi. Dalam mode kooperatif, pemain yang membantu juga bisa memeriksa kontribusi Sentinel dan Ranged.
+
+- **Misi.** Memilih Dáin untuk ikut misi dapat mengurangi tekad Dwarf lain bila ia menjadi lelah. Periksa berapa kemajuan yang masuk ke lokasi aktif dan berapa yang tersisa untuk misi.
+- **Serangan.** Bandingkan Mirkwood Runner sendiri dan bersama rekan. Saat ia menyerang musuh sendirian, ia mengabaikan pertahanan. Menambah penyerang bisa mengurangi luka yang diberikan.
+- **Pertahanan.** Pratinjau memperhitungkan pembela yang akan lelah. Kartu bayangan tetap tertutup hingga waktunya dibuka. Setelah efeknya selesai, periksa lagi kekuatan musuh dan sisa nyawa penerima luka.
+
+Perkiraan memakai informasi saat itu. Kartu pertemuan baru, respons opsional, dan efek bayangan bisa mengubah hasil. [Cara kerja mesin](ARSITEKTUR.md) · [Uji hasil permainan](tests/outcomes.cjs)
+
 ## v1.5.2 · Syarat main dan sasaran
 
 Buka [game offline](dist/LOTR-Dark-of-Mirkwood.html) dan pilih kartu tangan. Jika kartu belum bisa dimainkan, detailnya menjelaskan syarat yang belum terpenuhi. Dengan pratinjau aktif, kamu bisa melihat hingga empat nama sasaran pertama dan jumlah sasaran lainnya. Untuk efek yang meminta pilihan pemain di awal, daftar penerima mengikuti urutan giliran.

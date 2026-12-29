@@ -47,7 +47,7 @@ assert.match(shown.innerHTML,/Gimli −2 HP/);
 prefs.motion=false;
 resolveWithScenes(()=>heal(S.team[0],3));
 assert.match(shown.innerHTML,/Gimli \\+2 HP/);assert.match(shown.className,/fxStill/);
-resolveWithScenes(()=>clash([target],S.team[0],1,2,[S.team[0]]));
+resolveWithScenes(()=>clash([target],S.team[0],engineCore.combatTotals(1,2),[S.team[0]]));
 assert.match(shown.innerHTML,/0 luka/);assert.doesNotMatch(shown.className,/fxWound/);
 assert.equal(sceneBus,null);forgetScenes();
 console.log('Lulus · adegan solo, latihan 2–4 pemain, privasi, putar ulang, tanpa gerak dan suara')

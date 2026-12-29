@@ -121,6 +121,8 @@ action('v8-home');action('v8-practice');
  assert(progress(q.delta).next().done);assert.equal(S.progress,q.stage);assert(!S.loc);
  S.q=123;assert.equal(questProjection(prompt).reveal,2);
  S.q=124;assert.equal(questProjection(prompt).reveal,0);assert.equal(questProjection(prompt).stage,0);
+ const result={desc:'Maju 1 langkah.',opts:[],sel:[m]};planPrompts.set(result,{panel:'result'});
+ assert.match(decisionText12(result),/Tanpa kemajuan/);assert.equal(result.desc,'Maju 1 langkah.');
  S.q=120;assert.equal(questProjection(prompt).stage,0);
  S.threat=49;S.bonus=5;
  assert.equal(questProjection(prompt).threats[0].after,53);

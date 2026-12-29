@@ -1,7 +1,7 @@
 {
   "name": "lotr-lcg",
   "private": true,
-  "version": "1.5.2",
+  "version": "1.5.3",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "node build.cjs",

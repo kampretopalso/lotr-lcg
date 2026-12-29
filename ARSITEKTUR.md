@@ -1,6 +1,6 @@
 # Arsitektur LoTR LCG
 
-**v1.5.2 · Syarat main dan pemilihan sasaran**
+**v1.5.3 · Misi dan pertempuran**
 
 [Roadmap](ROADMAP-2.0.md) · [Mesin TypeScript](MESIN-1.3.6.md) · [Elves of Lórien](LORIEN-1.5.md)
 
@@ -8,7 +8,7 @@
 
 Pertahankan mesin TypeScript, satu berkas HTML offline, dan cara bermain bergantian di satu perangkat. Ambil dua prinsip dari rancangan Quin. Mesin memutuskan apa yang sah dan apa hasilnya. Tampilan menjelaskan keputusan itu kepada pemain yang sedang memegang perangkat.
 
-Kerjakan satu aturan dari awal sampai akhir sebelum berpindah ke aturan lain. Dua tahap pertama menyatukan biaya, syarat main dan sasaran. Tahap berikutnya menangani perhitungan misi dan pertempuran.
+Kerjakan satu aturan dari awal sampai akhir sebelum berpindah ke aturan lain. Tiga tahap pertama menyatukan biaya, syarat main, sasaran serta hasil misi dan pertempuran. Tahap berikutnya memisahkan tampilan per pemain dari sesi dan jurnal.
 
 ## Hasil pengujian
 
@@ -37,6 +37,15 @@ Pada v1.5.0 tombol solo masih menunjukkan 2 ketika pemain cukup membayar 1. [Uji
 4. Urutan permintaan tetap mengikuti jurnal. Untuk Quick Strike, solo memilih penyerang sesudah membayar. Kooperatif memilihnya sebelum membayar. Uji pemulihan mencakup rekaman yang tersedia. Rekaman yang dahulu mengembalikan pahlawan unik saat ada salinan aktif dapat memiliki indeks pilihan berbeda setelah perbaikan Fortune or Fate.
 
 [Uji tanpa tampilan](tests/play.cjs) membandingkan 118 kartu pada tiga fase di meja yang setara. Uji terpisah melibatkan pemain aktif lain untuk memeriksa kepemilikan, kendali, pembayaran, dan pemilihan penerima. [Uji HTML](tests/payments.cjs) memeriksa detail saat tangan terbuka dan ketika perangkat berpindah.
+
+## Alur misi dan pertempuran v1.5.3
+
+[Statistik](src/engine/statistics.ts) menghitung atribut satu kartu. [Perhitungan hasil](src/engine/outcomes.ts) menjumlahkan kontribusi, menerapkan pertahanan, dan menghitung luka serta sisa nyawa. [Penghubung permainan](engine.ts) menyediakan konteks papan, pembatasan skenario, dan waktu penerapan efek.
+
+1. `questScore` menggabungkan peserta yang sudah berangkat dengan pilihan sementara. `questForecast` menerapkan aturan pembagian kemajuan ke lokasi dan misi serta memperkirakan ancaman per pemain. Mesin menghitung ulang setelah kartu pertemuan dan aksi pemain selesai.
+2. `strikeForecast` memperkirakan kelelahan sebelum penyerang ditetapkan. Saat menyelesaikan serangan, mesin memakai kondisi aktual dan menetapkan kekuatan sebelum jendela aksi berikutnya. `strikeResult` menghitung pertahanan musuh sekali untuk kelompok, termasuk bantuan Ranged.
+3. `defenseResult` memperhitungkan pembela dan Sentinel. Sebelum bayangan dibuka, pratinjau hanya memeriksa ada tidaknya kartu tertutup. Sesudahnya, mesin menghitung ulang pembela yang masih berada di meja, perubahan serangan, serta efek yang mengabaikan pertahanan. Animasi menerima hasil yang sama dengan penerapan luka.
+4. [Uji hasil tanpa tampilan](tests/outcomes.cjs) menjalankan pilihan misi dan pertempuran nyata pada posisi uji untuk 1–4 pemain. Uji memeriksa nilai sebelum dan sesudah aksi, pembatasan kemajuan, Stand Together, perubahan akibat bayangan, dan nilai yang dikirim ke animasi. Membaca isi bayangan sewaktu pratinjau membuat uji gagal.
 
 ## Peta tanggung jawab
 
@@ -75,7 +84,7 @@ Tampilan lama masih memakai sesi lokal yang tepercaya, membaca `S` dan `P` secar
 |---|---|---|
 | 1. Biaya efektif · selesai | Satukan cara membaca biaya di `reason`, `reason2`, pratinjau dan tombol. Pisahkan perhitungan dari tindakan membayar. | Kasus pada tabel berikut lulus di solo dan kooperatif. Membuka detail berulang kali tidak menghabiskan diskon. |
 | 2. Memainkan kartu · selesai | Satukan pemeriksaan bidang, keunikan, batas sekutu dan sasaran yang berulang pada `do_use` dan `use2`. Pertahankan pilihan pemilik, pengendali serta pemain pembayar. | Kartu yang sama dalam keadaan yang setara menghasilkan pilihan dan pembayaran yang sama. Rekan tidak membayar tanpa izin efek. |
-| 3. Pratinjau dan petunjuk | Pindahkan perhitungan misi, serangan dan pertahanan yang masih ada di tampilan satu per satu. Gunakan hasil yang sama untuk papan dan saran. | Hasil sesuai pratinjau jika tidak ada efek baru. Bayangan tertutup tetap ditandai sebagai ketidakpastian. |
+| 3. Pratinjau dan petunjuk · selesai | Pindahkan perhitungan misi, serangan dan pertahanan yang masih ada di tampilan satu per satu. Gunakan hasil yang sama untuk papan dan saran. | Hasil sesuai pratinjau jika tidak ada efek baru. Bayangan tertutup tetap ditandai sebagai ketidakpastian. |
 | 4. Sesi dan jurnal | Alihkan satu panel terlebih dahulu ke tampilan per kursi, mulai dari detail kartu tangan. Pisahkan pemuatan sesi dari penyimpanan browser. | Saat perangkat berpindah, tidak ada tangan sebelumnya. Simpan dan muat sebelum serta sesudah pilihan mengembalikan keputusan yang sama. |
 | 5. Paket berikutnya | Tambahkan Defenders of Gondor lalu Riders of Rohan per kelompok mekanisme. Pakai kembali operasi bekal dan keluar dari permainan bila syaratnya sama. | Setiap kelompok punya contoh sah dan terlarang, pemeriksaan solo dan 2–4 pemain, serta rekaman yang dapat diulang. |
 
@@ -104,6 +113,7 @@ npm run typecheck
 npm run build
 node tests/payments.cjs
 node tests/play.cjs
+node tests/outcomes.cjs
 node tests/sessions.cjs
 node tests/durin-wins.cjs
 ```

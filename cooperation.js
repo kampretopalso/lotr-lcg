@@ -87,17 +87,19 @@ function assistPanel12(a){
    note=enemy.name+' menyerang '+actor+'. Pilih satu Sentinel. Pembelamu akan lelah dan menerima luka yang lolos. Bayangan bisa mengubah hasil.';
    follow=next!=null?'Jika lewat, P'+(next+1)+' mendapat kesempatan.':'Jika lewat, serangan tanpa pembela. Semua luka ditanggung satu pahlawan '+actor+'.'
   }else{
-   const base=strikePower(f.members,enemy),extra=strikePower(selected,enemy);
+   const strike=forecast12(P);
+   const base=sum(strike.values.slice(0,f.members.length),v=>v),extra=strike.power-base;
    note=actor+' menyerang '+enemy.name+'. Pilih penyerang Ranged lalu konfirmasi. Mereka akan lelah. Pertahanan musuh dihitung sekali.';
    follow=selected.length?'Pilih lagi untuk membatalkan. Kosongkan pilihan untuk lewat.':'Tanpa pilihan, kamu boleh lewat.';
    if(next!=null)follow+=' Berikutnya P'+(next+1)+'.';
    else follow+=' Setelah itu serangan diselesaikan.';
-   if(prefs.forecast)follow='Serangan tim '+base+' + bantuanmu '+extra+'. '+follow
+   if(prefs.forecast)follow='Serangan tim '+base+' + bantuanmu '+extra+' · '+strike.hits+' luka. '+follow
   }
  }else if(guard){
+  const {power}=forecast12(P);
   title=team.length?'Bantuan Sentinel':'Tidak ada Sentinel siap';
-  note=enemy.name+' menyerang dengan kekuatan '+atk(enemy)+'. '+(f.kind==='group'?'Pilih pembela bersama.':'Pilih pembela sendiri atau lanjutkan tanpa pembela.');
-  if(team.length&&f.kind==='defend')note=enemy.name+' menyerang dengan kekuatan '+atk(enemy)+'. Bela sendiri atau minta bantuan.';
+  note=enemy.name+' menyerang dengan kekuatan '+power+'. '+(f.kind==='group'?'Pilih pembela bersama.':'Pilih pembela sendiri atau lanjutkan tanpa pembela.');
+  if(team.length&&f.kind==='defend')note=enemy.name+' menyerang dengan kekuatan '+power+'. Bela sendiri atau minta bantuan.';
   follow=team.length?(selected.length?'Kosongkan pilihan untuk meminta Sentinel. ':'')+'Rekan memutuskan bergiliran. Jika semua lewat, serangan tidak dibela.':'Tanpa pembela, satu pahlawanmu menerima seluruh luka. Nilai pertahanannya tidak dihitung.'
  }else{
   title=team.length?'Bantuan Ranged':'Serangan sendiri';

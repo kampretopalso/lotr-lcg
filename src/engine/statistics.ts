@@ -25,7 +25,7 @@ type Unit = Card & Partial<Record<Stat, number | 'X' | null>> & {
   celeborn?: number
   b: {sources?: Record<string, Record<string, number>>; origins?: Record<string, 'player' | 'encounter'>}
 }
-interface Context {
+export interface StatContext {
   stage: readonly Unit[]
   fight: readonly Unit[]
   team: readonly Unit[]
@@ -45,19 +45,19 @@ export function hasTrait(c: Unit, trait: string) {
   return c.traits.includes(trait) || (trait === 'Gondor' && count(c, 19) > 0)
 }
 
-export function troopBonus(c: Unit, ctx: Context) {
+export function troopBonus(c: Unit, ctx: StatContext) {
   return c.i !== 153 && ctx.goblins && ctx.fight.includes(c) && hasTrait(c,'Goblin')
     && ctx.fight.some(e => e.i === 153 && e.ctrl === c.ctrl) ? 1 : 0
 }
 
-export function spiderBonus(c: Unit, ctx: Context) {
+export function spiderBonus(c: Unit, ctx: StatContext) {
   if (c.i !== 142 || !ctx.fight.includes(c)) return 0
   return ctx.team.filter(h => h.ctrl === c.ctrl && (h.t || ctx.defenders?.includes(h))).length
 }
 
 // Keep the source ledger and numeric total together. No cached derived stats:
 // removing a card, changing control or choosing a defender changes the next read.
-export function statistic(c: Unit, stat: Stat, ctx: Context) {
+export function statistic(c: Unit, stat: Stat, ctx: StatContext) {
   const printed = c[stat]
   let base = typeof printed === 'number' ? printed : 0
   const mods: Modifier[] = []
@@ -125,6 +125,6 @@ export function statistic(c: Unit, stat: Stat, ctx: Context) {
   return {base, mods:active, value:calculate(base,active)}
 }
 
-function threatValue(c: Unit, ctx: Context): number {
+function threatValue(c: Unit, ctx: StatContext): number {
   return statistic(c,'threat',ctx).value
 }
