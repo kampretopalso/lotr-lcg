@@ -559,7 +559,7 @@ function cardPayment(c:Unit,p:Seat|null=null,chosen?:number|'X',free=false) {
   // Stand and Fight pays the printed cost of its target, not a Silvan play cost.
   const allies=variable && c.i===65 ? cardModules.standAllies(solo?S.bin:teamAPI.allBins(),canEnter) : null
   const noTarget=allies!==null ? !allies.length : variable && c.i===40 &&
-    (solo ? !S.deck.length : !teamAPI.order().some(j=>teamAPI.seat(j).deck.length))
+    cardModules.recipients(solo?soloAPI:teamAPI,S,c.i)?.length===0
   const minimum=variable ? allies?.length ? Math.min(...allies.map(k=>Number(k.cost))) : 1 : cost
   const budget=engineCore.budget(sources(c,p),minimum,solo,c.i===50,free)
   return {...budget,enough:budget.enough&&!noTarget,canChoose:budget.canChoose&&!variable,
@@ -878,42 +878,28 @@ const ranged = (k: Unit) => [4, 16, 44, 131,E.haldir,E.greenwood,E.orophin,E.arc
   canPlayAlly = () => ![125, 126].includes(S.q) || !S.allyPlayed,
   strikeTargets = () => S.fight.filter(() => S.team.some(able)).concat(S.stage.filter(c => c.type === 'Enemy' && S.team.some(h => h.i === 8 && able(h)))),
   blockable = () => S.fight.filter(e => !e.done && !attackBlock(e)),
-  hurt = () => S.team.filter(k => k.d > 0), handAllies = () => S.hand.filter(k => k.type === 'Ally' && canEnter(k)),
+  hurt = () => S.team.filter(k => k.d > 0),
   payable = (c: Unit) => cardPayment(c).enough;
-function targets(c: Unit) { return c.i>=E.celeborn ? soloElves.targets(0,c) : c.i>=D.dain ? soloDurin.targets(c) : cardModules.targets(soloAPI, S, c) }
-function needsDeck(i: number) { return i === 40 || (i === 37 && !priorRules()) }
+function targets(c:Unit) { return cardModules.playTargets(soloAPI,S,c,0) }
 function phaseRestriction(i: number) {
   if ([38, 39, M.waste].includes(i) && S.phase !== 2) return 'Tunggu fase ' + phases[2] + '.';
   if ((i === 48 || !priorRules() && [50, 52].includes(i)) && S.phase !== 5) return 'Tunggu fase ' + phases[5] + '.';
   return ''
 }
-function reason(c: Unit,free=false) {
-  let i = c.i;
-  if ([25, 51, 61, 62, 64].includes(i)) return 'Kartu respons. Kamu akan ditawari saat pemicunya terjadi.';
-  if (!free && c.type !== 'Event' && S.phase !== 1) return 'Turunkan saat fase Persiapan.';
-  if (i === 37 && S.loc?.i === 86) return 'Enchanted Stream menutup tarikan kartu.';
-  if (!canEnter(c)) return 'Kartu unik ini sudah ada di meja.';
-  if (c.type === 'Ally' && !canPlayAlly()) return 'Batas satu sekutu per ronde.';
-  const wait = phaseRestriction(i); if (wait) return wait;
-  const q=cardPayment(c,null,undefined,free)
-  if (!free && !q.eligible.length) return 'Tidak ada pahlawan ' + c.sphere + '.';
-  if (i>=E.celeborn && soloElves.reason(0,c)) return soloElves.reason(0,c);
-  if (i>=D.dain && soloDurin.reason(0,c)) return soloDurin.reason(0,c);
-  if (q.noTarget) return 'Belum ada sasaran yang sesuai.';
-  if (q.available<q.minimum) return 'Bekal kurang. Tersedia ' + q.available + ' dari ' + q.minimum + ' yang dibutuhkan.';
-  if (!q.enough) return 'Butuh bekal dari tiga pahlawan.';
-  if (i === 132 && (S.support || !S.team.some(by(131))) || i === 26 && !tired().length || [47, 50].includes(i) && !S.fight.length || i === 41 && !heroes().some(k => k.d) || needsDeck(i) && !S.deck.length || i === 63 && !S.bin.length || targets(c)?.length === 0) return 'Belum ada sasaran yang sesuai.';
-  return ''
+function inspectPlay(c:Unit,p:Seat|null,planning:boolean,free=false) {
+  const api=p===null?soloAPI:teamAPI
+  const q=cardPayment(c,p,undefined,free)
+  return cardModules.playPlan(api,S,q,planning)
+}
+function reason(c:Unit,free=false) {
+  return inspectPlay(c,null,S.phase===1,free).reason
 }
 function* use(...v: Parameters<typeof do_use>): Step { const [c] = v; return yield* caused(c.i, do_use(...v), 'Mainkan', undefined) }
 function* do_use(c: Unit,free=false): Step {
-  let i = c.i, options = targets(c), amount:number|undefined, k;
-  if (options) {
-    k = yield* previewChoice(pick(c.name, i === 24 ? 'Pilih sekutu. Ia kembali ke tangan pada akhir fase.' : i === 22 ? 'Lelahkan pahlawan ini untuk menyiapkan yang lain.' : i === 49 ? 'Pilih musuh yang akan diserang.' : 'Pilih sasaran yang berpendar.', options, true, x => i === 65 ? x.cost + ' bekal' : i === 20 && x.i === 0 ? 'Juga mendapat ikon Spirit' : ''), c.type === 'Attachment' ? { panel: 'equip', card: c, paid: !free, free } : i === 65 ? { panel: 'variable', card: c } : null);
-    if (!k) return;
-    if (i === 65) amount = Number(k.cost)
-  }
-  if (i === 40) amount = (yield* previewChoice(ask(c.name, 'Berapa kartu teratas yang ingin dilihat?', Array.from({ length: Math.min(money(c), S.deck.length) }, (_, i) => opt((i + 1) + ' bekal', i + 1))), { panel: 'variable', card: c })) ?? 0
+  const i=c.i, plan=inspectPlay(c,null,S.phase===1,free)
+  const selected=yield* cardModules.choosePlay(soloAPI,S,plan)
+  if(!selected)return
+  const {k,amount}=selected
   const n=yield* settlePlay(c,null,amount,free)
   note(c.name + ' dimainkan · ' + n + ' bekal.');
   if (c.type === 'Ally') { S.allyPlayed = true; yield* enter(c, S.hand); return }
@@ -1281,13 +1267,13 @@ const soloOath = data.oath && oathRules(mirkwoodAPI, {
   enter: (_, x, bin) => enter(x, bin), draw: (_, n) => draw(n), raise: (_, n, title) => threat(n, title), reveal
 });
 const soloAPI = Object.freeze({
-  soloDurin, soloElves, recover,
+  soloDurin, soloElves, recover, canPlayAlly, phaseRestriction,
   C, able, allies, allows, applyEffect, ask, attach, attachmentForm,
   attack, batchRules, blockable, board, by, canEnter, card, caused,
   caveTorchActions, change, check, chooseAmount, cue, damage, deal, deckTitle,
   detach, draw, effects15, enemies, enemyAttack, engage, enter, exhaust,
   explain, fateHint, finish, fogEffect, fx, gandalfTargets, gear, goal,
-  handAllies, has, heal, held, heroes, hurt, leave, life,
+  has, heal, held, heroes, hurt, leave, life,
   locations, match, modify, money, note, oathBlocked, oathDens, objective,
   opt, optional, orc, ordered, pay, payable, permanent, pick,
   pickCards, popCause, previewChoice, printedGear, priorRules, progress, pull, pursuedTargets,
@@ -1686,35 +1672,15 @@ const { coop, teamAPI } = (() => {
   }
   const fighters = (p: Seat, e: Unit) => mine(p).filter(h => !blocked(h) && (cavePillar(e) ? p === S.first : S.stage.includes(e) ? h.i === 8 : e.ctrl === p || ranged(h))),
     legalTargets = (p: Seat) => enemies().filter(e => fighters(p, e).length), allBins = () => order().flatMap(j => seat(j).bin);
-  function targets2(p: Seat, c: Unit) { return c.i>=E.celeborn ? teamElves.targets(p,c) : c.i>=D.dain ? teamDurin.targets(c) : cardModules.targets(teamAPI, S, c, p) }
-  function reason2(p: Seat, c: Unit, planning?: boolean,free=false) {
-    let i = c.i;
-    if ([25, 51, 61, 62, 64].includes(i)) return 'Ditawarkan saat pemicunya terjadi.';
-    if (c.type !== 'Event' && !planning) return 'Hanya saat giliran persiapanmu.';
-    if (!unique(c)) return 'Kartu unik ini sudah ada di meja.';
-    if (c.type === 'Ally' && [125, 126].includes(S.q) && S.allyPlayed) return 'Kelompok sudah memainkan satu sekutu ronde ini.';
-    const wait = phaseRestriction(i); if (wait) return wait;
-    if(i>=E.celeborn && teamElves.reason(p,c))return teamElves.reason(p,c);
-    if (i>=D.dain && teamDurin.reason(p,c)) return teamDurin.reason(p,c);
-    const q=cardPayment(c,p,undefined,free)
-    if (!free && !q.eligible.length) return 'Tidak ada ikon bekal ' + c.sphere + '.';
-    if (q.noTarget) return 'Belum ada sasaran yang sesuai.';
-    if (q.available<q.minimum) return 'Bekal sesuai bidang belum cukup.';
-    if (!q.enough) return 'Perlu bekal dari tiga pahlawan.';
-    if (i === 132 && (S.support || !S.team.some(by(131))) || i === 26 && !tired().length || [47, 50].includes(i) && !S.fight.length || i === 41 && !heroes().some(k => k.d) || needsDeck(i) && !order().some(q => seat(q).deck.length) || i === 63 && !allBins().length || i === 37 && S.loc?.i === 86 || targets2(p, c)?.length === 0) return 'Belum ada sasaran yang sesuai.';
-    return ''
+  function targets2(p:Seat,c:Unit) { return cardModules.playTargets(teamAPI,S,c,p) }
+  function reason2(p:Seat,c:Unit,planning=false,free=false) {
+    return inspectPlay(c,p,planning,free).reason
   }
   function* use2(p: Seat, c: Unit,free=false): Step<boolean | void> {
-    let s = seat(p), i = c.i, t = c.name, amount:number|undefined, a = targets2(p, c), k, j, h;
-    if (a) {
-      k = yield* previewChoice(pick(p, t, i === 22 ? 'Pilih pahlawanmu untuk dilelahkan.' : i === 49 ? 'Pilih musuh sasaran.' : 'Pilih sasaran yang berpendar.', a, true), c.type === 'Attachment' ? { panel: 'equip', card: c, paid: !free, free } : i === 65 ? { panel: 'variable', card: c } : null);
-      if (!k) return false; if (i === 65) amount = Number(k.cost)
-    }
-    if ([37, 40, 41, 47, 50, 52, 63].includes(i)) {
-      j = yield* player(p, c, order().filter(q => needsDeck(i) ? seat(q).deck.length : i === 41 ? ownH(q).some(x => x.d) : [47, 50].includes(i) ? foes(q).length : i === 63 ? seat(q).bin.length : true))
-    }
-    if (i === 40) amount = (yield* previewChoice(ask(p, t, 'Berapa kartu yang ingin dilihat?', Array.from({ length: Math.min(funds(p, c), seat(j!).deck.length) }, (_, r) => choose((r + 1) + ' bekal', r + 1))), { panel: 'variable', card: c })) ?? 0;
-    if (i === 49) { h = yield* previewChoice(pick(p, t, 'Pilih penyerang.', fighters(p, k!), true), { kind: 'quick', enemy: k }); if (!h) return false }
+    const s=seat(p), i=c.i, t=c.name, plan=inspectPlay(c,p,S.phase===1,free)
+    const selected=yield* cardModules.choosePlay(teamAPI,S,plan)
+    if(!selected)return false
+    const {k,j,h,amount}=selected
     const n=yield* settlePlay(c,p,amount,free)
     pull(s.hand, c); cue('play', c); tell(label(p) + ' memainkan ' + t + ' · ' + n + ' bekal.', i);
     if (c.type === 'Ally') { S.allyPlayed = true; yield* enter2(p, c, 'play'); return }
@@ -2053,7 +2019,7 @@ const { coop, teamAPI } = (() => {
     enter: (p, x, bin) => enter2(p, take(bin, x), 'effect'), draw: draw2, raise: threat2, reveal: reveal2
   });
   const teamAPI = Object.freeze({
-  teamDurin, teamElves, recover,
+  teamDurin, teamElves, recover, canPlayAlly, phaseRestriction, fighters,
     C, actions, advance, allBins, allies, allows, ask, attach2,
     attachmentForm, attack2, attackBlock, batchRules, by, canPay, card, caveTorchActions,
     choose, cue, deal2, defend, detach2, draw2, effects15, enemies,

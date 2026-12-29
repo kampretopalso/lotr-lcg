@@ -36,14 +36,16 @@ Ikuti [rancangan arsitektur](ARSITEKTUR.md) secara bertahap. Setiap perubahan me
 | Versi | Fokus | Bukti selesai |
 |---|---|---|
 | **1.5.1** · selesai | Mesin menentukan biaya efektif dan sumber bekal untuk solo serta kooperatif. Tombol, petunjuk dan pratinjau membaca hasil yang sama. | Uji O Lórien!, Erebor Guard, biaya X, nol, gratis, pembayar manual dan otomatis, serta batal sebelum pembayaran. Bandingkan pratinjau dengan bekal yang benar-benar terpakai untuk 1–4 pemain. |
-| **1.5.2** | Satukan syarat memainkan kartu dan memilih sasaran. | Uji keunikan, batas sekutu dan perbedaan pemilik, pengendali serta pembayar. |
+| **1.5.2** · selesai | [Syarat main dan sasaran](src/cards/play.ts) dipakai bersama oleh solo, kooperatif dan detail kartu. | Uji keunikan, batas sekutu dan perbedaan pemilik, pengendali serta pembayar. |
 | **1.5.3** | Satukan perhitungan misi, serangan dan pertahanan untuk papan dan pendamping. | Tanpa efek baru, angka hasil sama dengan pratinjau. Bayangan tersembunyi tetap rahasia. |
 | **1.5.4** | Pisahkan tampilan per kursi dari pengelolaan sesi dan jurnal. | Uji pergantian pemain dan pemulihan tepat sebelum dan sesudah keputusan. |
 | **1.5.5** | Rapikan modul ekspansi dan pengujian bersama sebelum mengaktifkan paket berikutnya. | Efek yang sama memakai operasi bersama. Tiap kelompok efek memiliki contoh sah dan terlarang serta rekaman permainan. |
 
 **Hasil v1.5.1** · [Uji pembayaran](tests/payments.cjs) lulus pada 1–4 pemain. Seluruh 35 pemeriksaan lulus, termasuk pemutaran ulang 40 kemenangan Dwarves dan 19 kemenangan Elves. Uji terpisah memindahkan 63 jurnal dari sembilan revisi hingga v1.5.0. Detail Naith Guide diperiksa di Chrome offline pada lebar 390 dan 1.280 piksel.
 
-Pengujian kemenangan Elves yang tersisa dapat dilanjutkan bersama tahap v1.5.2. Defenders of Gondor dan Riders of Rohan tetap menjadi target konten v1.5.
+**Hasil v1.5.2** · [Uji syarat dan sasaran](tests/play.cjs) membandingkan 118 kartu pada fase Persiapan, Misi dan Pertempuran. Seluruh 354 perbandingan dan 36 pemeriksaan proyek lulus. Uji terpisah memulihkan 70 jurnal dari sepuluh revisi hingga v1.5.1. Pratinjau dan pembatalan Celebrían’s Stone diuji di Chrome untuk 1–4 pemain pada lebar 390 dan 1.280 piksel.
+
+Berikutnya v1.5.3 menyatukan pratinjau misi dan pertempuran. Pengujian kemenangan Elves yang tersisa tetap menjadi pekerjaan terpisah. Defenders of Gondor dan Riders of Rohan tetap menjadi target konten v1.5.
 
 ## Rilis dan target konten
 

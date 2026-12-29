@@ -109,7 +109,6 @@ export function lorienRules(api:typeof mirkwoodAPI,ops:LorienOps) {
     if(c.i===E.tree&&seat(p).treePhase===phase())return 'The Tree People sudah dimainkan fase ini.'
     if([E.tree,E.runes].includes(c.i)&&!seat(p).deck.length)return 'Dek kosong.'
     if(c.i===E.runes&&S.loc?.i===86)return 'Enchanted Stream menutup tarikan kartu.'
-    if(c.i===E.counsel&&!targets(p,c)?.length)return 'Perlu Noldor unik dan karakter lain.'
     return ''
   }
   const discounted=(c:Unit)=>ally(c)&&state().discountPhase===phase()

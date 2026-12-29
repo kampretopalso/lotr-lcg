@@ -7,13 +7,14 @@ export function targets(api: SoloAPI | TeamAPI, S: GameState, c: Unit, p: Seat |
   const team = 'seat' in api
   if (team && p === null) throw Error('Pemain belum ditentukan')
   const player = team ? api.seat(p!) : S
+  const unique = team ? api.unique : api.canEnter
   switch (c.i) {
     case 32: return S.fight.filter(x => api.allows(x, 'attach', 'player'))
     case 35: case 46: return S.team
     case 70: return api.locations()
     case 21: return api.allies().filter(k => k.t)
     case 22: return (team ? api.ownH(p!) : api.heroes()).filter(h => !h.t && api.heroes().some(x => x.t))
-    case 24: return team ? player.hand.filter(x => x.type === 'Ally' && api.unique(x)) : api.handAllies()
+    case 24: return player.hand.filter(x => x.type === 'Ally' && unique(x))
     case 36: return S.team.filter(h => h.d > 0)
     case 38: case 39:
       return S.stage.filter(x => x.type === (c.i === 38 ? 'Enemy' : 'Location') && !x.b.zero)
@@ -22,13 +23,12 @@ export function targets(api: SoloAPI | TeamAPI, S: GameState, c: Unit, p: Seat |
     case 49: return team ? api.legalTargets(p!) : api.strikeTargets()
     case 65: {
       const bin = team ? api.allBins() : S.bin
-      const unique = team ? api.unique : api.canEnter
       const resources = team ? api.funds(p!, c) : api.money(c)
       return standAllies(bin,unique).filter(k=>Number(k.cost)<=resources)
     }
     case 66: return S.fight
     case 67: return player.bin.filter(k => k.sphere === 'Spirit')
-    case 68: return team ? api.order().flatMap(q => api.seat(q).dead) : S.dead
+    case 68: return (team ? api.order().flatMap(q => api.seat(q).dead) : S.dead).filter(unique)
     default: return c.type === 'Attachment' ? api.heroes() : null
   }
 }

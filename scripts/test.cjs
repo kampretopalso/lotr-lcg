@@ -1,7 +1,7 @@
 const {spawnSync} = require('node:child_process');
 const path = require('node:path');
 const suites = [
-  'build', 'tests/engine', 'tests/card-modules', 'tests/effects', 'tests/sessions', 'tests/catalog', 'tests/durin', 'tests/lorien', 'tests/payments', 'tests/durin-wins', 'tests/parity', 'check', 'test-journal', 'test-damage',
+  'build', 'tests/engine', 'tests/card-modules', 'tests/effects', 'tests/sessions', 'tests/catalog', 'tests/durin', 'tests/lorien', 'tests/payments', 'tests/play', 'tests/durin-wins', 'tests/parity', 'check', 'test-journal', 'test-damage',
   'test-oath', 'test-caves', 'test-mini', 'test-mirkwood', 'test-expansions',
   'test9', 'test-media', 'test-history', 'test-team', 'test-forecast', 'test8',
   'test-scenes', 'test-coach', 'test-release 1.2', 'test-release 1.1',

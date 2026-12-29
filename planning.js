@@ -109,9 +109,21 @@ function costDetail12(v){
 function inHand12(c){
  return (duoPlaying?coop.seat(P.p).hand:S.hand).includes(c)
 }
-function costOnCard12(c){
- if(!prefs.forecast||!P||!S||S.end||duoPlaying&&P.p!==seenBy||!inHand12(c)||!['window','action'].includes(P.mode))return '';
- return '<section class="payBox12"><div class="cap">'+icon('coin')+' Sumber bekal</div>'+costDetail12(paymentProjection(c,P.p??null))+'</section>'
+function handPlan12(c){
+ if(!P||!S||S.end||!['window','action'].includes(P.mode)||duoPlaying&&P.p!==seenBy||!inHand12(c))return null;
+ return inspectPlay(c,P.p??null,duoPlaying?P.plan:S.phase===1)
+}
+function costOnCard12(c,plan=handPlan12(c)){
+ if(!prefs.forecast||!plan)return '';
+ const {q,reason,targets,players}=plan;
+ let out=costDetail12({...q,...engineCore.allocation(q)});
+ if(!reason&&targets?.length){
+  const names=targets.slice(0,4).map(h=>duoPlaying&&h.ctrl!=null?'P'+(h.ctrl+1)+' · '+h.name:h.name);
+  if(targets.length>4)names.push('+'+(targets.length-4)+' lainnya');
+  out+=note12('Sasaran yang bisa dipilih — '+names.join(', ')+'.')
+ }
+ if(!reason&&duoPlaying&&players?.length)out+=note12('Penerima efek — '+players.map(coop.label).join(', ')+'.');
+ return '<section class="payBox12"><div class="cap">'+icon('coin')+' Sumber bekal</div>'+out+'</section>'
 }
 function gearProjection(ctx,choice){
  const drop=ctx.panel==='drop',h=drop?ctx.host:choice,a=drop?choice:ctx.card;

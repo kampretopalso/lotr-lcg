@@ -77,6 +77,14 @@ run(script,function payments(){
     assert.match(modal.innerHTML,/Biaya turun dari 2 menjadi 1/)
     assert.equal(q.rows.length,1)
     const stone=hand(20)
+    preview(stone)
+    assert.match(modal.innerHTML,/Sasaran yang bisa dipilih/)
+    if(team){
+      seenBy=null
+      assert.equal(handPlan12(stone),null)
+      assert.equal(costOnCard12(stone),'')
+      seenBy=p
+    }
     resolve(play(stone),prompt=>prompt.opts.length-1)
     assert(s.hand.includes(stone)&&lord.r===2)
     assert.equal(preview(guide).cost,1)
@@ -152,6 +160,7 @@ run(script,function payments(){
     own()[0].r=3
     const search=hand(40)
     assert.equal(preview(search).cost,'X')
+    if(team)assert.match(modal.innerHTML,/Penerima efek — Pemain 1, Pemain 2/)
     resolve(play(search),(prompt,ctx)=>ctx?.panel==='variable'?1:0)
     assert.equal(fundsNow(),1)
     s=start(trios[1]);S.phase=5;S.fight=[make(93)]

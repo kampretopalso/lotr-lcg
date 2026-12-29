@@ -1,6 +1,6 @@
 # Arsitektur LoTR LCG
 
-**v1.5.1 · Biaya dan sumber bekal**
+**v1.5.2 · Syarat main dan pemilihan sasaran**
 
 [Roadmap](ROADMAP-2.0.md) · [Mesin TypeScript](MESIN-1.3.6.md) · [Elves of Lórien](LORIEN-1.5.md)
 
@@ -8,7 +8,7 @@
 
 Pertahankan mesin TypeScript, satu berkas HTML offline, dan cara bermain bergantian di satu perangkat. Ambil dua prinsip dari rancangan Quin. Mesin memutuskan apa yang sah dan apa hasilnya. Tampilan menjelaskan keputusan itu kepada pemain yang sedang memegang perangkat.
 
-Kerjakan satu aturan dari awal sampai akhir sebelum berpindah ke aturan lain. Mulai dari **biaya memainkan kartu**. Satu potongan kecil ini menyentuh solo, kooperatif, efek kartu, pratinjau, pembayaran dan pemulihan sesi. Hasilnya bisa diukur langsung.
+Kerjakan satu aturan dari awal sampai akhir sebelum berpindah ke aturan lain. Dua tahap pertama menyatukan biaya, syarat main dan sasaran. Tahap berikutnya menangani perhitungan misi dan pertempuran.
 
 ## Hasil pengujian
 
@@ -28,6 +28,15 @@ Pada v1.5.0 tombol solo masih menunjukkan 2 ketika pemain cukup membayar 1. [Uji
 2. [payment.ts](src/engine/payment.ts) menghitung sumber yang sah dan pembagian bekal. Pahlawan dengan nol bekal tetap bisa menyediakan ikon bidang. `paymentProjection` memberi tampilan saldo sebelum dan sesudah tanpa mengubah permainan.
 3. `settlePlay` menjalankan pilihan pemain setelah sasaran ditentukan. Jika pemain membuang kartu untuk Erebor Guard, mesin memeriksa kembali bekal sesudah efek buangan. Diskon O Lórien! terpakai saat sekutu dimainkan. Membuka detail atau membatalkan sasaran mempertahankan diskon.
 4. Pembayaran manual mempertahankan urutan pilihan jurnal lama. Solo mencatat bekal yang telah dipilih sebelum menerapkan totalnya. Kooperatif langsung mengurangi setiap bekal yang dipilih. Keduanya memakai `manualPayment` untuk menghitung sisa dan pembayaran otomatis dari sumber terakhir.
+
+## Alur pemilihan v1.5.2
+
+1. `inspectPlay` di [engine.ts](engine.ts) menggabungkan perhitungan biaya dengan `playPlan` di [play.ts](src/cards/play.ts). Hasilnya mencakup alasan bila kartu terkunci, daftar sasaran awal dan pemain yang dapat menerima efek. Nilai `null` berarti tidak perlu memilih. Daftar kosong berarti kartu memerlukan sasaran yang belum tersedia.
+2. [Aturan inti](src/cards/core/targeting.ts), [Durin](src/cards/durin.ts) dan [Lórien](src/cards/lorien.ts) menentukan syarat khusus tiap kartu. Urutan pemain mengikuti penanda pemain pertama dan melewati pemain yang tereliminasi.
+3. Detail kartu membaca hasil mesin untuk tangan yang sedang dibuka. `choosePlay` memeriksa keberadaan kartu di tangan pembayar, lalu meneruskan pilihan sah ke pemain. Pembatalan sasaran awal terjadi sebelum pembayaran. Pilihan lanjutan yang bergantung pada hasil efek, misalnya urutan kartu setelah pencarian, tetap di modul efek masing-masing.
+4. Urutan permintaan tetap mengikuti jurnal. Untuk Quick Strike, solo memilih penyerang sesudah membayar. Kooperatif memilihnya sebelum membayar. Uji pemulihan mencakup rekaman yang tersedia. Rekaman yang dahulu mengembalikan pahlawan unik saat ada salinan aktif dapat memiliki indeks pilihan berbeda setelah perbaikan Fortune or Fate.
+
+[Uji tanpa tampilan](tests/play.cjs) membandingkan 118 kartu pada tiga fase di meja yang setara. Uji terpisah melibatkan pemain aktif lain untuk memeriksa kepemilikan, kendali, pembayaran, dan pemilihan penerima. [Uji HTML](tests/payments.cjs) memeriksa detail saat tangan terbuka dan ketika perangkat berpindah.
 
 ## Peta tanggung jawab
 
@@ -65,7 +74,7 @@ Tampilan lama masih memakai sesi lokal yang tepercaya, membaca `S` dan `P` secar
 | Tahap | Lingkup satu perubahan | Bukti selesai |
 |---|---|---|
 | 1. Biaya efektif · selesai | Satukan cara membaca biaya di `reason`, `reason2`, pratinjau dan tombol. Pisahkan perhitungan dari tindakan membayar. | Kasus pada tabel berikut lulus di solo dan kooperatif. Membuka detail berulang kali tidak menghabiskan diskon. |
-| 2. Memainkan kartu | Satukan pemeriksaan bidang, keunikan, batas sekutu dan sasaran yang berulang pada `do_use` dan `use2`. Pertahankan pilihan pemilik, pengendali serta pemain pembayar. | Kartu yang sama dalam keadaan yang setara menghasilkan pilihan dan pembayaran yang sama. Rekan tidak membayar tanpa izin efek. |
+| 2. Memainkan kartu · selesai | Satukan pemeriksaan bidang, keunikan, batas sekutu dan sasaran yang berulang pada `do_use` dan `use2`. Pertahankan pilihan pemilik, pengendali serta pemain pembayar. | Kartu yang sama dalam keadaan yang setara menghasilkan pilihan dan pembayaran yang sama. Rekan tidak membayar tanpa izin efek. |
 | 3. Pratinjau dan petunjuk | Pindahkan perhitungan misi, serangan dan pertahanan yang masih ada di tampilan satu per satu. Gunakan hasil yang sama untuk papan dan saran. | Hasil sesuai pratinjau jika tidak ada efek baru. Bayangan tertutup tetap ditandai sebagai ketidakpastian. |
 | 4. Sesi dan jurnal | Alihkan satu panel terlebih dahulu ke tampilan per kursi, mulai dari detail kartu tangan. Pisahkan pemuatan sesi dari penyimpanan browser. | Saat perangkat berpindah, tidak ada tangan sebelumnya. Simpan dan muat sebelum serta sesudah pilihan mengembalikan keputusan yang sama. |
 | 5. Paket berikutnya | Tambahkan Defenders of Gondor lalu Riders of Rohan per kelompok mekanisme. Pakai kembali operasi bekal dan keluar dari permainan bila syaratnya sama. | Setiap kelompok punya contoh sah dan terlarang, pemeriksaan solo dan 2–4 pemain, serta rekaman yang dapat diulang. |
@@ -94,6 +103,7 @@ Dari direktori proyek, jalankan pemeriksaan yang sesuai dengan bagian yang disen
 npm run typecheck
 npm run build
 node tests/payments.cjs
+node tests/play.cjs
 node tests/sessions.cjs
 node tests/durin-wins.cjs
 ```

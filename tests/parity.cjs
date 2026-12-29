@@ -89,7 +89,8 @@ const v136 = '91ba1fb45e010747927b3aaf29f1a300285d8ff4';
 const v135 = 'e0b32eb8a59a7127f758bfc57b207457c10f961d';
 const v140 = 'e7a10e24e2ca61b291ca1345337243e8309b4221';
 const v150 = '2456b5cba89c89589a83b8df1b1a4b91f80537ac';
-const inputs=checkJournals?[base,'0ae1c8a874fa9e09cfe241ea7e2cc1dc3a49c8d3','2903264364f453df6fd64ae75347254ff5200dd6','2d31d494494677ac082288fff96458ba1a14d6fa',v134,v135,v136,v140,v150]:[null];
+const v151 = '2795fe1419b83b82c5c20ee1c010987c7ab427f5';
+const inputs=checkJournals?[base,'0ae1c8a874fa9e09cfe241ea7e2cc1dc3a49c8d3','2903264364f453df6fd64ae75347254ff5200dd6','2d31d494494677ac082288fff96458ba1a14d6fa',v134,v135,v136,v140,v150,v151]:[null];
 for (const sha of inputs) {
   const historical=sha && script(fromGit(sha,bundle));
   result.games=[];
@@ -108,7 +109,7 @@ for (const sha of inputs) {
   const expected=JSON.parse(fs.readFileSync(fixture,'utf8'));
   // Standard games started on v1.3.4 or later use rules 15. Older exports
   // must keep their original rules. Compare all decisions to the same fixture.
-  if ([v134,v135,v136,v140,v150].includes(sha) || (!sha && !reference)) {
+  if ([v134,v135,v136,v140,v150,v151].includes(sha) || (!sha && !reference)) {
     for (const game of expected.games) if (game.rules===14) game.rules=15;
   }
   assert.deepEqual(result,expected);

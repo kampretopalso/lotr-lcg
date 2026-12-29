@@ -82,7 +82,7 @@ function explainStats(c){
  return lines.length?`<div class="whyStats"><div class="cap">Mengapa angkanya berubah?</div>${lines.map(t=>'<p>'+t+'</p>').join('')}</div>`:''
 }
 function header(){
- return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.5.1 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
+ return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.5.2 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
 }
 function stats(c){
  let stat=(i,v,t)=>stat9(c,i,v,t),v='';
@@ -458,7 +458,7 @@ function combo(c){
  if(c.i===53&&heroes().some(by(4)))return 'Legolas bisa memberi 3 kemajuan jika serangannya membunuh musuh dengan pedang ini.';
  if(c.i===71)return 'Setelah ikut misi atau bertahan, pahlawan bisa siap lagi untuk menyerang.';
  if(c.i===13)return 'Sisakan Faramir saat memilih peserta. Gunakan kemampuannya setelah kartu pertemuan terbuka untuk menambah tekad seluruh tim.';
- if(c.i===24&&handAllies().length)return 'Sneak Attack bisa memanggil '+handAllies().map(x=>x.name).join(', ')+' sampai akhir fase.';
+ if(c.i===24&&S.hand.includes(c)){const list=targets(c);if(list?.length)return 'Sneak Attack bisa memanggil '+list.map(x=>x.name).join(', ')+' sampai akhir fase.';}
  if(c.i===72&&S.hand.some(by(24)))return 'Gunakan Sneak Attack untuk memanggil Gandalf dengan 1 bekal dan mengembalikannya pada akhir fase.';
  if([0,1].includes(c.i)&&S.team.some(by(0))&&S.team.some(by(1)))return 'Kirim Théodred dan Aragorn bersama. Berikan bekal Théodred kepada Aragorn agar ia bisa siap lagi.';
  if(c.i===20&&S.team.some(by(0)))return 'Aragorn juga akan mendapat ikon Spirit.';
@@ -481,22 +481,23 @@ function details(c,full=false){
  ${full?'<small>'+c.traits.join(' · ')+'</small>':''}</div>`
 }
 function detailPage(c){
- let k=optionFor(c),hand=S.hand.includes(c),actions='';
- if(k>=0)actions=btn('o'+k,(P.mode==='window'?(hand?'Mainkan · '+paymentLabel(cardPayment(c)):'Gunakan kemampuan'):'Pilih kartu')+icon('next'),'primary');
- else if(hand&&P?.mode==='window')actions='<p>'+reason(c)+'</p>';
+ let k=optionFor(c),hand=S.hand.includes(c),plan=handPlan12(c),actions='';
+ if(k>=0)actions=btn('o'+k,(P.mode==='window'?(hand?'Mainkan · '+paymentLabel(plan?.q??cardPayment(c)):'Gunakan kemampuan'):'Pilih kartu')+icon('next'),'primary');
+ else if(plan?.reason)actions='<p>'+attr(plan.reason)+'</p>';
  if(P?.ab)for(let a of c.a)if(P.ab.includes(a))actions+=btn('o'+optionFor(a),'Gunakan '+a.name,'primary');
- popup(c.name,inspect(c,details(c,true)+costOnCard12(c)+actions),"inspect8")
+ popup(c.name,inspect(c,details(c,true)+costOnCard12(c,plan)+actions),"inspect8")
 }
 function hideTip(){clearTimeout(delay);tip.hidden=true}
 function hover(el,x,y){
  hideTip();if(!el||modal.open)return;
  let c=cache.get(+el.dataset.u);if(!c)return;
  $$('.linked').forEach(t=>t.classList.remove('linked'));
- let related=optionFor(c)>=0&&P.mode==='target'?[]:c.i===55?heroes().filter(h=>trait(h,'Dwarf')):c.i===53?heroes().filter(by(4)):c.i===54?heroes().filter(by(3)):c.i===20?heroes().filter(by(0)):c.i===24?handAllies():c.i===72?S.hand.filter(by(24)):c.i===15?locations():[0,1].includes(c.i)?S.team.filter(k=>[0,1].includes(k.i)&&k!==c):S.hand.includes(c)?targets(c)||[]:[];
+ const plan=handPlan12(c);
+ let related=plan?.reason||optionFor(c)>=0&&P.mode==='target'?[]:c.i===55?heroes().filter(h=>trait(h,'Dwarf')):c.i===53?heroes().filter(by(4)):c.i===54?heroes().filter(by(3)):c.i===20?heroes().filter(by(0)):c.i===72?S.hand.filter(by(24)):c.i===15?locations():[0,1].includes(c.i)?S.team.filter(k=>[0,1].includes(k.i)&&k!==c):plan?.targets||[];
  related.forEach(h=>$('[data-u="'+h.u+'"]')?.classList.add('linked'));
  delay=setTimeout(()=>{
  if(!el.isConnected)return;
- tip.innerHTML=details(c)+(S.hand.includes(c)&&P?.mode==='window'&&reason(c)?'<div class="warn">'+reason(c)+'</div>':'');tip.hidden=false;
+ tip.innerHTML=details(c)+(plan?.reason?'<div class="warn">'+attr(plan.reason)+'</div>':'');tip.hidden=false;
  let b=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
  tip.style.left=Math.max(4,b.right+w+15<innerWidth?b.right+12:b.left-w-12)+'px';
  tip.style.top=Math.max(5,Math.min(b.y,innerHeight-h-10))+'px'
@@ -723,7 +724,7 @@ function dismissSetup(){
 function caps(n,label){return `<span class="num">${n}</span> ${label}`}
 function setupNav(){
  let {step,ids}=buildState;
- return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.5.1 UJI</small></div></div>
+ return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.5.2 UJI</small></div></div>
  <div class="trail" aria-label="Tahap persiapan">${['Pahlawan','Skenario','Dek'].map((s,i)=>`<button data-act="step${i}" class="${i===step?'active':i<step?'finished':''}" ${ids.length<3&&i?'disabled':''} ${i===step?'aria-current="step"':''}>${caps(i<step?icon('check'):i+1,s)}</button>`).join('<i></i>')}</div>
  <div class="toptools">${util("v8-home","home8","Menu utama")}${btn("co-home",icon("swap")+"Kooperatif · 2–4 pemain","dbGold coEntry")}${cfg?btn('returnTable',icon('undo')+'Lanjutkan','quiet','Kembali ke permainan yang sedang berlangsung'):btn('trainIntro',icon('book')+'Latihan','quiet','Latihan satu ronde')}${util('setupHelp','info','Cara bermain')}</div></div>`
 }

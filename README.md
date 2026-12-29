@@ -4,6 +4,17 @@ Permainan kartu berbahasa Indonesia untuk 1–4 pemain di satu perangkat. Tersed
 
 [Panduan jurnal dan audit v1.3](JURNAL-1.3.md) · [Hasil uji kooperatif bab V](UJI-BAB-V.md) · [Roadmap hingga v2.0](ROADMAP-2.0.md)
 
+## v1.5.2 · Syarat main dan sasaran
+
+Buka [game offline](dist/LOTR-Dark-of-Mirkwood.html) dan pilih kartu tangan. Jika kartu belum bisa dimainkan, detailnya menjelaskan syarat yang belum terpenuhi. Dengan pratinjau aktif, kamu bisa melihat hingga empat nama sasaran pertama dan jumlah sasaran lainnya. Untuk efek yang meminta pilihan pemain di awal, daftar penerima mengikuti urutan giliran.
+
+- **Common Cause** memerlukan pahlawan siap yang kamu kendalikan. Pahlawan lelah yang kamu siapkan boleh milik rekan.
+- **Stand and Fight** bisa mengambil sekutu yang memenuhi syarat dari buangan rekan. Kamu membayar dan mengendalikannya. Pemilik asli tetap sama.
+- **Fortune or Fate** tidak bisa mengembalikan Glóin bila Glóin versi sekutu masih berada di meja.
+- Bila kamu membatalkan pilihan sasaran sebelum membayar, kartu tetap di tangan dan bekal tetap utuh.
+
+[Aturan mesin](ARSITEKTUR.md) · [Pengujian solo dan kooperatif](tests/play.cjs)
+
 ## v1.5.1 · Biaya dan bekal
 
 Buka [game offline](dist/LOTR-Dark-of-Mirkwood.html) dan pilih kartu tangan. Angka di sudut kartu menunjukkan biaya cetak. Tombol **Mainkan** menunjukkan biaya saat ini. Aktifkan pratinjau untuk melihat bekal tiap pahlawan sebelum dan sesudah membayar.

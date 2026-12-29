@@ -134,7 +134,7 @@ function test() {
     // Shadow Key is a forced wound, never Hill Troll combat damage.
     if(n>1){
       t.init2(cfg)
-      S.setting=false
+      S.setting=false;S.phase=1 // Wandering Took is played during planning.
       // Resources follow eligible heroes at the current table. A teammate
       // or an ally cannot cover the cost of Wandering Took.
       const target=S.team[0], next=S.team[1], other=coop.ownH(1)[0]
