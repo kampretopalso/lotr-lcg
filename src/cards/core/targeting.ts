@@ -1,3 +1,7 @@
+export function standAllies(bin:Unit[],unique:(k:Unit)=>boolean) {
+  return bin.filter(k=>k.type==='Ally' && k.sphere!=='Neutral' && unique(k))
+}
+
 // A shared order matters because older journals store indices, including skip.
 export function targets(api: SoloAPI | TeamAPI, S: GameState, c: Unit, p: Seat | null = null) {
   const team = 'seat' in api
@@ -20,7 +24,7 @@ export function targets(api: SoloAPI | TeamAPI, S: GameState, c: Unit, p: Seat |
       const bin = team ? api.allBins() : S.bin
       const unique = team ? api.unique : api.canEnter
       const resources = team ? api.funds(p!, c) : api.money(c)
-      return bin.filter(k => k.type === 'Ally' && k.sphere !== 'Neutral' && unique(k) && Number(k.cost) <= resources)
+      return standAllies(bin,unique).filter(k=>Number(k.cost)<=resources)
     }
     case 66: return S.fight
     case 67: return player.bin.filter(k => k.sphere === 'Spirit')

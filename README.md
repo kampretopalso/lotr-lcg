@@ -4,6 +4,16 @@ Permainan kartu berbahasa Indonesia untuk 1–4 pemain di satu perangkat. Tersed
 
 [Panduan jurnal dan audit v1.3](JURNAL-1.3.md) · [Hasil uji kooperatif bab V](UJI-BAB-V.md) · [Roadmap hingga v2.0](ROADMAP-2.0.md)
 
+## v1.5.1 · Biaya dan bekal
+
+Buka [game offline](dist/LOTR-Dark-of-Mirkwood.html) dan pilih kartu tangan. Angka di sudut kartu menunjukkan biaya cetak. Tombol **Mainkan** menunjukkan biaya saat ini. Aktifkan pratinjau untuk melihat bekal tiap pahlawan sebelum dan sesudah membayar.
+
+- Setelah O Lórien! aktif, Naith Guide tetap tercetak 2 dan bisa dimainkan dengan 1 bekal. Membuka rincian kartu tidak memakai diskon.
+- Erebor Guard dapat dibayar dengan 4 bekal atau dengan 2 bekal sambil membuang dua kartu teratas dek jika tersedia.
+- Jika kamu memasang perlengkapan pada pahlawan rekan, periksa sumber bekalmu sendiri. Pahlawan yang menerima perlengkapan bisa berada di bawah kendali pemain lain.
+
+[Arsitektur dan pengujian](ARSITEKTUR.md) · [Tahap berikutnya](ROADMAP-2.0.md)
+
 ## v1.5.0 · Elves of Lórien
 
 Buka [game offline](dist/LOTR-Dark-of-Mirkwood.html), lalu pilih **Pakai dek Elves of Lórien · 50 kartu** untuk bermain dengan Celeborn, Galadriel dan Haldir. Elrond dan kartu cadangan tersedia untuk dek sendiri. [Panduan Elves](LORIEN-1.5.md) memuat contoh satu ronde, cara membantu rekan, dan hasil uji di lima skenario.

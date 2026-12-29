@@ -29,6 +29,22 @@
 
 **Sebelum memberi label final**, gunakan [lembar uji pemula](UJI-PEMULA-1.2.md) pada berkas v1.2 yang akan dirilis. Minimal empat dari lima pemula harus menyelesaikan ronde kedua dan menjelaskan satu perubahan angka tanpa arahan manusia. Uji bantuan Sentinel dan Ranged dalam kelompok, termasuk penolakan serta pemuatan saat giliran berpindah. Tinjau semua temuan yang berpotensi membuat permainan macet, mengubah hasil, merusak simpanan, atau membuka kartu privat. Perbaiki dan uji ulang sebelum menutup pemeriksaan terakhir.
 
+## Tahapan v1.5 setelah Elves of Lórien
+
+Ikuti [rancangan arsitektur](ARSITEKTUR.md) secara bertahap. Setiap perubahan mempertahankan game offline, simulasi tanpa layar, privasi tangan, dan pemulihan jurnal. Tinjau hasil satu tahap sebelum memulai tahap berikutnya.
+
+| Versi | Fokus | Bukti selesai |
+|---|---|---|
+| **1.5.1** · selesai | Mesin menentukan biaya efektif dan sumber bekal untuk solo serta kooperatif. Tombol, petunjuk dan pratinjau membaca hasil yang sama. | Uji O Lórien!, Erebor Guard, biaya X, nol, gratis, pembayar manual dan otomatis, serta batal sebelum pembayaran. Bandingkan pratinjau dengan bekal yang benar-benar terpakai untuk 1–4 pemain. |
+| **1.5.2** | Satukan syarat memainkan kartu dan memilih sasaran. | Uji keunikan, batas sekutu dan perbedaan pemilik, pengendali serta pembayar. |
+| **1.5.3** | Satukan perhitungan misi, serangan dan pertahanan untuk papan dan pendamping. | Tanpa efek baru, angka hasil sama dengan pratinjau. Bayangan tersembunyi tetap rahasia. |
+| **1.5.4** | Pisahkan tampilan per kursi dari pengelolaan sesi dan jurnal. | Uji pergantian pemain dan pemulihan tepat sebelum dan sesudah keputusan. |
+| **1.5.5** | Rapikan modul ekspansi dan pengujian bersama sebelum mengaktifkan paket berikutnya. | Efek yang sama memakai operasi bersama. Tiap kelompok efek memiliki contoh sah dan terlarang serta rekaman permainan. |
+
+**Hasil v1.5.1** · [Uji pembayaran](tests/payments.cjs) lulus pada 1–4 pemain. Seluruh 35 pemeriksaan lulus, termasuk pemutaran ulang 40 kemenangan Dwarves dan 19 kemenangan Elves. Uji terpisah memindahkan 63 jurnal dari sembilan revisi hingga v1.5.0. Detail Naith Guide diperiksa di Chrome offline pada lebar 390 dan 1.280 piksel.
+
+Pengujian kemenangan Elves yang tersisa dapat dilanjutkan bersama tahap v1.5.2. Defenders of Gondor dan Riders of Rohan tetap menjadi target konten v1.5.
+
 ## Rilis dan target konten
 
 | Versi | Hasil untuk pemain | Syarat selesai |

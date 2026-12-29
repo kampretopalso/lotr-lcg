@@ -120,7 +120,7 @@ function stat9(c,i,v,t){
 function cardLabel9(c,hand,tags,selected,available){
  const words=[c.name,label(c),...tags];
  if(selected)words.push('Dipilih');else if(available)words.push('Bisa dipilih');
- if(hand&&c.cost!=null)words.push('Biaya '+c.cost);
+ if(hand&&c.cost!=null)words.push('Biaya cetak '+c.cost);
  if(c.type==='Hero')words.push('Bekal '+c.r);
  if(c.engagement_cost!=null)words.push('Ambang '+effectiveCost(c));
  if(c.willpower!=null)words.push('Tekad '+wp(c));

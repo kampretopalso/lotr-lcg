@@ -145,7 +145,7 @@ function advice(){
  }
  const lastCoin=v=>v.rows.some(r=>r.h.i===0&&r.before>0&&r.after===0&&!r.h.q&&S.phase<=2);
  const paid=v=>v.rows.filter(r=>r.before!==r.after).map(r=>r.h.name+' '+r.before+' → '+r.after).join(', ');
- const cost=v=>v.variable?'Biaya mengikuti pilihan berikutnya.':v.cost?'Bekal '+paid(v)+'.'+(lastCoin(v)?' Aragorn perlu 1 bekal lagi untuk siap setelah ikut misi.':''):'Tidak memakai bekal.';
+ const cost=v=>v.offer?paymentLabel(v)+'.':v.variable?'Biaya mengikuti pilihan berikutnya.':v.cost?'Bekal '+paid(v)+'.'+(lastCoin(v)?' Aragorn perlu 1 bekal lagi untuk siap setelah ikut misi.':''):'Tidak memakai bekal.';
  const play=(o,why,effect)=>tip(o,why,cost(paymentProjection(o.c,p))+' '+effect,'Mainkan '+o.c.name);
  if(S.sc===4){
   if(P.title==='Cave Torch'&&cards.length){
@@ -166,7 +166,7 @@ function advice(){
   if(P.title==='Cavern Warg')return tip(first,'Cegah serangan ini tanpa melelahkan pembela.','Obor lelah dan Cavern Warg kembali ke area ancaman.');
  }
  if(P.title==='Tangan awal'){
-  const cheap=hand.filter(c=>c.type!=='Event'&&c.cost<=2);
+  const cheap=hand.filter(c=>c.type!=='Event'&&actionPrice(c,p)<=2);
   const combo=hand.some(by(24))&&hand.some(by(72));
   if(!combo&&!cheap.length&&opts[1])return tip(opts[1],'Tidak ada sekutu atau perlengkapan berbiaya 2 atau kurang.','Tukar seluruh tangan satu kali. Kartu pengganti belum diketahui.');
   return tip(first,combo?'Sneak Attack dan Gandalf sudah di tangan.':'Ada '+cheap.length+' sekutu atau perlengkapan murah untuk awal permainan.','Keenam kartu tetap di tangan. Kesempatan menukar tangan awal berakhir.')
@@ -203,9 +203,10 @@ function advice(){
   return tip(choice,ctx.card.name+' memerlukan '+ctx.cost+' bekal.'+(lastCoin(auto)&&!lastCoin(v)?' Sumber ini menyisakan bekal Aragorn.':''),cost(v),choice.c?'Utamakan '+choice.c.name:choice.label)
  }
  if(ctx?.panel==='manual'&&cards.length){
-  const available=h=>h.r-(ctx.reserved?.[ctx.pool.indexOf(h)]||0);
-  const o=best(cards,h=>available(h)-(h.i===0?100:0)),n=available(o.c);
-  return tip(o,'Masih perlu '+ctx.remaining+' bekal untuk '+ctx.card.name+'. Dahulukan sumber yang paling banyak di luar Aragorn.',o.c.name+' membayar 1 bekal, dari '+n+' menjadi '+(n-1)+'. Jika hanya ada satu sumber tersisa, sisanya dibayar otomatis.')
+  const {rows}=manualRows12(ctx);
+  const available=h=>rows.find(r=>r.h===h).before;
+  const o=best(cards,h=>available(h)-(h.i===0?100:0));
+  return tip(o,'Masih perlu '+ctx.remaining+' bekal untuk '+ctx.card.name+'. Dahulukan sumber yang paling banyak di luar Aragorn.',manualLine12(ctx,o.c)+' bekal. Jika hanya ada satu sumber tersisa, sisanya dibayar otomatis.')
  }
  if(ctx?.panel==='variable'){
   const o=best(cards,h=>wp(h)+def(h)+atk(h))||first,n=o.c?.cost??o.v;
@@ -299,7 +300,7 @@ function advice(){
    const supply=get(19,playable),stone=get(20,playable);
    if(supply)return play(supply,'Ada '+sum(heroes().filter(own),h=>h.r)+' bekal di pihakmu. Steward of Gondor bisa mengembalikan biaya pemasangannya pada ronde ini dan memberi bekal lagi pada ronde berikutnya.','Aktifkan setelah dipasang untuk memberi pemakainya 2 bekal.');
    if(stone)return play(stone,'Tambahan tekad membantu melawan '+danger()+' ancaman di area.','Pemakai mendapat +2 tekad. Aragorn juga mendapat ikon Spirit.');
-   const ally=best(playable.filter(o=>o.c.type==='Ally'),h=>wp(h)*2+def(h)+atk(h)-h.cost+(h.i===15&&locations().length?5:0)-(h.i===72&&hand.some(by(24))&&!enemies().length?9:0));
+   const ally=best(playable.filter(o=>o.c.type==='Ally'),h=>wp(h)*2+def(h)+atk(h)-actionPrice(h,p)+(h.i===15&&locations().length?5:0)-(h.i===72&&hand.some(by(24))&&!enemies().length?9:0));
    if(ally)return play(ally,ally.c.i===15&&locations().length?'Snowbourn Scout dapat menambah 1 kemajuan di lokasi saat masuk.':ally.c.i===72&&enemies().length?'Gandalf bisa langsung memberi 4 luka kepada satu musuh saat masuk.':'Ada '+danger()+' ancaman di area. Sekutu ini bisa membantu misi atau menggantikan pahlawan saat membela.',wp(ally.c)+' tekad, '+atk(ally.c)+' serangan, '+def(ally.c)+' pertahanan.'+(ally.c.i===72?' Gandalf pergi pada akhir ronde.':''));
    const equip=playable.find(o=>o.c.type==='Attachment');
    if(equip)return play(equip,'Ada sasaran yang cocok di meja.',equip.c.effect_summary)
@@ -401,7 +402,7 @@ function advice(){
  if(P.title===C[6].name&&cards.length&&cards.every(o=>hand.includes(o.c)))return tip(best(cards,h=>Number(h.cost)||0),'Pertahankan kartu murah yang lebih cepat dimainkan.','Kartu ini dibuang. Éowyn mendapat +1 tekad sampai akhir fase.');
  if(P.title===C[27].name&&cards.length)return tip(best(cards,h=>h.d),'Dahulukan pahlawan yang paling banyak terluka.','Sembuhkan hingga 2 luka.');
  if(P.title==='Mountains of Mirkwood'&&cards.length){
-  const o=best(cards,h=>(paymentProjection(h,p).enough?5:0)+(h.type==='Ally'?2:0)-(Number(h.cost)||0));
+  const o=best(cards,h=>(paymentProjection(h,p).enough?5:0)+(h.type==='Ally'?2:0)-(Number(actionPrice(h,p))||0));
   return tip(o,'Utamakan kartu berbiaya ringan yang bisa dibayar dengan bidang pahlawanmu.',o.c.name+' masuk ke tangan. Kartu ini belum dimainkan.')
  }
  if(cards.length&&cards.every(o=>S.team.includes(o.c))){

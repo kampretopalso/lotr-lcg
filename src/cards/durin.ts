@@ -92,18 +92,15 @@ export function durinRules(api:typeof mirkwoodAPI, ops:DurinOps) {
     if(c.i===D.cache && (!seat(p).deck.length || state().loc?.i===86)) return 'Belum dapat menarik kartu.'
     return ''
   }
-  function cost(p:Seat,c:Unit) {
-    if(c.i===D.cache) return 1
-    if(c.i===D.guard && seat(p).deck.length>=2) return 2
-    return c.cost==='X'?1:c.cost??0
+  function guardOffer(p:Seat,c:Unit) {
+    if(c.i!==D.guard || seat(p).deck.length<2 || typeof c.cost!=='number')return null
+    return {normal:c.cost,reduced:c.cost-2,discard:2}
   }
-  function* payCost(p:Seat,c:Unit,funds:number):Step<number> {
-    if(c.i===D.guard && cost(p,c)===2) {
-      if(funds>=4 && !(yield* yes(p,c.name,'Buang dua kartu dari dek untuk membayar 2 bekal saja?','Buang 2 kartu'))) return 4
-      yield* discard(p,2,c)
-      return 2
-    }
-    return cost(p,c)
+  function* payGuard(p:Seat,c:Unit,offer:NonNullable<ReturnType<typeof guardOffer>>,funds:number):Step<number>{
+    const {normal,reduced,discard:count}=offer
+    if(funds>=normal && !(yield* yes(p,c.name,'Buang '+count+' kartu teratas dek untuk membayar '+reduced+' bekal. Jika dilewati, bayar '+normal+' bekal.','Buang '+count+' kartu')))return normal
+    yield* discard(p,count,c)
+    return reduced
   }
   function* discarded(p:Seat,cards:Unit[]):Step {
     const s=seat(p), tasks:TeamTask[]=[]
@@ -283,5 +280,5 @@ export function durinRules(api:typeof mirkwoodAPI, ops:DurinOps) {
     if(!dori || !(yield* yes(dori.ctrl??0,dori.name,'Lelahkan Dori untuk menerima '+n+' luka sebagai pengganti '+h.name+'?'))) return h
     dori.t=true;log('Dori menerima luka '+h.name+'.',D.dori);return dori
   }
-  return {targets,reason,cost,payCost,discarded,joined,event,abilities,action,resource,elder,redirect}
+  return {targets,reason,guardOffer,payGuard,discarded,joined,event,abilities,action,resource,elder,redirect}
 }

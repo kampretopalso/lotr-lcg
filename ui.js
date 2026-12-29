@@ -82,7 +82,7 @@ function explainStats(c){
  return lines.length?`<div class="whyStats"><div class="cap">Mengapa angkanya berubah?</div>${lines.map(t=>'<p>'+t+'</p>').join('')}</div>`:''
 }
 function header(){
- return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.5.0 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
+ return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.5.1 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
 }
 function stats(c){
  let stat=(i,v,t)=>stat9(c,i,v,t),v='';
@@ -104,9 +104,9 @@ function cardSlope(c,hand){
 function tile(c,hand=false){
  let selected=P?.sel?.includes(c),lit=optionFor(c)>=0,host=c.a.some(k=>optionFor(k)>=0);
  let badge=c.type==='Hero'?c.r:hand?c.cost:effectiveCost(c),mid=c.type==='Hero'?(heroMarks[c.i]||'star'):trait(c,'Spider')?'spider':emblem(c.type);
- let tags=[caveChiefSafe(c)?'Tak bisa dilukai':c.b.noCombat?'Luka tempur batal':c.b.zero?'Kontribusi 0':'',c.eng||duoPlaying&&S.fight.includes(c)?'Terlibat':'',S.loc===c?'Aktif':'',c.q?'Misi':'',c.t?'Lelah':'',c.temp?'Sementara':'',c.guard?'Dijaga':'',c.sh.length?'Bayangan ×'+c.sh.length:'',c.i===81&&c.r?'+'+c.r*2:'',has(c,32)||(duoPlaying?c.b.feint!=null&&c.b.feint===c.ctrl:c.b.feint)?'Terjerat':''].filter(Boolean);
+ let tags=[hand&&P&&['window','action'].includes(P.mode)?handPriceTag(c):'',caveChiefSafe(c)?'Tak bisa dilukai':c.b.noCombat?'Luka tempur batal':c.b.zero?'Kontribusi 0':'',c.eng||duoPlaying&&S.fight.includes(c)?'Terlibat':'',S.loc===c?'Aktif':'',c.q?'Misi':'',c.t?'Lelah':'',c.temp?'Sementara':'',c.guard?'Dijaga':'',c.sh.length?'Bayangan ×'+c.sh.length:'',c.i===81&&c.r?'+'+c.r*2:'',has(c,32)||(duoPlaying?c.b.feint!=null&&c.b.feint===c.ctrl:c.b.feint)?'Terjerat':''].filter(Boolean);
  return `<button data-u="${storeCard(c)}"${cardSlope(c,hand)} data-act="c${c.u}" aria-label="${attr(cardLabel9(c,hand,tags,selected,lit||host))}" class="card face8 artNo${artIndex(c)} type${c.type} ${c.d?"wounded":""} ${c.q?"onQuest":""} ${colour(c)} ${lit||host?'lit':''} ${selected?'picked':''} ${c.t?'spent':''} ${P?.enemy===c||S.attacking===c?'marked':''}">${edgeMesh}${portrait(c)}${frame}
- <div class="kind">${label(c)}</div>${hand?`<span class="handKind" title="${label(c)}">${icon(emblem(c.type))}</span>`: ''}${badge!=null?`<div class="cost ${c.type==='Enemy'?'foe':hand?'paid':'gold'}" title="${hand?'Biaya':c.type==='Enemy'?'Ambang pertemuan':'Bekal'}">${c.type==="Hero"?icon("coin"):""}${badge}</div>`:''}
+ <div class="kind">${label(c)}</div>${hand?`<span class="handKind" title="${label(c)}">${icon(emblem(c.type))}</span>`: ''}${badge!=null?`<div class="cost ${c.type==='Enemy'?'foe':hand?'paid':'gold'}" title="${hand?'Biaya cetak':c.type==='Enemy'?'Ambang pertemuan':'Bekal'}">${c.type==="Hero"?icon("coin"):""}${badge}</div>`:''}
  <div class="art">${hasImage(c)?"":icon(mid)}${tags.length?`<b>${tags.join(' · ')}</b>`:''}</div>
  <div class="cname">${c.name}</div>${stats(c)||`<div class="sphere">${c.sphere||c.traits[0]||''}</div>`}
  ${c.a.length?`<div class="attached">${icon('gem')}${c.a.length}</div>`:''}
@@ -470,7 +470,7 @@ function combo(c){
 }
 function details(c,full=false){
  let desc=plain(c.effect_summary),m=combo(c),pieces=[];
- if(c.cost!=null)pieces.push('Biaya '+c.cost);if(c.threat_cost)pieces.push('Ancaman awal '+c.threat_cost);
+ if(c.cost!=null)pieces.push('Biaya cetak '+c.cost);if(c.threat_cost)pieces.push('Ancaman awal '+c.threat_cost);
  if(effectiveCost(c)!=null)pieces.push('Mendekat mulai '+effectiveCost(c));if(c.hit_points)pieces.push(life(c)+' / '+hp(c)+' nyawa');
  if(c.type==='Hero')pieces.push(c.r+' bekal');if(c.victory_points)pieces.push(c.victory_points+' poin kemenangan');
  return `<div class="details ${colour(c)}"><small>${label(c)} · ${c.sphere||c.encounter_set||'Kampanye'}${c.unique?' · Unik':''}</small>
@@ -482,7 +482,7 @@ function details(c,full=false){
 }
 function detailPage(c){
  let k=optionFor(c),hand=S.hand.includes(c),actions='';
- if(k>=0)actions=btn('o'+k,(P.mode==='window'?(hand?'Mainkan · '+c.cost+' bekal':'Gunakan kemampuan'):'Pilih kartu')+icon('next'),'primary');
+ if(k>=0)actions=btn('o'+k,(P.mode==='window'?(hand?'Mainkan · '+paymentLabel(cardPayment(c)):'Gunakan kemampuan'):'Pilih kartu')+icon('next'),'primary');
  else if(hand&&P?.mode==='window')actions='<p>'+reason(c)+'</p>';
  if(P?.ab)for(let a of c.a)if(P.ab.includes(a))actions+=btn('o'+optionFor(a),'Gunakan '+a.name,'primary');
  popup(c.name,inspect(c,details(c,true)+costOnCard12(c)+actions),"inspect8")
@@ -723,7 +723,7 @@ function dismissSetup(){
 function caps(n,label){return `<span class="num">${n}</span> ${label}`}
 function setupNav(){
  let {step,ids}=buildState;
- return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.5.0 UJI</small></div></div>
+ return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.5.1 UJI</small></div></div>
  <div class="trail" aria-label="Tahap persiapan">${['Pahlawan','Skenario','Dek'].map((s,i)=>`<button data-act="step${i}" class="${i===step?'active':i<step?'finished':''}" ${ids.length<3&&i?'disabled':''} ${i===step?'aria-current="step"':''}>${caps(i<step?icon('check'):i+1,s)}</button>`).join('<i></i>')}</div>
  <div class="toptools">${util("v8-home","home8","Menu utama")}${btn("co-home",icon("swap")+"Kooperatif · 2–4 pemain","dbGold coEntry")}${cfg?btn('returnTable',icon('undo')+'Lanjutkan','quiet','Kembali ke permainan yang sedang berlangsung'):btn('trainIntro',icon('book')+'Latihan','quiet','Latihan satu ronde')}${util('setupHelp','info','Cara bermain')}</div></div>`
 }

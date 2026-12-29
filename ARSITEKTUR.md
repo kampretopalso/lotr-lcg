@@ -1,0 +1,105 @@
+# Arsitektur LoTR LCG
+
+**v1.5.1 · Biaya dan sumber bekal**
+
+[Roadmap](ROADMAP-2.0.md) · [Mesin TypeScript](MESIN-1.3.6.md) · [Elves of Lórien](LORIEN-1.5.md)
+
+## Keputusan
+
+Pertahankan mesin TypeScript, satu berkas HTML offline, dan cara bermain bergantian di satu perangkat. Ambil dua prinsip dari rancangan Quin. Mesin memutuskan apa yang sah dan apa hasilnya. Tampilan menjelaskan keputusan itu kepada pemain yang sedang memegang perangkat.
+
+Kerjakan satu aturan dari awal sampai akhir sebelum berpindah ke aturan lain. Mulai dari **biaya memainkan kartu**. Satu potongan kecil ini menyentuh solo, kooperatif, efek kartu, pratinjau, pembayaran dan pemulihan sesi. Hasilnya bisa diukur langsung.
+
+## Hasil pengujian
+
+| Pemeriksaan | Hasil lokal |
+|---|---|
+| [Sesi terpisah](tests/sessions.cjs) | Empat permainan dijalankan berselang-seling sampai menang, dengan 727 pilihan. Uji memeriksa tangan tertutup, giliran dan pemisahan sesi. |
+| [Pemutaran ulang dek bawaan](tests/durin-wins.cjs) | 40 kemenangan Dwarves dan 19 kemenangan Elves, total 18.199 pilihan dari rekaman yang sudah ada. |
+| Detail Naith Guide setelah O Lórien! aktif | Biaya cetak tetap 2. Dalam solo dan kooperatif, tombol, pratinjau, dan pembayaran aktual sama-sama menunjukkan 1 bekal. |
+
+Dua pemeriksaan pertama berjalan di Node.js tanpa browser, HTML, gambar maupun audio. Keduanya memakai [sumber mesin yang sama](scripts/engine-source.cjs) dengan [game offline](build.cjs). Rekaman membuktikan bahwa jalur keputusan lama masih berjalan. Mencari strategi kemenangan baru merupakan pekerjaan terpisah.
+
+Pada v1.5.0 tombol solo masih menunjukkan 2 ketika pemain cukup membayar 1. [Uji pembayaran](tests/payments.cjs) sekarang memeriksa teks tombol di HTML hasil build, angka pratinjau dan perubahan bekal pada pahlawan. Uji ini juga membandingkan keadaan permainan sebelum dan sesudah membuka detail.
+
+## Alur pembayaran v1.5.1
+
+1. `cardPayment` di [engine.ts](engine.ts) memeriksa biaya cetak, efek yang aktif dan kursi pembayar. Nilai X tetap menunggu pilihan. Erebor Guard menawarkan dua cara pembayaran jika keduanya tersedia.
+2. [payment.ts](src/engine/payment.ts) menghitung sumber yang sah dan pembagian bekal. Pahlawan dengan nol bekal tetap bisa menyediakan ikon bidang. `paymentProjection` memberi tampilan saldo sebelum dan sesudah tanpa mengubah permainan.
+3. `settlePlay` menjalankan pilihan pemain setelah sasaran ditentukan. Jika pemain membuang kartu untuk Erebor Guard, mesin memeriksa kembali bekal sesudah efek buangan. Diskon O Lórien! terpakai saat sekutu dimainkan. Membuka detail atau membatalkan sasaran mempertahankan diskon.
+4. Pembayaran manual mempertahankan urutan pilihan jurnal lama. Solo mencatat bekal yang telah dipilih sebelum menerapkan totalnya. Kooperatif langsung mengurangi setiap bekal yang dipilih. Keduanya memakai `manualPayment` untuk menghitung sisa dan pembayaran otomatis dari sumber terakhir.
+
+## Peta tanggung jawab
+
+| Bagian | Lokasi saat ini | Tanggung jawab dan arah perbaikan |
+|---|---|---|
+| Data cetakan | [cards.json](cards.json), [expansions](expansions), [catalog.ts](src/engine/catalog.ts) | Nama, atribut, stok, identitas cetakan dan hubungan cetakan ulang. Gambar dapat berbeda walaupun efeknya sama. |
+| Mesin umum | [src/engine](src/engine) | Tujuh fase, pilihan sah, pengacakan, giliran, statistik, pembatasan dan urutan respons. Fungsi yang dipakai beberapa paket tinggal di sini bila maknanya sama. |
+| Efek kartu dan skenario | [src/cards](src/cards) | Syarat dan akibat khusus tiap kartu. Contoh [Lórien](src/cards/lorien.ts) dan [Durin](src/cards/durin.ts) memakai modul yang sama untuk solo dan kooperatif dengan operasi sesuai kursi. |
+| Penghubung permainan | [engine.ts](engine.ts) | Menyusun sesi, menyambungkan kartu ke mesin dan menjalankan solo atau kooperatif. Masih memuat penyusunan dek, aturan, pembayaran dan kampanye. Pisahkan per tanggung jawab ketika menyentuh fitur itu. |
+| Tampilan dan bantuan | [ui.js](ui.js), [table.js](table.js), [planning.js](planning.js), [forecast.js](forecast.js), [coach.js](coach.js) | Menggambar, menerangkan, meneruskan pilihan dan memberi saran berdasarkan pilihan sah. Pindahkan rumus yang menyangkut aturan ke mesin secara bertahap. |
+| Jurnal dan simpanan | [journal.js](journal.js), [ui.js](ui.js), [table.js](table.js) | Membaca berkas, memeriksa format, menyimpan dan meminta mesin memutar ulang riwayat. Pertahankan versi aturan, urutan pilihan lama dan indeks cetakan. |
+| Media | [art.js](art.js), [scenes.js](scenes.js), [assets](assets) | Memainkan gambar, animasi dan suara berdasarkan hasil mesin. Permainan harus tetap selesai saat semua media dimatikan. |
+
+## Alur yang dituju
+
+```mermaid
+flowchart LR
+  D[Data kartu dan skenario] --> G[Penghubung permainan]
+  K[Efek kartu] --> G
+  G --> S[Sesi mesin]
+  S -->|Informasi sesuai kursi dan pilihan sah| U[Tampilan dan petunjuk]
+  U -->|Kursi dan indeks pilihan| S
+  S -->|Hasil aksi| A[Animasi dan suara]
+  T[Simulasi tanpa layar] -->|Pilihan yang sah| S
+  S -->|Hasil dan keputusan| T
+  J[Jurnal] -->|Konfigurasi, versi aturan dan riwayat| S
+```
+
+[openSession](engine.ts) sudah menyediakan `viewFor(null)` untuk keadaan publik, `viewFor(kursi)` untuk keputusan pemain aktif dan `respond(kursi, indeks)` untuk menjawab. [session.ts](src/engine/session.ts) menyalin data yang diizinkan. Pemain yang menunggu tidak mendapat isi tangan atau opsi keputusan pemain aktif.
+
+Tampilan lama masih memakai sesi lokal yang tepercaya, membaca `S` dan `P` secara langsung, serta mengandalkan identitas objek kartu. Tampilan publik saat ini belum memuat seluruh data untuk menggambar meja, termasuk sumber perubahan statistik dan sasaran sorotan. Tambahkan data yang dibutuhkan per layar. Gunakan identitas salinan kartu yang terlihat untuk sorotan. Jangan meneruskan nilai objek mentah pilihan, urutan dek atau bagian depan bayangan tertutup.
+
+## Urutan implementasi
+
+| Tahap | Lingkup satu perubahan | Bukti selesai |
+|---|---|---|
+| 1. Biaya efektif · selesai | Satukan cara membaca biaya di `reason`, `reason2`, pratinjau dan tombol. Pisahkan perhitungan dari tindakan membayar. | Kasus pada tabel berikut lulus di solo dan kooperatif. Membuka detail berulang kali tidak menghabiskan diskon. |
+| 2. Memainkan kartu | Satukan pemeriksaan bidang, keunikan, batas sekutu dan sasaran yang berulang pada `do_use` dan `use2`. Pertahankan pilihan pemilik, pengendali serta pemain pembayar. | Kartu yang sama dalam keadaan yang setara menghasilkan pilihan dan pembayaran yang sama. Rekan tidak membayar tanpa izin efek. |
+| 3. Pratinjau dan petunjuk | Pindahkan perhitungan misi, serangan dan pertahanan yang masih ada di tampilan satu per satu. Gunakan hasil yang sama untuk papan dan saran. | Hasil sesuai pratinjau jika tidak ada efek baru. Bayangan tertutup tetap ditandai sebagai ketidakpastian. |
+| 4. Sesi dan jurnal | Alihkan satu panel terlebih dahulu ke tampilan per kursi, mulai dari detail kartu tangan. Pisahkan pemuatan sesi dari penyimpanan browser. | Saat perangkat berpindah, tidak ada tangan sebelumnya. Simpan dan muat sebelum serta sesudah pilihan mengembalikan keputusan yang sama. |
+| 5. Paket berikutnya | Tambahkan Defenders of Gondor lalu Riders of Rohan per kelompok mekanisme. Pakai kembali operasi bekal dan keluar dari permainan bila syaratnya sama. | Setiap kelompok punya contoh sah dan terlarang, pemeriksaan solo dan 2–4 pemain, serta rekaman yang dapat diulang. |
+
+Evaluasi setiap tahap sebelum melanjutkan. Bila satu perubahan memerlukan penulisan ulang seluruh meja, kecilkan lingkupnya. Pengujian kemenangan Elves yang tersisa bisa dilanjutkan setelah tahap biaya stabil.
+
+### Kriteria tahap pertama
+
+| Kasus | Hasil yang harus terlihat |
+|---|---|
+| Naith Guide tanpa diskon | Angka cetak, tombol, pratinjau dan pembayaran menunjukkan 2 bekal. |
+| O Lórien! aktif | Angka cetak tetap 2. Tombol, pratinjau dan pembayaran menunjukkan 1. Sekutu Silvan berikutnya kembali ke harga normal setelah diskon dipakai. |
+| Batal memilih atau sekadar membuka detail | Bekal, diskon, urutan dek dan riwayat aksi tetap sama. |
+| Silvan Refugee seharga 1 | Biaya minimum tetap 1. |
+| Erebor Guard dengan biaya alternatif | Tampilkan syarat membuang dua kartu. Jika kedua cara tersedia, jangan anggap pembayaran 2 sudah dipilih sebelum jawaban pemain. |
+| Biaya X dan efek gratis | Bedakan nilai yang menunggu sasaran, biaya nol dan biaya yang bergantung pada pilihan tambahan. |
+| Kooperatif | Periksa sumber bekal pemain yang membayar. Informasi privat rekan tidak diperlukan untuk menjelaskan diskon. |
+
+Pada tahap ini, pertahankan urutan opsi karena jurnal lama menyimpan indeks. Tampilkan label baru tanpa menambah pilihan yang menggeser riwayat. Bila aturan memang memerlukan perubahan urutan, uji pemulihan versi lama secara terpisah.
+
+## Cara memeriksa perubahan
+
+Dari direktori proyek, jalankan pemeriksaan yang sesuai dengan bagian yang disentuh.
+
+```sh
+npm run typecheck
+npm run build
+node tests/payments.cjs
+node tests/sessions.cjs
+node tests/durin-wins.cjs
+```
+
+Untuk memeriksa tampilan Elves, jalankan `npm run build` sebelum `node tests/lorien.cjs`. Tes ini membaca HTML hasil build. Gunakan `npm test` untuk pemeriksaan lengkap dan `node tests/parity.cjs --verify-journals` untuk pemindahan jurnal lintas versi dengan riwayat Git tersedia.
+
+## Yang bisa ditunda
+
+Phaser, Lit, pnpm workspaces, Web Worker, server daring dan sistem mod menjawab kebutuhan khusus proyek Quin. Game kita masih menargetkan satu HTML offline. Pertimbangkan pemisahan proses bila pengukuran di perangkat menunjukkan simulasi menghambat tampilan. Pertimbangkan paket terpisah bila ada konsumen lain yang perlu memakai mesin secara mandiri.

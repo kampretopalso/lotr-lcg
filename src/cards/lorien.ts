@@ -112,12 +112,9 @@ export function lorienRules(api:typeof mirkwoodAPI,ops:LorienOps) {
     if(c.i===E.counsel&&!targets(p,c)?.length)return 'Perlu Noldor unik dan karakter lain.'
     return ''
   }
-  function cost(c:Unit,n:number,consume=false){
-    if(ally(c)&&state().discountPhase===phase()){
-      if(consume)delete state().discountPhase
-      return n>1?n-1:n
-    }
-    return n
+  const discounted=(c:Unit)=>ally(c)&&state().discountPhase===phase()
+  function consumeDiscount(c:Unit){
+    if(discounted(c))delete state().discountPhase
   }
   function* joined(p:Seat,c:Unit,played:boolean):Step{
     const S=state(),s=seat(p),tasks:TeamTask[]=[]
@@ -260,7 +257,7 @@ export function lorienRules(api:typeof mirkwoodAPI,ops:LorienOps) {
           const options=xs.filter(x=>s.hand.includes(x)&&canEnter(x))
           if(!options.length)break
           const x=take(xs,options.length===1?options[0]!:yield* pick(p,c.name,'Mainkan sekutu berikutnya tanpa biaya.',options))
-          S.allyPlayed=true;cost(x,0,true);yield* ops.enter(p,x,s.hand,true)
+          S.allyPlayed=true;consumeDiscount(x);yield* ops.enter(p,x,s.hand,true)
         }
         break
       }
@@ -287,5 +284,5 @@ export function lorienRules(api:typeof mirkwoodAPI,ops:LorienOps) {
       }
     }
   }
-  return {joined,left,refresh,healed,commit,reveal,targets,reason,abilities,action,event,cost}
+  return {joined,left,refresh,healed,commit,reveal,targets,reason,abilities,action,event,discounted,consumeDiscount}
 }

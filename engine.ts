@@ -444,7 +444,8 @@ const by = (i: number) => (c: Unit) => c.i === i,
   trait = engineCore.hasTrait,
   match = (c: Unit, s: string | null | undefined) => s === 'Neutral' || c.sphere === s || c.b?.belt === s || c.a?.some(a => a.icon === s && M.adapt.includes(a.i)) || (s==='Lore' && has(c,E.nenya)) || (s==='Spirit' && has(c,E.vilya)) || (s === 'Spirit' && c.i === 0 && has(c, 20)),
   matchesCard = (h:Unit,c:Unit) => match(h,c.sphere) || h.i===E.elrond && c.type==='Ally',
-  sources = (c: Unit) => heroes().filter(h => matchesCard(h,c)), money = (c: Unit) => sum(sources(c), h => h.r),
+  sources = (c:Unit,p:Seat|null=null) => heroes().filter(h => (p===null?!S.players:h.ctrl===p) && matchesCard(h,c)),
+  money = (c:Unit,p:Seat|null=null) => sum(sources(c,p),h=>h.r),
   count = (c: Unit, i: number) => c.a.filter(by(i)).length, canEnter = (c: Unit) => !c.unique || pool132.canEnter(c, board()),
   restricted = (c: Unit) => [20, 53, 54, 55, 56, 115, 116, 117, B.torch, E.bow].includes(c.i),
   objective = (c: Unit) => c.i >= 115 && c.i <= 117, permanent = (c: Unit) => [133, 137].includes(c.i),
@@ -543,42 +544,72 @@ function* pick(title: string, desc: string, list: Unit[], skip = false, sub?: De
 }
 function* yes(title: string, desc: string, btn = 'Gunakan'): Step<boolean> { return (yield* ask(title, desc, [opt(btn, true), opt('Lewati', false)])) === true }
 function* pay(...v: Parameters<typeof do_pay>): Step { const [c, k] = v; return yield* caused(c.i, do_pay(...v), 'Biaya', 'Bayar ' + (k ?? c.cost) + ' bekal dari pahlawan yang memiliki ikon sesuai.') }
-// Share payment order with the UI, including Aragorn's solo priority.
-function paymentPool(c: Unit, p: Seat | null = null) {
-  const pool = heroes().filter(h => (p == null || h.ctrl === p) && matchesCard(h,c) && h.r);
-  return p == null ? pool.sort((a, b) => Number(b.i === 0) - Number(a.i === 0)) : pool
+// One read-only quote for legality, hints, UI and both payment paths.
+// Null seat means a solo game. The controller of the target never pays.
+function cardPayment(c:Unit,p:Seat|null=null,chosen?:number|'X',free=false) {
+  const solo=p===null
+  const printed=c.cost??0
+  const durin=solo?soloDurin:teamAPI.teamDurin
+  const elves=solo?soloElves:teamAPI.teamElves
+  const offer=!free && chosen===undefined ? durin.guardOffer(p??0,c) : null
+  const discounted=!free && elves.discounted(c)
+  const cost=free?0:chosen??offer?.reduced??(c.i===D.cache?1:
+    discounted && typeof printed==='number' && printed>1 ? printed-1 : printed)
+  const variable=cost==='X'
+  // Stand and Fight pays the printed cost of its target, not a Silvan play cost.
+  const allies=variable && c.i===65 ? cardModules.standAllies(solo?S.bin:teamAPI.allBins(),canEnter) : null
+  const noTarget=allies!==null ? !allies.length : variable && c.i===40 &&
+    (solo ? !S.deck.length : !teamAPI.order().some(j=>teamAPI.seat(j).deck.length))
+  const minimum=variable ? allies?.length ? Math.min(...allies.map(k=>Number(k.cost))) : 1 : cost
+  const budget=engineCore.budget(sources(c,p),minimum,solo,c.i===50,free)
+  return {...budget,enough:budget.enough&&!noTarget,canChoose:budget.canChoose&&!variable,
+    card:c,cost,printed,variable,noTarget,offer,discounted,payer:p}
 }
-function paymentPlan(pool: Unit[], n: number, solo: boolean, first: Unit | null = null, split = false) {
-  const plan = pool.map(() => 0), order = pool.map((_, i) => i);
-  if (solo) order.reverse();
-  if (first && pool.includes(first)) order.unshift(...order.splice(order.indexOf(pool.indexOf(first)), 1));
-  for (const i of order) {
-    plan[i] = Math.min(n, split ? 1 : requiredAt(pool, i).r);
-    n -= plan[i]
+function paymentProjection(c:Unit,p:Seat|null=null,chosen?:number|'X',first:Unit|null=null,free=false) {
+  const q=cardPayment(c,p,chosen,free)
+  return {...q,...engineCore.allocation(q,first)}
+}
+function paymentLabel(q:ReturnType<typeof cardPayment>) {
+  const {offer,available,cost}=q
+  if(offer)return offer.reduced+' bekal + buang '+offer.discard+' kartu'+(available>=offer.normal?' atau '+offer.normal+' bekal':'')
+  return cost+' bekal'
+}
+// Once a target and X have been selected, only the Guard's optional cost
+// can change the price. Discard responses can change the pool before paying.
+function* settlePlay(c:Unit,p:Seat|null,chosen:number|undefined,free:boolean):Step<number> {
+  const q=cardPayment(c,p,chosen,free)
+  if(!q.enough || q.cost==='X')throw Error('Pembayaran belum tersedia.')
+  const durin=p===null?soloDurin:teamAPI.teamDurin
+  const n=q.offer ? yield* durin.payGuard(p??0,c,q.offer,q.available) : q.cost
+  if(!free){
+    if(p===null)yield* pay(c,n)
+    else yield* teamAPI.pay2(p,c,n)
   }
-  return plan
+  if(q.discounted)(p===null?soloElves:teamAPI.teamElves).consumeDiscount(c)
+  return n
 }
 const questReveals = (players: number) => S.q === 124 ? 0 : players + Number(S.q === 123 || S.q === B.chasm);
 const locationShare = (loc: Unit | null, n: number) => loc && !stageProtected(loc) ? Math.min(Math.max(0, n), Math.max(0, (loc.quest_points ?? 0) - loc.p)) : 0;
 const takesProgress = () => S.q !== 120 && S.q !== 124 && S.q !== B.chasm && !S.cave?.lost;
-function* do_pay(c: Unit, n: number = Number(c.cost)): Step {
+function* do_pay(c: Unit, n?: number): Step {
+  const {pool,plan,canChoose,enough,cost}=paymentProjection(c,null,n)
+  if (!enough || cost==='X') throw Error('Bekal tidak mencukupi.')
+  n=cost
   if (n === 0) return;
-  const pool = paymentPool(c);
-  const plan = paymentPlan(pool, n, true, null, c.i === 50);
   if (c.i === 50) { pool.forEach((h, i) => change(h, -plan[i]!)); return }
-  if (pool.length > 1 && money(c) > n) {
+  if (canChoose) {
     let o = yield* previewChoice(ask('Bayar ' + n + ' bekal', c.name + ' · ' + c.sphere + (pool.some(by(0)) ? '. Bekal Aragorn dipakai terakhir.' : '. Pilih sumber pembayaran.'), [opt('Bayar otomatis', 0), opt('Atur sendiri', 1)], 'pay', { pool, plan }), { panel: 'pay', card: c, pool, cost: n, payer: null });
     if (o) {
       plan.fill(0); for (let j = 0; j < n; j++) {
-        let a = pool.filter((h, i) => h.r > plan[i]!); let h = a.length === 1 ? a[0]! : yield* previewChoice(pick('Pilih sumber bekal', 'Sisa biaya ' + (n - j) + ' untuk ' + c.name + '.', a, false, h => 'Tersedia ' + (h.r - plan[pool.indexOf(h)]!)), { panel: 'manual', card: c, pool, remaining: n - j, reserved: [...plan] }); plan[pool.indexOf(h)]!++
+        let a = engineCore.manualPayment(pool,n-j,plan).available.map(r=>r.h); let h = a.length === 1 ? a[0]! : yield* previewChoice(pick('Pilih sumber bekal', 'Sisa biaya ' + (n - j) + ' untuk ' + c.name + '.', a, false, h => 'Tersedia ' + (h.r - plan[pool.indexOf(h)]!)), { panel: 'manual', card: c, pool, remaining: n - j, reserved: [...plan] }); plan[pool.indexOf(h)]!++
       }
     }
   }
   pool.forEach((h, i) => { if (plan[i]) change(h, -plan[i]!) })
 }
 function* response(i: number, desc: string): Step<boolean> {
-  let c = S.hand.find(by(i)); if (!c || !sources(c).length || money(c) < Number(c.cost)) return false;
-  if (!(yield* previewChoice(yes(c.name, desc, 'Gunakan · ' + c.cost), { panel: 'response', card: c }))) return false;
+  let c = S.hand.find(by(i)); if (!c || !payable(c)) return false;
+  if (!(yield* previewChoice(yes(c.name, desc, 'Gunakan · ' + cardPayment(c).cost), { panel: 'response', card: c }))) return false;
   yield* pay(c); applyEffect(i, () => { pull(S.hand, c); S.bin.push(c); note('Respons ' + c.name); fx('play', c) }, 'Respons', desc); return true
 }
 function attachmentForm(c: Unit) {
@@ -848,7 +879,7 @@ const ranged = (k: Unit) => [4, 16, 44, 131,E.haldir,E.greenwood,E.orophin,E.arc
   strikeTargets = () => S.fight.filter(() => S.team.some(able)).concat(S.stage.filter(c => c.type === 'Enemy' && S.team.some(h => h.i === 8 && able(h)))),
   blockable = () => S.fight.filter(e => !e.done && !attackBlock(e)),
   hurt = () => S.team.filter(k => k.d > 0), handAllies = () => S.hand.filter(k => k.type === 'Ally' && canEnter(k)),
-  payable = (c: Unit) => sources(c).length > 0 && money(c) >= Number(c.cost);
+  payable = (c: Unit) => cardPayment(c).enough;
 function targets(c: Unit) { return c.i>=E.celeborn ? soloElves.targets(0,c) : c.i>=D.dain ? soloDurin.targets(c) : cardModules.targets(soloAPI, S, c) }
 function needsDeck(i: number) { return i === 40 || (i === 37 && !priorRules()) }
 function phaseRestriction(i: number) {
@@ -864,27 +895,27 @@ function reason(c: Unit,free=false) {
   if (!canEnter(c)) return 'Kartu unik ini sudah ada di meja.';
   if (c.type === 'Ally' && !canPlayAlly()) return 'Batas satu sekutu per ronde.';
   const wait = phaseRestriction(i); if (wait) return wait;
-  if (!free && !sources(c).length) return 'Tidak ada pahlawan ' + c.sphere + '.';
-  const needed = soloElves.cost(c,soloDurin.cost(0,c));
+  const q=cardPayment(c,null,undefined,free)
+  if (!free && !q.eligible.length) return 'Tidak ada pahlawan ' + c.sphere + '.';
   if (i>=E.celeborn && soloElves.reason(0,c)) return soloElves.reason(0,c);
   if (i>=D.dain && soloDurin.reason(0,c)) return soloDurin.reason(0,c);
-  if (!free && money(c) < needed) return 'Bekal kurang. Tersedia ' + money(c) + ' dari ' + needed + ' yang dibutuhkan.';
-  if (i === 50 && sources(c).filter(k => k.r).length !== 3) return 'Butuh bekal dari tiga pahlawan.';
+  if (q.noTarget) return 'Belum ada sasaran yang sesuai.';
+  if (q.available<q.minimum) return 'Bekal kurang. Tersedia ' + q.available + ' dari ' + q.minimum + ' yang dibutuhkan.';
+  if (!q.enough) return 'Butuh bekal dari tiga pahlawan.';
   if (i === 132 && (S.support || !S.team.some(by(131))) || i === 26 && !tired().length || [47, 50].includes(i) && !S.fight.length || i === 41 && !heroes().some(k => k.d) || needsDeck(i) && !S.deck.length || i === 63 && !S.bin.length || targets(c)?.length === 0) return 'Belum ada sasaran yang sesuai.';
   return ''
 }
 function* use(...v: Parameters<typeof do_use>): Step { const [c] = v; return yield* caused(c.i, do_use(...v), 'Mainkan', undefined) }
 function* do_use(c: Unit,free=false): Step {
-  let i = c.i, options = targets(c), n = Number(c.cost), k;
+  let i = c.i, options = targets(c), amount:number|undefined, k;
   if (options) {
-    k = yield* previewChoice(pick(c.name, i === 24 ? 'Pilih sekutu. Ia kembali ke tangan pada akhir fase.' : i === 22 ? 'Lelahkan pahlawan ini untuk menyiapkan yang lain.' : i === 49 ? 'Pilih musuh yang akan diserang.' : 'Pilih sasaran yang berpendar.', options, true, x => i === 65 ? x.cost + ' bekal' : i === 20 && x.i === 0 ? 'Juga mendapat ikon Spirit' : ''), c.type === 'Attachment' ? { panel: 'equip', card: c, paid: !free } : i === 65 ? { panel: 'variable', card: c } : null);
+    k = yield* previewChoice(pick(c.name, i === 24 ? 'Pilih sekutu. Ia kembali ke tangan pada akhir fase.' : i === 22 ? 'Lelahkan pahlawan ini untuk menyiapkan yang lain.' : i === 49 ? 'Pilih musuh yang akan diserang.' : 'Pilih sasaran yang berpendar.', options, true, x => i === 65 ? x.cost + ' bekal' : i === 20 && x.i === 0 ? 'Juga mendapat ikon Spirit' : ''), c.type === 'Attachment' ? { panel: 'equip', card: c, paid: !free, free } : i === 65 ? { panel: 'variable', card: c } : null);
     if (!k) return;
-    if (i === 65) n = Number(k.cost)
+    if (i === 65) amount = Number(k.cost)
   }
-  if (i === 40) n = (yield* previewChoice(ask(c.name, 'Berapa kartu teratas yang ingin dilihat?', Array.from({ length: Math.min(money(c), S.deck.length) }, (_, i) => opt((i + 1) + ' bekal', i + 1))), { panel: 'variable', card: c })) ?? 0
-  if (!free && i>=D.dain && i<E.celeborn) n=yield* soloDurin.payCost(0,c,money(c));
-  n=soloElves.cost(c,n,true);
-  if(free)n=0;else yield* pay(c, n); note(c.name + ' dimainkan · ' + n + ' bekal.');
+  if (i === 40) amount = (yield* previewChoice(ask(c.name, 'Berapa kartu teratas yang ingin dilihat?', Array.from({ length: Math.min(money(c), S.deck.length) }, (_, i) => opt((i + 1) + ' bekal', i + 1))), { panel: 'variable', card: c })) ?? 0
+  const n=yield* settlePlay(c,null,amount,free)
+  note(c.name + ' dimainkan · ' + n + ' bekal.');
   if (c.type === 'Ally') { S.allyPlayed = true; yield* enter(c, S.hand); return }
   pull(S.hand, c); fx('play', c);
   if (c.type === 'Attachment') { yield* attach(k!, c); return }
@@ -1411,10 +1442,8 @@ const { coop, teamAPI } = (() => {
     choose = engineCore.option, skip = (t = 'Lewati') => choose(t, null),
     options = (a: Unit[], f?: Describe) => a.map(c => choose(c.name, c, c, f ? f(c) : [who(c), c.hit_points ? life(c) + ' nyawa' : '', c.type === 'Hero' ? c.r + ' bekal' : ''].filter(Boolean).join(' · '))),
     blocked = (c: Unit) => !able(c), active = () => S.team.concat(field()), unique = canEnter,
-    stock = (p: Seat, c: Unit) => S.team.filter(h => h.ctrl === p && h.type === 'Hero' && matchesCard(h,c)),
-    funds = (p: Seat, c: Unit) => sum(stock(p, c), h => h.r),
-    canPay = (p: Seat, c: Unit, payers = stock(p, c)) =>
-      payers.length > 0 && sum(payers, h => h.r) >= teamElves.cost(c,teamDurin.cost(p,c)),
+    funds = (p: Seat, c: Unit) => money(c,p),
+    canPay = (p: Seat, c: Unit) => cardPayment(c,p).enough,
     win = (ok: boolean, msg: string) => { S.end = { win: ok, msg }; throw S.end };
   function* ask<T>(p: Seat, title: string, desc: string, opts: Choice<T>[], extra = {}): Step<T | null> {
     if (!opts.length || !live(p)) return null;
@@ -1499,23 +1528,25 @@ const { coop, teamAPI } = (() => {
     tell(a.name + ' terpasang pada ' + h.name + '.', a.i);
     if (h.a.filter(restricted).length > 2) yield* detach2(yield* previewChoice(pick(controllerOf(h), 'Batas Restricted', 'Maksimal dua. Pilih yang dilepas.', h.a.filter(restricted)), { panel: 'drop', host: h, card: a }))
   }
-  function* pay2(p: Seat, c: Unit, n: number = Number(c.cost)): Step {
+  function* pay2(p: Seat, c: Unit, n?:number): Step {
+    const q=cardPayment(c,p,n)
+    if(!q.enough || q.cost==='X')throw Error('Bekal tidak mencukupi.')
+    n=q.cost
     if (!n) return;
-    const pool = paymentPool(c, p);
+    const pool=q.pool
     let first = null;
-    if (c.i !== 50 && pool.length > 1 && sum(pool, h => h.r) > n) {
+    if (q.canChoose) {
       let h = yield* previewChoice(ask<Unit | 'manual' | null>(p, 'Bayar ' + n + ' bekal', c.name + ' · Pilih sumber atau gunakan pembayaran otomatis.', [choose('Bayar otomatis', null), ...options(pool), choose('Atur tiap bekal', 'manual')]), { panel: 'pay', card: c, pool, cost: n, payer: p });
-      if (h === 'manual') { while (n-- > 0) { let a = pool.filter(x => x.r), x = a.length === 1 ? a[0]! : yield* previewChoice(pick(p, 'Pilih sumber bekal', c.name + ' · Sisa ' + (n + 1) + ' bekal.', a), { panel: 'manual', card: c, pool, remaining: n + 1 }); x.r-- } return }
+      if (h === 'manual') { while (n-- > 0) { let a = engineCore.manualPayment(pool,n+1).available.map(r=>r.h), x = a.length === 1 ? a[0]! : yield* previewChoice(pick(p, 'Pilih sumber bekal', c.name + ' · Sisa ' + (n + 1) + ' bekal.', a), { panel: 'manual', card: c, pool, remaining: n + 1 }); x.r-- } return }
       first = h;
     }
-    const plan = paymentPlan(pool, n, false, first, c.i === 50);
-    if (sum(plan, x => x) !== n) throw Error('Bekal tidak mencukupi');
+    const {plan}=engineCore.allocation(q,first)
     pool.forEach((h, i) => h.r -= plan[i]!)
   }
   function* response2(i: number, msg: string, allowed = order()): Step<boolean> {
     for (let p of allowed) {
       let c = seat(p).hand.find(by(i)); if (!live(p) || !c || !canPay(p, c)) continue;
-      if (yield* previewChoice(yn(p, c.name, msg + ' · Bayar ' + c.cost + ' bekal?'), { panel: 'response', card: c })) {
+      if (yield* previewChoice(yn(p, c.name, msg + ' · Bayar ' + paymentLabel(cardPayment(c,p)) + '?'), { panel: 'response', card: c })) {
         yield* pay2(p, c); toss(take(seat(p).hand, c)); tell(label(p) + ' memainkan ' + c.name + '.', i); return true
       }
     } return false
@@ -1665,27 +1696,26 @@ const { coop, teamAPI } = (() => {
     const wait = phaseRestriction(i); if (wait) return wait;
     if(i>=E.celeborn && teamElves.reason(p,c))return teamElves.reason(p,c);
     if (i>=D.dain && teamDurin.reason(p,c)) return teamDurin.reason(p,c);
-    const payers = stock(p, c)
-    if (!free && !payers.length) return 'Tidak ada ikon bekal ' + c.sphere + '.';
-    if (!free && !canPay(p, c, payers)) return 'Bekal sesuai bidang belum cukup.';
-    if (i === 50 && payers.filter(h => h.r).length !== 3) return 'Perlu bekal dari tiga pahlawan.';
+    const q=cardPayment(c,p,undefined,free)
+    if (!free && !q.eligible.length) return 'Tidak ada ikon bekal ' + c.sphere + '.';
+    if (q.noTarget) return 'Belum ada sasaran yang sesuai.';
+    if (q.available<q.minimum) return 'Bekal sesuai bidang belum cukup.';
+    if (!q.enough) return 'Perlu bekal dari tiga pahlawan.';
     if (i === 132 && (S.support || !S.team.some(by(131))) || i === 26 && !tired().length || [47, 50].includes(i) && !S.fight.length || i === 41 && !heroes().some(k => k.d) || needsDeck(i) && !order().some(q => seat(q).deck.length) || i === 63 && !allBins().length || i === 37 && S.loc?.i === 86 || targets2(p, c)?.length === 0) return 'Belum ada sasaran yang sesuai.';
     return ''
   }
   function* use2(p: Seat, c: Unit,free=false): Step<boolean | void> {
-    let s = seat(p), i = c.i, t = c.name, n = Number(c.cost), a = targets2(p, c), k, j, h;
+    let s = seat(p), i = c.i, t = c.name, amount:number|undefined, a = targets2(p, c), k, j, h;
     if (a) {
-      k = yield* previewChoice(pick(p, t, i === 22 ? 'Pilih pahlawanmu untuk dilelahkan.' : i === 49 ? 'Pilih musuh sasaran.' : 'Pilih sasaran yang berpendar.', a, true), c.type === 'Attachment' ? { panel: 'equip', card: c, paid: !free } : i === 65 ? { panel: 'variable', card: c } : null);
-      if (!k) return false; if (i === 65) n = Number(k.cost)
+      k = yield* previewChoice(pick(p, t, i === 22 ? 'Pilih pahlawanmu untuk dilelahkan.' : i === 49 ? 'Pilih musuh sasaran.' : 'Pilih sasaran yang berpendar.', a, true), c.type === 'Attachment' ? { panel: 'equip', card: c, paid: !free, free } : i === 65 ? { panel: 'variable', card: c } : null);
+      if (!k) return false; if (i === 65) amount = Number(k.cost)
     }
     if ([37, 40, 41, 47, 50, 52, 63].includes(i)) {
       j = yield* player(p, c, order().filter(q => needsDeck(i) ? seat(q).deck.length : i === 41 ? ownH(q).some(x => x.d) : [47, 50].includes(i) ? foes(q).length : i === 63 ? seat(q).bin.length : true))
     }
-    if (i === 40) n = (yield* previewChoice(ask(p, t, 'Berapa kartu yang ingin dilihat?', Array.from({ length: Math.min(funds(p, c), seat(j!).deck.length) }, (_, r) => choose((r + 1) + ' bekal', r + 1))), { panel: 'variable', card: c })) ?? 0;
+    if (i === 40) amount = (yield* previewChoice(ask(p, t, 'Berapa kartu yang ingin dilihat?', Array.from({ length: Math.min(funds(p, c), seat(j!).deck.length) }, (_, r) => choose((r + 1) + ' bekal', r + 1))), { panel: 'variable', card: c })) ?? 0;
     if (i === 49) { h = yield* previewChoice(pick(p, t, 'Pilih penyerang.', fighters(p, k!), true), { kind: 'quick', enemy: k }); if (!h) return false }
-    if (!free && i>=D.dain && i<E.celeborn) n=yield* teamDurin.payCost(p,c,funds(p,c));
-    n=teamElves.cost(c,n,true);
-    if(free)n=0;else yield* pay2(p, c, n);
+    const n=yield* settlePlay(c,p,amount,free)
     pull(s.hand, c); cue('play', c); tell(label(p) + ' memainkan ' + t + ' · ' + n + ' bekal.', i);
     if (c.type === 'Ally') { S.allyPlayed = true; yield* enter2(p, c, 'play'); return }
     if (c.type === 'Attachment') { yield* attach2(k!, c); return }
@@ -1715,7 +1745,7 @@ const { coop, teamAPI } = (() => {
       let plan = planning === p, cards = seat(p).hand.filter(c => !reason2(p, c, plan)), ab = abilities2(p), a = [...cards, ...ab];
       let note = typeof desc === 'function' ? desc() : desc;
       if (planning != null && !plan) note = label(planning) + ' sedang menyusun pasukan. Kamu boleh memakai aksi atau lewat.';
-      let x = ((force && (planning == null || plan)) || a.length) ? yield* previewChoice(ask(p, title, note, [skip(plan || planning == null ? pass : 'Lewati aksi'), ...options(a, c => cards.includes(c) ? 'Mainkan · ' + (c.type==='Ally'?teamElves.cost(c,teamDurin.cost(p,c)):c.cost) + ' bekal' : 'Gunakan · ' + who(c))], { mode: 'action', plan }), forecast?.()) : null;
+      let x = ((force && (planning == null || plan)) || a.length) ? yield* previewChoice(ask(p, title, note, [skip(plan || planning == null ? pass : 'Lewati aksi'), ...options(a, c => cards.includes(c) ? 'Mainkan · ' + paymentLabel(cardPayment(c,p)) : 'Gunakan · ' + who(c))], { mode: 'action', plan }), forecast?.()) : null;
       if (x) {
         const played = yield* (cards.includes(x) ? use2(p, x) : ability2(p, x));
         if (played === false && !priorRules()) continue;

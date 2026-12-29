@@ -102,7 +102,7 @@ function renderLobby(){
  const count=b.seats.length,slotCount=archiveRows().length;
  const names=['Dua','Tiga','Empat'];
  const seatTabs=b.seats.map((s,p)=>`<button class="seatTab d${p}" data-act="co-focus-${p}" aria-pressed="${p===b.focus}"><b>${icon(seatIcons[p])} Pemain ${p+1} ${b.first===p?icon('flag'):''}</b><span>${s.ids.map(i=>C[i]?.name||'Ganti hero').join(' · ')}</span><small>${s.ids.includes(null)?'Ganti hero gugur':!deckStatus(s.ids,s.list).ready?'Periksa dek':s.list.length+' kartu · '+(squadThreat(s.ids)+penalty2()+(b.camp?.personal?.[p]||0))+' ancaman'}</small></button>`).join('');
- app.innerHTML=`<div class="setupbar duoNav"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>KOOPERATIF · V1.5.0 UJI</small></div></div>
+ app.innerHTML=`<div class="setupbar duoNav"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>KOOPERATIF · V1.5.1 UJI</small></div></div>
  <div class="miniTools">${util('v8-home','home8','Menu utama')+dBtn('solo',icon('undo')+'Solo')+dBtn('archive',icon('book')+'Simpanan'+(slotCount?' · '+slotCount:''))+btn('v8-train',icon('flag')+'Latihan','quiet')+dBtn('help',icon('info')+'Cara bermain')}</div></div>
  <div class="dSetup">${setupHeading(prep?'Siapkan bab '+(chapterNo(b,b.sc)) :names[count-2]+' pemain, satu misi',prep?'Ganti hero gugur lebih dulu. Tiap pemain boleh menukar satu hero lain. Setiap pergantian menambah 1 ancaman awal untuk semua pemain.':'Pilih jumlah pemain, lalu tekan nama pemain untuk mengatur tiga hero dan deknya.')}
  ${prep?restoredBetween12():'<div class="playersBar">'+seg('co-size-',['2 pemain','3 pemain','4 pemain'],count-2)+durinToggle('co-ownership')+elvesToggle('co-elfpack')+'</div>'}
@@ -153,7 +153,7 @@ function row2(a,empty='',hand=false){
  return `<div class="dRail ${hand?'dHand':''}">${a.length?a.map(c=>face2(c,hand)).join(''):`<small>${empty}</small>`}</div>`
 }
 function coHeader(p){
- return `<div class="coHeader"><div class="brand">${icon('tree')}<div>Ronde ${S.round}<small>KOOPERATIF · 1.5.0 UJI</small></div></div><div class="coSteps">${phases.map((t,i)=>`<span class="${!S.setting&&i===S.phase?'on':''}">${icon(phaseIcons[i])}${t}</span>`).join('')}</div>
+ return `<div class="coHeader"><div class="brand">${icon('tree')}<div>Ronde ${S.round}<small>KOOPERATIF · 1.5.1 UJI</small></div></div><div class="coSteps">${phases.map((t,i)=>`<span class="${!S.setting&&i===S.phase?'on':''}">${icon(phaseIcons[i])}${t}</span>`).join('')}</div>
  <div class="miniTools">${sceneButton()+util('co-log','log','Riwayat dan efek')+util('co-help','info','Cara bermain')+util('co-lock','eye','Tutup tangan')+util('co-menu','menu','Menu kooperatif')}</div></div>`
 }
 function lockDuo(){
@@ -234,7 +234,7 @@ function showDuo(){
  for(let row of $$('.dRail')){let el=row.querySelector('.tutor8')||row.querySelector('.lit');if(el&&el.offsetLeft+el.offsetWidth>row.clientWidth)row.scrollLeft=el.offsetLeft-12}
 }
 function desc2(c){
- return `<div class="details ${colour(c)}"><div class="cap">${label(c)} · ${c.sphere||c.encounter_set||'Kampanye'}${c.unique?' · Unik':''}${c.cost!=null?' · '+c.cost+' bekal':''}</div>${stats(c)}
+ return `<div class="details ${colour(c)}"><div class="cap">${label(c)} · ${c.sphere||c.encounter_set||'Kampanye'}${c.unique?' · Unik':''}${c.cost!=null?' · Biaya cetak '+c.cost:''}</div>${stats(c)}
  <p>${attr(c.effect_summary)}</p>${c.shadow_summary?`<p><b>Bayangan</b> · ${attr(c.shadow_summary)}</p>`:''}
  ${c.notes?`<p>${attr(c.notes)}</p>`:''}${c.guard?`<p>Dijaga oleh ${c.guard.name}.</p>`:''}
  ${c.owner!=null&&c.owner!==c.ctrl?`<p>Pemilik · P${c.owner+1} · Pengendali · P${c.ctrl+1}</p>`:''}
@@ -243,7 +243,7 @@ function desc2(c){
 function coRead(c,extra=''){
  let actions='';
  if(P&&seenBy===P.p)for(let x of [c,...c.a]){
- let k=optionFor(x);if(k>=0)actions+=dBtn('do-'+k,(coop.seat(P.p).hand.includes(x)?'Mainkan ':P.mode==='action'?'Gunakan ':'Pilih ')+x.name,'primary')
+ let k=optionFor(x);if(k>=0)actions+=dBtn('do-'+k,P.mode==='action'&&coop.seat(P.p).hand.includes(x)?'Mainkan · '+paymentLabel(cardPayment(x,P.p)):(P.mode==='action'?'Gunakan ':'Pilih ')+x.name,'primary')
  }
  if(P&&coop.seat(P.p).hand.includes(c)&&P.mode==='action'&&!actions)actions='<p>'+coop.reason(P.p,c,P.plan)+'</p>';
  popup(c.name,inspect(c,desc2(c)+extra+c.a.map(a=>'<h3>'+a.name+'</h3>'+desc2(a)).join('')+costOnCard12(c)+actions),'inspect8')
