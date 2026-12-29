@@ -36,7 +36,7 @@ function questCondition12(){
  }
  return ''
 }
-function seatName12(c){return (S.players&&c.ctrl!=null&&S.team.includes(c)?'P'+(c.ctrl+1)+' · ':'')+c.name}
+function seatName12(c){return (S.players&&c.ctrl!=null&&(c.matches!=null||S.team.includes(c))?'P'+(c.ctrl+1)+' · ':'')+c.name}
 function changeRow12(title,value,style=''){
  return '<div class="change12"><span>'+attr(title)+'</span><b class="'+style+'">'+attr(value)+'</b></div>'
 }
@@ -89,13 +89,13 @@ function costDetail12(v){
   const {normal,reduced,discard}=v.offer;
   out+=note12('Buang '+discard+' kartu teratas dek untuk membayar '+reduced+' bekal.'+(v.available>=normal?' Jika dilewati, bayar '+normal+' bekal.':' Tanpa membuang kartu, perlu '+normal+' bekal.'));
   if(enough&&v.available>=normal){
-   const full=paymentProjection(card,v.payer,normal);
-   return out+note12('Perkiraan otomatis sebelum efek kartu yang dibuang.')+changeRow12('Dengan potongan',reduced+' bekal')+paymentRows12(rows)+changeRow12('Tanpa potongan',normal+' bekal')+paymentRows12(full.rows)
+   const full=v.fullRows??paymentProjection(card,v.payer,normal).rows;
+   return out+note12('Perkiraan otomatis sebelum efek kartu yang dibuang.')+changeRow12('Dengan potongan',reduced+' bekal')+paymentRows12(rows)+changeRow12('Tanpa potongan',normal+' bekal')+paymentRows12(full)
   }
  }
  if(v.discounted)out+=note12('O Lórien! · '+(cost===v.printed?'Biaya minimum 1 bekal.':'Biaya turun dari '+v.printed+' menjadi '+cost+' bekal.')+' Memainkan sekutu ini memakai diskon.');
  if(card.i===D.cache)out+=note12('Biaya cetak 0. Aksi menarik kartu memakai 1 bekal.');
- if(rows.some(r=>r.h.i===E.elrond&&card.type==='Ally'&&!match(r.h,card.sphere)))out+=note12('Elrond dapat membayar sekutu dari bidang lain.');
+ if(rows.some(r=>r.h.i===E.elrond&&card.type==='Ally'&&!(r.h.matches??match(r.h,card.sphere))))out+=note12('Elrond dapat membayar sekutu dari bidang lain.');
  if(!rows.length)return out+note12('Tidak ada pahlawan dengan ikon bekal yang sesuai.');
  if(v.noTarget)return out+note12('Belum ada sasaran yang sesuai.');
  if(variable)return out+note12((card.i===65?'Biaya mengikuti sekutu yang dipilih.':'Biaya mengikuti jumlah kartu yang dipilih.')+' Minimal '+v.minimum+' bekal. Tersedia '+v.available+' bekal.');
@@ -105,17 +105,27 @@ function costDetail12(v){
  if(card.i===50)out+=note12('Masing-masing pahlawan membayar satu bekal.');
  return out+paymentRows12(rows)
 }
+function visibleCards(){
+ return engineCore.handView(S,P,duoPlaying?seenBy:0)
+}
+function handTiles(hand){
+ return hand.map((face,index)=>({
+  ...rawHero(artIndex(face)),i:face.i,u:face.u,ctrl:face.ctrl,owner:face.owner,sh:[],
+  r:face.resources,t:face.exhausted,d:face.damage,p:face.progress,
+  handFace:face,index,count:hand.length
+ }))
+}
 function inHand12(c){
- return (duoPlaying?coop.seat(P.p).hand:S.hand).includes(c)
+ return !!P&&engineCore.inVisibleHand(S,P,duoPlaying?seenBy:0,c.u)
 }
 function handPlan12(c){
- if(!P||!S||S.end||!['window','action'].includes(P.mode)||duoPlaying&&P.p!==seenBy||!inHand12(c))return null;
- return inspectPlay(c,P.p??null,duoPlaying?P.plan:S.phase===1)
+ if(!P||!S)return null;
+ return inspectHand(P,duoPlaying?seenBy:0,c.u)
 }
 function costOnCard12(c,plan=handPlan12(c)){
  if(!prefs.forecast||!plan)return '';
  const {q,reason,targets,players}=plan;
- let out=costDetail12({...q,...engineCore.allocation(q)});
+ let out=costDetail12(q);
  if(!reason&&targets?.length){
   const names=targets.slice(0,4).map(h=>duoPlaying&&h.ctrl!=null?'P'+(h.ctrl+1)+' · '+h.name:h.name);
   if(targets.length>4)names.push('+'+(targets.length-4)+' lainnya');

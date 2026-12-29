@@ -38,7 +38,7 @@ Ikuti [rancangan arsitektur](ARSITEKTUR.md) secara bertahap. Setiap perubahan me
 | **1.5.1** · selesai | Mesin menentukan biaya efektif dan sumber bekal untuk solo serta kooperatif. Tombol, petunjuk dan pratinjau membaca hasil yang sama. | Uji O Lórien!, Erebor Guard, biaya X, nol, gratis, pembayar manual dan otomatis, serta batal sebelum pembayaran. Bandingkan pratinjau dengan bekal yang benar-benar terpakai untuk 1–4 pemain. |
 | **1.5.2** · selesai | [Syarat main dan sasaran](src/cards/play.ts) dipakai bersama oleh solo, kooperatif dan detail kartu. | Uji keunikan, batas sekutu dan perbedaan pemilik, pengendali serta pembayar. |
 | **1.5.3** · selesai | [Perhitungan misi, serangan dan pertahanan](src/engine/outcomes.ts) dipakai bersama oleh mesin, papan, pratinjau dan pendamping. | Tanpa efek baru, angka hasil sama dengan pratinjau. Bayangan tersembunyi tetap rahasia. |
-| **1.5.4** | Pisahkan tampilan per kursi dari pengelolaan sesi dan jurnal. | Uji pergantian pemain dan pemulihan tepat sebelum dan sesudah keputusan. |
+| **1.5.4** · selesai | [Tampilan kartu tangan per kursi](src/engine/seat-view.ts), [pemulihan sesi](src/engine/checkpoint.ts) dan [penyimpanan browser](storage.js) terpisah. | Saat pemain berganti, tangan ditutup. Pemulihan sebelum dan sesudah keputusan mengembalikan pilihan yang tepat. |
 | **1.5.5** | Rapikan modul ekspansi dan pengujian bersama sebelum mengaktifkan paket berikutnya. | Efek yang sama memakai operasi bersama. Tiap kelompok efek memiliki contoh sah dan terlarang serta rekaman permainan. |
 
 **Hasil v1.5.1** · [Uji pembayaran](tests/payments.cjs) lulus pada 1–4 pemain. Seluruh 35 pemeriksaan lulus, termasuk pemutaran ulang 40 kemenangan Dwarves dan 19 kemenangan Elves. Uji terpisah memindahkan 63 jurnal dari sembilan revisi hingga v1.5.0. Detail Naith Guide diperiksa di Chrome offline pada lebar 390 dan 1.280 piksel.
@@ -47,7 +47,9 @@ Ikuti [rancangan arsitektur](ARSITEKTUR.md) secara bertahap. Setiap perubahan me
 
 **Hasil v1.5.3** · [Uji hasil aksi](tests/outcomes.cjs) memeriksa misi, serangan, pertahanan dan data animasi untuk 1–4 pemain. Seluruh 37 pemeriksaan proyek lulus. Uji terpisah memulihkan 77 jurnal dari 11 revisi hingga v1.5.2. Di Chrome offline, panel misi dan pertempuran, saran Mirkwood Runner serta kerahasiaan bayangan diperiksa pada lebar 390 dan 1.280 piksel.
 
-Berikutnya v1.5.4 memisahkan tampilan tiap pemain dari sesi dan jurnal. Pengujian kemenangan Elves yang tersisa tetap menjadi pekerjaan terpisah. Defenders of Gondor dan Riders of Rohan tetap menjadi target konten v1.5.
+**Hasil v1.5.4** · [Uji sesi](tests/sessions.cjs) dan [jurnal](test-journal.cjs) memeriksa 1–4 pemain. Sebanyak 84 jurnal dari 12 revisi hingga v1.5.3 berhasil dimuat dan dilanjutkan hingga menang. Chrome offline menampilkan kembali kartu dan keputusan yang sama pada lebar 390 dan 1.280 piksel. Pemeriksaan simpanan rusak mempertahankan permainan aktif. Seluruh 37 pemeriksaan lulus. Audit terhadap v1.5.3 memberikan hasil yang sama pada 16 kemenangan dan 4.993 keputusan.
+
+Berikutnya v1.5.5 merapikan modul dan pengujian yang dipakai bersama oleh ekspansi. Pengujian kemenangan Elves yang tersisa tetap menjadi pekerjaan terpisah. Defenders of Gondor dan Riders of Rohan tetap menjadi target konten v1.5.
 
 ## Rilis dan target konten
 

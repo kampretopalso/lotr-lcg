@@ -4,6 +4,14 @@ Permainan kartu berbahasa Indonesia untuk 1–4 pemain di satu perangkat. Tersed
 
 [Panduan jurnal dan audit v1.3](JURNAL-1.3.md) · [Hasil uji kooperatif bab V](UJI-BAB-V.md) · [Roadmap hingga v2.0](ROADMAP-2.0.md)
 
+## v1.5.4 · Pergantian pemain dan pemulihan sesi
+
+1. Di [game offline](dist/LOTR-Dark-of-Mirkwood.html), ketuk kartu tangan untuk melihat detailnya. Dua salinan dengan nama yang sama tetap bisa dipilih secara terpisah.
+2. Saat bermain bergantian, tekan **Tutup tangan** sebelum menyerahkan perangkat. Jika keputusan berpindah pemain, layar serah terima muncul otomatis. Pemain yang namanya tertera menekan **Buka tangan saya**.
+3. Muat simpanan dari **Simpan / Muat**. Permainan kembali ke keputusan yang tertunda. Dalam kooperatif, tangan tetap tertutup sampai pemain aktif membukanya. Jika jurnal gagal diperiksa, coba salinan lain. Pemeriksaan itu tidak menimpa sesi aktif.
+
+Layar serah terima menjaga privasi saat berbagi perangkat. Jurnal berisi informasi untuk merekonstruksi permainan, jadi bagikan hanya kepada orang yang dipercaya.
+
 ## v1.5.3 · Pratinjau misi dan pertempuran
 
 Buka [game offline](dist/LOTR-Dark-of-Mirkwood.html), aktifkan pratinjau, lalu pilih peserta misi, penyerang atau pembela. Buka panel angka untuk membandingkan pilihan sebelum mengonfirmasi. Dalam mode kooperatif, pemain yang membantu juga bisa memeriksa kontribusi Sentinel dan Ranged.

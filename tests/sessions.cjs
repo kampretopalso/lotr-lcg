@@ -48,6 +48,33 @@ function test() {
   assert.equal(S,board)
   assert.equal(sceneListener,listener)
 
+  // Restore on both sides of a real hand play without touching the live board.
+  for (const [i, cfg] of configs.entries()) {
+    const seq = routes[i].seq
+    const at = snapshots[i].findIndex((v, j) => v.hand.some(c => c.option === seq[j]))
+    assert(at >= 0)
+    const before = snapshots[i][at], after = snapshots[i][at + 1]
+    const file = {rules:11, hist:seq.slice(0, at), round:before.round, phase:before.phase, win:null}
+    const restored = openSession(cfg, file)
+    assert.deepEqual(restored.viewFor(before.active), before)
+    const card = before.hand.find(c => c.option === seq[at])
+    assert.equal(restored.detailFor(null, card.u), null)
+    if (i) assert.equal(restored.detailFor((before.active+1)%(i+1), card.u), null)
+    const info = restored.detailFor(before.active, card.u)
+    assert(info && !info.reason && !('pool' in info.q) && !('eligible' in info.q))
+    const expected = structuredClone(info)
+    info.q.rows.length = 0
+    info.q.card.i = -1
+    assert.deepEqual(restored.detailFor(before.active, card.u), expected)
+    assert.throws(() => openSession(cfg, {...file, round:9999}), /Ronde/)
+    assert.throws(() => openSession(cfg, {...file, hist:[...file.hist,-1]}), /Pilihan ke-/)
+    restored.respond(before.active, seq[at])
+    assert.deepEqual(restored.viewFor(after.active), after)
+    const second = openSession(cfg, {rules:11, hist:seq.slice(0, at+1)})
+    assert.deepEqual(second.viewFor(after.active), after)
+    assert.equal(S,board)
+  }
+
   let steps = 0, shadows = 0
   for(let j = 0; j < Math.max(...snapshots.map(a => a.length)); j++) {
     for (const [i, session] of games.entries()) {

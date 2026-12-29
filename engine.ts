@@ -439,7 +439,7 @@ function take(items: Unit[], item: Unit | undefined): Unit {
 function pull<T>(items: T[], item: T) { const i = items.indexOf(item); if (i >= 0) return items.splice(i, 1)[0] }
 function sum<T>(items: T[], value: (item: T) => number) { return items.reduce((n, c) => n + value(c), 0) }
 const by = (i: number) => (c: Unit) => c.i === i,
-  heroes = () => S.team.filter(c => c.type === 'Hero'), allies = () => S.team.filter(c => c.type !== 'Hero'),
+  heroes = (state = S) => state.team.filter(c => c.type === 'Hero'), allies = () => S.team.filter(c => c.type !== 'Hero'),
   ready = () => S.team.filter(c => !c.t), tired = () => S.team.filter(c => c.t), questers = () => S.team.filter(c => c.q),
   field = () => engineCore.field(S) as Unit[],
   enemies = () => field().filter(c => c.type === 'Enemy'), locations = () => field().filter(c => c.type === 'Location'),
@@ -459,7 +459,7 @@ const by = (i: number) => (c: Unit) => c.i === i,
   risk = (c: Unit) => statDetails(c, 'threat').value,
   contribution = (c: Unit) => c.b.zero ? 0 : risk(c),
   danger = () => sum(S.stage, contribution) + S.bonus, will = () => questScore().force,
-  victory = () => sum(S.victory, c => c.victory_points || 0),
+  victory = (state = S) => sum(state.victory, c => c.victory_points || 0),
   score = () => S.threat + sum(S.dead, c => c.threat_cost ?? 0) + sum(heroes(), c => c.d) + 10 * (S.round - 1) - victory(),
   goal = () => S.q === B.surprise ? 4 * enemies().length : S.q === B.chasm ? 0 : requiredAt(C, S.q).quest_points ?? 0, held = () => gear().filter(objective).length;
 function modify(c: Unit, key: string, n: number, i: number) { engineCore.addPhaseModifier(c, key, n, requiredAt(C, i).name, effects15() ? (i >= 73 && i < D.dain ? 'encounter' : 'player') : undefined) }
@@ -952,6 +952,25 @@ function inspectPlay(c:Unit,p:Seat|null,planning:boolean,free=false) {
   const q=cardPayment(c,p,undefined,free)
   return cardModules.playPlan(api,S,q,planning)
 }
+// Project only the fields needed by the hand inspector. Never hand the
+// renderer a payment pool, a target object, or an option's generator value.
+function inspectHand(prompt: import('./src/engine').Prompt & {plan?:boolean}, viewer: Seat|null, uid:number) {
+  if (!['window','action'].includes(prompt.mode ?? '') || viewer === null ||
+      !engineCore.inVisibleHand(S, prompt, viewer, uid)) return null
+  const p = prompt.p ?? null
+  const card = (p === null ? S : S.players[p]!).hand.find(c => c.u === uid)!
+  const {q,reason,targets,players} = inspectPlay(card,p,p === null ? S.phase === 1 : !!prompt.plan)
+  const {cost,printed,available,minimum,free,variable,enough,noTarget,canChoose,offer,discounted} = q
+  const rows = (quote:typeof q) => engineCore.allocation(quote).rows.map(({h,before,after}) => ({
+    h:{i:h.i, name:h.name, ctrl:h.ctrl, q:h.q, matches:!!match(h,card.sphere)}, before, after
+  }))
+  return {
+    q:{card:{i:card.i,type:card.type,sphere:card.sphere},cost,printed,available,minimum,free,variable,
+      enough,noTarget,canChoose,offer,discounted,rows:rows(q),
+      fullRows:offer && available>=offer.normal ? rows(cardPayment(card,p,offer.normal)) : null},
+    reason, targets:targets?.map(({u,name,ctrl}) => ({u,name,ctrl})), players:players?.slice()
+  }
+}
 function reason(c:Unit,free=false) {
   return inspectPlay(c,null,S.phase===1,free).reason
 }
@@ -1384,14 +1403,43 @@ function runTable(config: Config, driver: Driver, detached: boolean) {
     }
   })
 }
-// Separate configuration identities also keep replay rule versions independent.
-function openSession(config: Config, bookmark?: { rules?: number }) {
+// Reconstruct privately. The caller decides whether to adopt the result, inspect
+// a journal, or keep playing headless. No storage or presentation side effects.
+function prepareSession(config: Config, history: number[], bookmark?: import('./src/engine').Bookmark, detached = false) {
+  const previous = S, listener = sceneListener;
   const copy = structuredClone(config);
   markSession(copy, bookmark);
-  const session = (copy.seats ? coop.game : game)(copy, true);
-  session.next();
+  try {
+    sceneListener = null;
+    const session = (copy.seats ? coop.game : game)(copy, detached);
+    const prompt = engineCore.replay(index => {
+      if (index !== undefined) {
+        const state = session.position() as GameState;
+        if (state.fx) state.fx = []
+      }
+      return session.next(index)
+    }, history);
+    const state = session.position() as GameState;
+    engineCore.verifyPosition(state, bookmark);
+    return { config: copy, history: [...history], session, state, prompt }
+  } finally {
+    S = previous;
+    sceneListener = listener
+  }
+}
+function openSession(config: Config, bookmark?: import('./src/engine').Bookmark) {
+  const {session} = prepareSession(config, bookmark?.hist ?? [], bookmark, true);
   return {
     viewFor: session.viewFor,
+    detailFor(seat: Seat | null, uid: number) {
+      const pending = session.prompt;
+      if (!pending) return null;
+      const previous = S;
+      try {
+        S = session.position() as GameState;
+        return inspectHand(pending, seat, uid)
+      } finally { S = previous }
+    },
     respond(seat: Seat, index: number) { session.respond(seat, index) }
   }
 }
@@ -1427,7 +1475,7 @@ function freshCamp(ids: number[], id: string, legacy = false): Campaign {
 }
 function conclude(state = S) {
   if (!state.cfg.camp || !state.end?.win) throw Error('Selesaikan skenario ini dahulu.');
-  const cfg = state.cfg, sc = state.sc, base = heroSet(cfg), dead = state.dead.map(c => c.i), live = state.team.filter(c => c.type === 'Hero');
+  const cfg = state.cfg, sc = state.sc, base = heroSet(cfg), dead = state.dead.map(c => c.i), live = heroes(state);
   let camp = { ...freshCamp(base, cfg.camp.id), ...cfg.camp };
   if ((camp.log || []).length !== chapterNo(camp, sc) - 1) throw Error('Urutan bab tidak sesuai dengan jurnal.');
   camp.fallen = [...new Set([...camp.fallen, ...dead])];
@@ -1448,7 +1496,7 @@ function conclude(state = S) {
     camp.reward = state.team.some(by(131)) || !!state.mendor;
     if (camp.reward) gained.push(131)
   }
-  let points = state.threat + sum(state.dead, c => c.threat_cost ?? 0) + sum(live, h => h.d) + 10 * (state.round - 1) - sum(state.victory, c => c.victory_points || 0);
+  let points = state.threat + sum(state.dead, c => c.threat_cost ?? 0) + sum(live, h => h.d) + 10 * (state.round - 1) - victory(state);
   const chapter: Chapter = { sc, round: state.round, threat: state.threat, points, dead, gained, heroes: [...base], penalty: camp.penalty, stage: state.q, injuries: live.map(h => [h.i, h.d]), cards: listFor(cfg).length, attempt: cfg.attempt || 1 };
   if (state.paths) { if (!darkChapter(camp, sc)) camp.paths = structuredClone(state.paths); chapter.paths = structuredClone(camp.paths!) }
   camp.log = [...camp.log, chapter];
@@ -2151,22 +2199,23 @@ const { coop, teamAPI } = (() => {
       watch: () => teamCave.watch(), paths: teamPaths
     }, detached)
   }
-  function score() {
-    return S.players.reduce((n, s) => n + s.threat + sum(s.dead, h => h.threat_cost ?? 0), 0) + sum(heroes(), h => h.d) + 10 * (S.round - 1) - victory()
+  function score(state = S) {
+    return state.players.reduce((n, s) => n + s.threat + sum(s.dead, h => h.threat_cost ?? 0), 0) + sum(heroes(state), h => h.d) + 10 * (state.round - 1) - victory(state)
   }
-  function summary() {
-    if (!S.end?.win || !S.cfg.camp) throw Error('Kampanye belum menang.');
-    let c = structuredClone(S.cfg.camp), dead = S.players.flatMap(x => x.dead.map(h => h.i));
-    c.log.push({ sc: S.sc, round: S.round, dead, stage: S.q, threat: S.players.map(x => x.threat), penalty: c.penalty, heroes: S.cfg.seats.map(x => x.ids), points: score() });
+  function summary(state = S) {
+    if (!state.end?.win || !state.cfg.camp) throw Error('Kampanye belum menang.');
+    let c = structuredClone(state.cfg.camp), dead = state.players.flatMap(x => x.dead.map(h => h.i));
+    c.log.push({ sc: state.sc, round: state.round, dead, stage: state.q, threat: state.players.map(x => x.threat), penalty: c.penalty, heroes: state.cfg.seats.map(x => x.ids), points: score(state) });
     c.fallen.push(...dead); c.items = c.items.filter(([, i]) => !dead.includes(i));
-    if (!S.sc) { c.support = true; c.burden = S.q === 121 ? 135 : 136 }
-    if (S.sc === 1) {
-      c.items = heroes().flatMap(h => h.a.filter(permanent).map((a): [number, number] => [a.i, h.i]));
-      let a = heroes().filter(h => h.d === Math.max(...heroes().map(x => x.d)));
-      c.prison = a[Math.floor(engineCore.nextSeed(S.seed) / 4294967296 * a.length)]!.i
+    if (!state.sc) { c.support = true; c.burden = state.q === 121 ? 135 : 136 }
+    if (state.sc === 1) {
+      const live = heroes(state);
+      c.items = live.flatMap(h => h.a.filter(permanent).map((a): [number, number] => [a.i, h.i]));
+      let a = live.filter(h => h.d === Math.max(...live.map(x => x.d)));
+      c.prison = a[Math.floor(engineCore.nextSeed(state.seed) / 4294967296 * a.length)]!.i
     }
-    if (S.paths) { if (darkChapter(c, S.sc)) pathResolution(S, c); else c.paths = structuredClone(S.paths); c.log.at(-1)!.paths = structuredClone(c.paths!) }
-    if (S.sc === 2) c.reward = S.team.some(by(131)) || !!S.mendor;
+    if (state.paths) { if (darkChapter(c, state.sc)) pathResolution(state, c); else c.paths = structuredClone(state.paths); c.log.at(-1)!.paths = structuredClone(c.paths!) }
+    if (state.sc === 2) c.reward = state.team.some(by(131)) || !!state.mendor;
     return c
   }
   return {

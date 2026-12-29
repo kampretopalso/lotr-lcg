@@ -6,6 +6,8 @@ export * from './catalog'
 
 export * from './flow'
 export * from './session'
+export * from './seat-view'
+export * from './checkpoint'
 export * from './statistics'
 export * from './outcomes'
 export * from './payment'

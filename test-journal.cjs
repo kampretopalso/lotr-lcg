@@ -128,6 +128,50 @@ for(const [deck,pack,flag] of [[6,"durin","durin"],[7,"elves","lorien"]])for(con
  assert.deepEqual(conf.seats?.[0].list||listFor(conf),deckList(deck))
 }
 console.log('MEC103 + MEC104 campaign imports · 1–4 players')
+// The same recorded decision must survive both a file round trip and a local
+// reload. A broken checkpoint must leave even an open foreground game intact.
+for(const n of [1,2,3,4]){
+ mem.clear();main8();clear8();
+ const team=n>1;
+ if(team){duoHome(true);action('co-size-'+(n-2));action('co-start');action('co-open')}
+ else start(setupRoster({party:trios[4],build:'preset',sc:0,easy:true,seed:411,camp:freshCamp(trios[4],'pair')}));
+ const snapshot=()=> (team?coIt:it).viewFor(P.p??0);
+ const capture=()=>({file:JSON.parse(JSON.stringify(packJournal(archiveRows()[0]))),view:snapshot()});
+ const before=capture(),source=team?S.players[P.p].hand:S.hand;
+ const tile=cache.get(source[0].u);
+ assert(tile&&tile!==source[0]);
+ (team?coRead:detailPage)(tile);
+ assert(modal.open&&modal.innerHTML.includes(tile.name));
+ if(team){
+  lockDuo();
+  assert(!cache.size&&!coPrev.size&&!modal.innerHTML&&!tip.innerHTML);
+  assert.deepEqual(visibleCards(),[]);
+  coRead(tile);action('co-do-0');
+  assert(!modal.open&&!coHist.length);
+  action('co-open')
+ }
+ action(team?'co-do-0':'o0');
+ const after=capture();
+ assert.notDeepEqual(before.view,after.view);
+ if(team)assert.notEqual(after.view.active,before.view.active);
+ for(const {file,view} of [before,after]){
+  const current=S,prompt=P,controller=team?coIt:it,originals=[...mem];
+  const f=unpackJournal(file);
+  const load=team?duoLoad:resumeStory;
+  assert.throws(()=>load({...f,phase:99}),/Ronde/);
+  assert.throws(()=>load({...f,hist:[...f.hist,-1]}),/Pilihan ke-/);
+  assert.equal(S,current);assert.equal(P,prompt);assert.equal(team?coIt:it,controller);
+  assert.deepEqual([...mem],originals);
+  load(f);
+  if(team){
+   assert.equal(seenBy,null);assert(!cache.size);assert.deepEqual(visibleCards(),[]);
+   action('co-open')
+  }
+  assert.deepEqual(snapshot(),view);
+  assert.deepEqual(visibleCards(),view.hand)
+ }
+}
+console.log('Journal before and after a decision, protected handoff and failed loads · 1–4 players')
 // Backup validation, refusal without edits, separate copy and protected hand.
 for(const n of [1,2,3,4]){
  mem.clear();main8();clear8();

@@ -76,6 +76,17 @@ run(script,function payments(){
     assert.match(modal.innerHTML,/Mainkan · 1 bekal/)
     assert.match(modal.innerHTML,/Biaya turun dari 2 menjadi 1/)
     assert.equal(q.rows.length,1)
+    const other=hand(E.guide)
+    preview(other)
+    const copies=handTiles(visibleCards()).filter(c=>c.i===E.guide)
+    assert.equal(copies.length,2)
+    assert.notEqual(optionFor(copies[0]),optionFor(copies[1]))
+    for(const copy of copies){
+      assert.equal(P.opts[optionFor(copy)].c.u,copy.u)
+      assert.notEqual(P.opts[optionFor(copy)].c,copy)
+      assert.equal(handPlan12(copy).q.cost,1)
+    }
+    s.hand.pop()
     const stone=hand(20)
     preview(stone)
     assert.match(modal.innerHTML,/Sasaran yang bisa dipilih/)

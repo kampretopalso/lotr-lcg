@@ -1,19 +1,7 @@
 
 let duoPlaying=false,lobby=null,duoEdit=null,seenBy=null,coHist=[],coIt,coConfig,coSaved=true,coPrev=new Map();
-const duoKey='lotr08-duo-',marker='lotr08-active';
 const dBtn=(a,t,c='quiet')=>btn('co-'+a,t,c);
 const newDuoSeat=(ids,sc=0)=>({ids:[...ids],list:buildDeck(ids,sc),auto:true,support:true,name:'Otomatis'});
-function duoList(){
- let a=[];try{for(let i=0;i<localStorage.length;i++){let k=localStorage.key(i);if(k?.startsWith(duoKey))try{let x=JSON.parse(localStorage.getItem(k));if(x?.config?.id&&k===duoKey+x.config.id)a.push(x)}catch{}}}catch{}
- return a.sort((a,b)=>b.time-a.time)
-}
-function duoSave(prep=null){
- const reward=!!(S.end?.win&&S.campaign&&(coConfig.camp.full?S.sc===4&&coConfig.camp.reward:S.sc===2&&(S.team.some(by(131))||S.mendor)));
- try{
- localStorage.setItem(coopSlot(coConfig),JSON.stringify({config:coConfig,hist:coHist,rules:rulesFor(coConfig),reward,rangerGift:S.end?.win&&S.paths?.high<40?(coConfig.camp.origin||coConfig.id):undefined,completed:S.end?.win&&S.campaign&&S.sc+1===campaignEnd(S.cfg.camp)?coop.summary():undefined,time:Date.now(),round:S.round,phase:S.phase,prep,win:S.end?.win??null}));
- localStorage.setItem(marker,coConfig.id);coSaved=true
- }catch{coSaved=false}
-}
 function resumeDuoOnLoad(){
  try{let id=localStorage.getItem(marker),file=duoList().find(x=>x.config.id===id);if(file){duoLoad(file);return true}}catch(e){console.error(e)}
  return false
@@ -50,8 +38,8 @@ function bench(p,j,i){
 function rebuildSeat(s){
  if(s.auto&&!s.ids.includes(null)){s.list=buildDeck(s.ids,lobby.sc);s.name=presetFor(s.ids)>=6?decks[presetFor(s.ids)]:'Otomatis'}
 }
-function reserveFallback(){
- const {seats,camp,previous}=lobby;
+function reserveFallback(group=lobby){
+ const {seats,camp,previous}=group;
  if(!previous)return;
  camp.personal??=seats.map(()=>0);
  const occupied=seats.flatMap(s=>s.ids);
@@ -59,24 +47,24 @@ function reserveFallback(){
  seats.forEach((s,p)=>s.ids.forEach((v,j)=>{
  if(v!=null)return;
  let id=previous[p][j];s.ids[j]=id;camp.fallen=camp.fallen.filter(k=>k!==id);camp.personal[p]++;
- (lobby.savedHeroes??=[]).push(C[id].name+' · P'+(p+1));
+ (group.savedHeroes??=[]).push(C[id].name+' · P'+(p+1));
  }))
 }
-function seatChanges(p){
- let {previous,seats,camp}=lobby;
+function seatChanges(p,group=lobby){
+ let {previous,seats,camp}=group;
  return previous?seats[p].ids.filter((i,j)=>i!=null&&previous[p][j]!==i&&!camp.fallen.includes(previous[p][j])).length:0
 }
 function penalty2(){
  return (lobby.camp?.penalty||0)+(lobby.previous?sum(lobby.seats,(s)=>s.ids.filter((i,j)=>i!=null&&i!==lobby.previous[lobby.seats.indexOf(s)][j]).length):0)
 }
-function legalHero(p,j,i){
- let {previous,seats,camp}=lobby;
+function legalHero(p,j,i,group=lobby){
+ let {previous,seats,camp}=group;
  if((previous && (i>=E.celeborn?!camp.lorien:i>=D.dain && !camp.durin))||!pool132.isHero(i)||pool132.has(seats.flatMap(s=>s.ids),i)||pool132.has(camp?.fallen||[],i))return false;
  if(previous){
  let old=previous[p][j];if(i===old)return true;
  if(!camp.fallen.includes(old)&&seats.some(s=>s.ids.includes(null)))return false;
  if(pool132.has(previous.flat(),i))return false;
- if(!camp.fallen.includes(old)&&old===seats[p].ids[j]&&seatChanges(p))return false
+ if(!camp.fallen.includes(old)&&old===seats[p].ids[j]&&seatChanges(p,group))return false
  }
  return true
 }
@@ -102,7 +90,7 @@ function renderLobby(){
  const count=b.seats.length,slotCount=archiveRows().length;
  const names=['Dua','Tiga','Empat'];
  const seatTabs=b.seats.map((s,p)=>`<button class="seatTab d${p}" data-act="co-focus-${p}" aria-pressed="${p===b.focus}"><b>${icon(seatIcons[p])} Pemain ${p+1} ${b.first===p?icon('flag'):''}</b><span>${s.ids.map(i=>C[i]?.name||'Ganti hero').join(' · ')}</span><small>${s.ids.includes(null)?'Ganti hero gugur':!deckStatus(s.ids,s.list).ready?'Periksa dek':s.list.length+' kartu · '+(squadThreat(s.ids)+penalty2()+(b.camp?.personal?.[p]||0))+' ancaman'}</small></button>`).join('');
- app.innerHTML=`<div class="setupbar duoNav"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>KOOPERATIF · V1.5.3 UJI</small></div></div>
+ app.innerHTML=`<div class="setupbar duoNav"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>KOOPERATIF · V1.5.4 UJI</small></div></div>
  <div class="miniTools">${util('v8-home','home8','Menu utama')+dBtn('solo',icon('undo')+'Solo')+dBtn('archive',icon('book')+'Simpanan'+(slotCount?' · '+slotCount:''))+btn('v8-train',icon('flag')+'Latihan','quiet')+dBtn('help',icon('info')+'Cara bermain')}</div></div>
  <div class="dSetup">${setupHeading(prep?'Siapkan bab '+(chapterNo(b,b.sc)) :names[count-2]+' pemain, satu misi',prep?'Ganti hero gugur lebih dulu. Tiap pemain boleh menukar satu hero lain. Setiap pergantian menambah 1 ancaman awal untuk semua pemain.':'Pilih jumlah pemain, lalu tekan nama pemain untuk mengatur tiga hero dan deknya.')}
  ${prep?restoredBetween12():'<div class="playersBar">'+seg('co-size-',['2 pemain','3 pemain','4 pemain'],count-2)+durinToggle('co-ownership')+elvesToggle('co-elfpack')+'</div>'}
@@ -130,20 +118,14 @@ function chooseHero2(p,j){
 function duoLoad(file){
  if(!file||!Array.isArray(file.hist))throw Error('Simpanan tidak lengkap.');
  if(!file.prep)return startDuo(file.config,file.hist,file);
- coConfig=file.config;markSession(coConfig,file);
- coHist=file.hist;
- coIt=coop.game(coConfig);
- P=replayChoices(coIt,coIt.next().value,coHist);
- checkRestoredGame(file);
+ displaySession(prepareSession(file.config,file.hist,file),file);
  lobby=structuredClone(file.prep);
  renderLobby()
 }
-function startDuo(config,history=[],bookmark=null){forgetScenes();
- resetView();selecting=false;cfg=null;it=null;hist=[];duoPlaying=true;coConfig=config;markSession(config,bookmark);coHist=[...history];seenBy=null;coPrev.clear();
- document.body.classList.remove('dlobby','editing','camping');document.body.classList.add('settingUp','dplaying');
- coIt=coop.game(config);P=coIt.next().value;
- P=replayChoices(coIt,P,coHist);
- checkRestoredGame(bookmark);
+function startDuo(config,history=[],bookmark=null){
+ displaySession(prepareSession(config,history,bookmark),bookmark);
+ selecting=false;duoPlaying=true;
+ document.body.classList.add('settingUp','dplaying');
  duoSave();showDuo()
 }
 function face2(c,hand=false){
@@ -153,7 +135,7 @@ function row2(a,empty='',hand=false){
  return `<div class="dRail ${hand?'dHand':''}">${a.length?a.map(c=>face2(c,hand)).join(''):`<small>${empty}</small>`}</div>`
 }
 function coHeader(p){
- return `<div class="coHeader"><div class="brand">${icon('tree')}<div>Ronde ${S.round}<small>KOOPERATIF · 1.5.3 UJI</small></div></div><div class="coSteps">${phases.map((t,i)=>`<span class="${!S.setting&&i===S.phase?'on':''}">${icon(phaseIcons[i])}${t}</span>`).join('')}</div>
+ return `<div class="coHeader"><div class="brand">${icon('tree')}<div>Ronde ${S.round}<small>KOOPERATIF · 1.5.4 UJI</small></div></div><div class="coSteps">${phases.map((t,i)=>`<span class="${!S.setting&&i===S.phase?'on':''}">${icon(phaseIcons[i])}${t}</span>`).join('')}</div>
  <div class="miniTools">${sceneButton()+util('co-log','log','Riwayat dan efek')+util('co-help','info','Cara bermain')+util('co-lock','eye','Tutup tangan')+util('co-menu','menu','Menu kooperatif')}</div></div>`
 }
 function lockDuo(){
@@ -179,7 +161,7 @@ function coOptions(){
  if(P.mode==="graduated")return report8();
  const help=assist12();
  let p=P.p,sel=P.mode==='select',act=P.mode==='action',cards=P.opts.filter(o=>o.c);
- let indices=P.opts.map((o,k)=>k).filter(k=>!act||!P.opts[k].c||(P.opts[k].c.type==='Attachment'||P.opts[k].c.i===M.guilt)&&!coop.seat(p).hand.includes(P.opts[k].c));
+ let indices=P.opts.map((o,k)=>k).filter(k=>!act||!P.opts[k].c||(P.opts[k].c.type==='Attachment'||P.opts[k].c.i===M.guilt)&&!inHand12(P.opts[k].c));
  const suggested=nextLesson();if(suggested)indices=indices.filter(k=>k!==suggested.k);
  if(sel||P.mode==='target')indices.sort((a,b)=>Number(!!P.opts[a].c)-Number(!!P.opts[b].c));
  return `<div class="cap">Pemain ${p+1} · ${S.setting?'Persiapan awal':phases[S.phase]}</div><h2>${attr(P.title)}</h2>${help?assistPanel12(help):'<p>'+attr(decisionText12(P))+'</p>'}
@@ -217,7 +199,7 @@ function showDuo(){
   ${(c&&S.sc+1<campaignEnd(c)?dBtn('journal','Jurnal kampanye'):'')+dBtn('log','Riwayat dan efek')+dBtn('home','Kembali ke rombongan')+btn('v8-home','Menu utama','choice')}</div>`;return
  }
  if(P.p!==seenBy)return lockDuo();
- const p=P.p,view=coIt.viewFor(seenBy),hand=coIt.handFor(seenBy),q=C[S.q];
+ const p=P.p,view=coIt.viewFor(seenBy),hand=handTiles(view.hand),q=C[S.q];
  if(view.active!==seenBy)return lockDuo();
  app.innerHTML=coHeader(p)+shortcuts(p)+`<div class="dBoard ${S.players.length>2?'manySeats':''}">
  <div class="coMain"><div class="coStage">
@@ -241,6 +223,7 @@ function desc2(c){
  ${S?.players&&c.u!=null?explainStats(c):''}${sourceText(artIndex(c))}</div>`
 }
 function coRead(c,extra=''){
+ if(!P||seenBy!==P.p||c.handFace&&!inHand12(c))return;
  const plan=handPlan12(c);
  let actions='';
  if(P&&seenBy===P.p)for(let x of [c,...c.a]){
@@ -296,7 +279,7 @@ function duoAction(a){
   const result=help.next!=null?'P'+(help.next+1)+' mendapat kesempatan membantu.':help.guard?'Jika ada luka, satu pahlawan P'+(help.f.seat+1)+' menerima semuanya tanpa pertahanan.':'Serangan dilanjutkan tanpa tambahan darimu.';
   return popup('Lewati bantuan '+help.name+'?', '<p>'+result+'</p><p>Urutan latihan akan berakhir. Ronde ini tetap berjalan dalam mode bebas.</p>'+btn('close','Kembali ke latihan','primary')+btn('v8-free-'+p,'Lewati dan main bebas','choice'))
  }
- if(advice&&p!==advice.k&&!(P.mode==='action'&&P.opts[p].c&&coop.seat(P.p).hand.includes(P.opts[p].c)&&P.opts[p].c.i===P.opts[advice.k].c?.i))return popup('Pilihan lain', '<p>Latihan memakai urutan tetap agar kamu bisa mencoba bantuan antarpemain. Kamu bisa kembali ke petunjuk atau melanjutkan pilihan ini tanpa panduan.</p>'+btn('close','Kembali ke petunjuk','primary')+btn('v8-free-'+p,'Pakai pilihan ini dan main bebas','choice'));
+ if(advice&&p!==advice.k&&!(P.mode==='action'&&P.opts[p].c&&inHand12(P.opts[p].c)&&P.opts[p].c.i===P.opts[advice.k].c?.i))return popup('Pilihan lain', '<p>Latihan memakai urutan tetap agar kamu bisa mencoba bantuan antarpemain. Kamu bisa kembali ke petunjuk atau melanjutkan pilihan ini tanpa panduan.</p>'+btn('close','Kembali ke petunjuk','primary')+btn('v8-free-'+p,'Pakai pilihan ini dan main bebas','choice'));
  return resolveWithScenes(()=>{P=coIt.respond(seenBy,p).value;coHist.push(p);duoSave();showDuo()})
  }
  if(op==='quest')return coRead({...rawHero(S.q),p:S.progress},`<p>${S.q===B.chasm?pillarLabel():'Kemajuan · '+S.progress+' / '+goal()}${S.sc===2?' · Objektif '+held()+'/3 · '+(S.lostPrisoner?'Tawanan tereliminasi':S.prison?'Tawanan '+S.prison.name:'Tawanan bebas'):''}</p>${oathObjective()}${S.campaign?desc2(rawHero(campaignCard(S.sc))):''}`);
@@ -380,7 +363,7 @@ function duoJournal(){
 function animateDuo(){
  const next=new Map(),anim=prefs.motion&&typeof matchMedia==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  for(let [u,c] of cache){
- let state={d:c.d,t:c.t,r:c.r,inHand:coop.seat(seenBy).hand.includes(c),power:[wp(c),atk(c),def(c),risk(c),hp(c)].join('.')};
+ let state={d:c.d,t:c.t,r:c.r,inHand:!!c.handFace,power:[wp(c),atk(c),def(c),risk(c),hp(c)].join('.')};
  next.set(u,state);let before=coPrev.get(u);if(!anim||!before)continue;
  let el=$('[data-u="'+u+'"]');if(!el?.animate)continue;
  if(before.inHand&&!state.inHand)el.animate([{transform:'translateY(70px) scale(.75)',opacity:0},{transform:'none',opacity:1}],{duration:360,easing:'ease-out'});

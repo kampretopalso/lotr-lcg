@@ -1,6 +1,6 @@
 # Arsitektur LoTR LCG
 
-**v1.5.3 · Misi dan pertempuran**
+**v1.5.4 · Tampilan per pemain, sesi dan jurnal**
 
 [Roadmap](ROADMAP-2.0.md) · [Mesin TypeScript](MESIN-1.3.6.md) · [Elves of Lórien](LORIEN-1.5.md)
 
@@ -8,7 +8,7 @@
 
 Pertahankan mesin TypeScript, satu berkas HTML offline, dan cara bermain bergantian di satu perangkat. Ambil dua prinsip dari rancangan Quin. Mesin memutuskan apa yang sah dan apa hasilnya. Tampilan menjelaskan keputusan itu kepada pemain yang sedang memegang perangkat.
 
-Kerjakan satu aturan dari awal sampai akhir sebelum berpindah ke aturan lain. Tiga tahap pertama menyatukan biaya, syarat main, sasaran serta hasil misi dan pertempuran. Tahap berikutnya memisahkan tampilan per pemain dari sesi dan jurnal.
+Kerjakan satu aturan dari awal sampai akhir sebelum berpindah ke aturan lain. Tiga tahap pertama menyatukan biaya, syarat main, sasaran serta hasil misi dan pertempuran. Tahap keempat memisahkan tampilan kartu tangan dari sesi dan jurnal.
 
 ## Hasil pengujian
 
@@ -56,7 +56,7 @@ Pada v1.5.0 tombol solo masih menunjukkan 2 ketika pemain cukup membayar 1. [Uji
 | Efek kartu dan skenario | [src/cards](src/cards) | Syarat dan akibat khusus tiap kartu. Contoh [Lórien](src/cards/lorien.ts) dan [Durin](src/cards/durin.ts) memakai modul yang sama untuk solo dan kooperatif dengan operasi sesuai kursi. |
 | Penghubung permainan | [engine.ts](engine.ts) | Menyusun sesi, menyambungkan kartu ke mesin dan menjalankan solo atau kooperatif. Masih memuat penyusunan dek, aturan, pembayaran dan kampanye. Pisahkan per tanggung jawab ketika menyentuh fitur itu. |
 | Tampilan dan bantuan | [ui.js](ui.js), [table.js](table.js), [planning.js](planning.js), [forecast.js](forecast.js), [coach.js](coach.js) | Menggambar, menerangkan, meneruskan pilihan dan memberi saran berdasarkan pilihan sah. Pindahkan rumus yang menyangkut aturan ke mesin secara bertahap. |
-| Jurnal dan simpanan | [journal.js](journal.js), [ui.js](ui.js), [table.js](table.js) | Membaca berkas, memeriksa format, menyimpan dan meminta mesin memutar ulang riwayat. Pertahankan versi aturan, urutan pilihan lama dan indeks cetakan. |
+| Jurnal dan simpanan | [journal.js](journal.js), [storage.js](storage.js) | Jurnal memeriksa format berkas dan menyusun kembali bab. Penyimpanan browser mengelola daftar simpanan dan penyimpanan otomatis. |
 | Media | [art.js](art.js), [scenes.js](scenes.js), [assets](assets) | Memainkan gambar, animasi dan suara berdasarkan hasil mesin. Permainan harus tetap selesai saat semua media dimatikan. |
 
 ## Alur yang dituju
@@ -74,9 +74,14 @@ flowchart LR
   J[Jurnal] -->|Konfigurasi, versi aturan dan riwayat| S
 ```
 
-[openSession](engine.ts) sudah menyediakan `viewFor(null)` untuk keadaan publik, `viewFor(kursi)` untuk keputusan pemain aktif dan `respond(kursi, indeks)` untuk menjawab. [session.ts](src/engine/session.ts) menyalin data yang diizinkan. Pemain yang menunggu tidak mendapat isi tangan atau opsi keputusan pemain aktif.
+## Tampilan per pemain dan pemulihan v1.5.4
 
-Tampilan lama masih memakai sesi lokal yang tepercaya, membaca `S` dan `P` secara langsung, serta mengandalkan identitas objek kartu. Tampilan publik saat ini belum memuat seluruh data untuk menggambar meja, termasuk sumber perubahan statistik dan sasaran sorotan. Tambahkan data yang dibutuhkan per layar. Gunakan identitas salinan kartu yang terlihat untuk sorotan. Jangan meneruskan nilai objek mentah pilihan, urutan dek atau bagian depan bayangan tertutup.
+- [session.ts](src/engine/session.ts) mengatur giliran dan memeriksa kursi serta indeks pilihan sebelum melanjutkan permainan. [seat-view.ts](src/engine/seat-view.ts) menyalin data yang boleh dilihat. Pada sesi tanpa layar, `viewFor(null)` memberi keadaan publik. Hanya kursi aktif yang mendapat kartu tangan dan pilihan lewat `viewFor(kursi)`.
+- Tiap kartu tangan memiliki nomor salinan `u` serta indeks pilihan untuk keputusan saat itu. Identitas cetakan menentukan gambar. Saat kartu bisa diperiksa dalam jendela aksi, `detailFor(kursi, u)` memakai pemeriksaan yang sama dengan panel kartu. Hasilnya memuat biaya, perubahan bekal, keterangan dan sasaran. Saat tangan ditutup, panel dan data kartu yang tersimpan di layar dibersihkan.
+- [prepareSession](engine.ts) menyalin konfigurasi dan riwayat, memilih versi aturan, lalu menjalankan [pemutaran ulang dan pemeriksaan](src/engine/checkpoint.ts) tanpa akses browser. Penanda yang tersedia diperiksa sebelum [displaySession](release.js) mengganti meja aktif. Impor jurnal dapat memeriksa beberapa bab tanpa mengganti meja. Urutan pilihan dan format simpanan tetap sama.
+- [Uji sesi](tests/sessions.cjs) membandingkan keputusan sebelum dan sesudah memainkan kartu. [Uji jurnal](test-journal.cjs) mencakup pergantian pemain, kegagalan memuat dan pemulihan untuk 1–4 pemain. [Uji pembayaran](tests/payments.cjs) membedakan dua kartu identik dalam satu tangan.
+
+Batas tahap ini ada pada panel tangan. Papan, animasi dan pendamping masih menggunakan sebagian data internal `S` dan `P`. Layar bergantian mengandalkan perangkat lokal yang dipercaya. Simpanan memuat konfigurasi dan urutan pilihan sehingga permainan dapat diputar ulang.
 
 ## Urutan implementasi
 
@@ -85,7 +90,7 @@ Tampilan lama masih memakai sesi lokal yang tepercaya, membaca `S` dan `P` secar
 | 1. Biaya efektif · selesai | Satukan cara membaca biaya di `reason`, `reason2`, pratinjau dan tombol. Pisahkan perhitungan dari tindakan membayar. | Kasus pada tabel berikut lulus di solo dan kooperatif. Membuka detail berulang kali tidak menghabiskan diskon. |
 | 2. Memainkan kartu · selesai | Satukan pemeriksaan bidang, keunikan, batas sekutu dan sasaran yang berulang pada `do_use` dan `use2`. Pertahankan pilihan pemilik, pengendali serta pemain pembayar. | Kartu yang sama dalam keadaan yang setara menghasilkan pilihan dan pembayaran yang sama. Rekan tidak membayar tanpa izin efek. |
 | 3. Pratinjau dan petunjuk · selesai | Pindahkan perhitungan misi, serangan dan pertahanan yang masih ada di tampilan satu per satu. Gunakan hasil yang sama untuk papan dan saran. | Hasil sesuai pratinjau jika tidak ada efek baru. Bayangan tertutup tetap ditandai sebagai ketidakpastian. |
-| 4. Sesi dan jurnal | Alihkan satu panel terlebih dahulu ke tampilan per kursi, mulai dari detail kartu tangan. Pisahkan pemuatan sesi dari penyimpanan browser. | Saat perangkat berpindah, tidak ada tangan sebelumnya. Simpan dan muat sebelum serta sesudah pilihan mengembalikan keputusan yang sama. |
+| 4. Sesi dan jurnal · selesai | Alihkan satu panel terlebih dahulu ke tampilan per kursi, mulai dari detail kartu tangan. Pisahkan pemuatan sesi dari penyimpanan browser. | Saat perangkat berpindah, tidak ada tangan sebelumnya. Simpan dan muat sebelum serta sesudah pilihan mengembalikan keputusan yang sama. |
 | 5. Paket berikutnya | Tambahkan Defenders of Gondor lalu Riders of Rohan per kelompok mekanisme. Pakai kembali operasi bekal dan keluar dari permainan bila syaratnya sama. | Setiap kelompok punya contoh sah dan terlarang, pemeriksaan solo dan 2–4 pemain, serta rekaman yang dapat diulang. |
 
 Evaluasi setiap tahap sebelum melanjutkan. Bila satu perubahan memerlukan penulisan ulang seluruh meja, kecilkan lingkupnya. Pengujian kemenangan Elves yang tersisa bisa dilanjutkan setelah tahap biaya stabil.

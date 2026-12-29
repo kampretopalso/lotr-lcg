@@ -1,10 +1,12 @@
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],phaseIcons=['coin','cards','flag','mount','eye','combat','sun'];
-let cfg,it,P,hist=[],sound=true,audioCtx,cache=new Map(),saved=true,saveKey='lotr-solo-v08',modal=$('#modal'),app=$('#app'),tip=$('#tip'),draft,delay;
+let cfg,it,P,hist=[],sound=true,audioCtx,cache=new Map(),saved=true,modal=$('#modal'),app=$('#app'),tip=$('#tip'),draft,delay;
 const label=c=>types[c.type]||c.type, total=()=>sum(heroes(),h=>h.r), attr=s=>(''+s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;'),
 stage=()=>S.q-[118,122,125,O.raid,B.dark][S.sc]+1-(S.q===121?1:0),roman=()=>['I','II','III','IV'][stage()-1],
 storeCard=c=>{cache.set(c.u,c);return c.u},
-optionFor=c=>P?.opts.findIndex(o=>o.c===c)??-1;
+optionFor=c=>c?.handFace
+ ?(P?.opts[c.handFace.option]?.c?.u===c.u&&(!duoPlaying||P.p===seenBy)?c.handFace.option:-1)
+ :P?.opts.findIndex(o=>o.c===c)??-1;
 function btn(act,txt,cls='',title=''){return `<button class="${cls}" data-act="${act}" ${title?'title="'+attr(title)+'" aria-label="'+attr(title)+'"':''}>${txt}</button>`}
 function util(a,i,t){return btn(a,icon(i),'util',t)}
 
@@ -82,7 +84,7 @@ function explainStats(c){
  return lines.length?`<div class="whyStats"><div class="cap">Mengapa angkanya berubah?</div>${lines.map(t=>'<p>'+t+'</p>').join('')}</div>`:''
 }
 function header(){
- return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.5.3 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
+ return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.5.4 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
 }
 function stats(c){
  let stat=(i,v,t)=>stat9(c,i,v,t),v='';
@@ -96,13 +98,12 @@ function stats(c){
 function colour(c){return c.sphere||({Enemy:'red',Location:'green',Treachery:'red'}[c.type]||'Neutral')}
 function cardSlope(c,hand){
  if(!hand)return '';
- const cards=duoPlaying?coop.seat(seenBy).hand:S.hand;
- const offset=cards.indexOf(c)-(cards.length-1)/2;
- const tilt=offset/Math.max(3,(cards.length-1)/2);
+ const offset=c.index-(c.count-1)/2;
+ const tilt=offset/Math.max(3,(c.count-1)/2);
  return ' style="--fan:'+(tilt*4).toFixed(2)+'deg;--lift:'+(tilt*tilt*7-4).toFixed(2)+'px"'
 }
 function tile(c,hand=false){
- let selected=P?.sel?.includes(c),lit=optionFor(c)>=0,host=c.a.some(k=>optionFor(k)>=0);
+ let selected=c.handFace?.selected??P?.sel?.includes(c),lit=optionFor(c)>=0,host=c.a.some(k=>optionFor(k)>=0);
  let badge=c.type==='Hero'?c.r:hand?c.cost:effectiveCost(c),mid=c.type==='Hero'?(heroMarks[c.i]||'star'):trait(c,'Spider')?'spider':emblem(c.type);
  let tags=[hand&&P&&['window','action'].includes(P.mode)?handPriceTag(c):'',caveChiefSafe(c)?'Tak bisa dilukai':c.b.noCombat?'Luka tempur batal':c.b.zero?'Kontribusi 0':'',c.eng||duoPlaying&&S.fight.includes(c)?'Terlibat':'',S.loc===c?'Aktif':'',c.q?'Misi':'',c.t?'Lelah':'',c.temp?'Sementara':'',c.guard?'Dijaga':'',c.sh.length?'Bayangan ×'+c.sh.length:'',c.i===81&&c.r?'+'+c.r*2:'',has(c,32)||(duoPlaying?c.b.feint!=null&&c.b.feint===c.ctrl:c.b.feint)?'Terjerat':''].filter(Boolean);
  return `<button data-u="${storeCard(c)}"${cardSlope(c,hand)} data-act="c${c.u}" aria-label="${attr(cardLabel9(c,hand,tags,selected,lit||host))}" class="card face8 artNo${artIndex(c)} type${c.type} ${c.d?"wounded":""} ${c.q?"onQuest":""} ${colour(c)} ${lit||host?'lit':''} ${selected?'picked':''} ${c.t?'spent':''} ${P?.enemy===c||S.attacking===c?'marked':''}">${edgeMesh}${portrait(c)}${frame}
@@ -162,13 +163,13 @@ function paint(animate=true){
  hideTip();modal.close();cache.clear();
  let old={};$$('.rail').forEach(el=>old[el.id]=el.scrollLeft);
  let before={},oldCards={};$$('[data-u]').forEach(el=>{before[el.dataset.u]=el.getBoundingClientRect();oldCards[el.dataset.u]=el.cloneNode(true)});
- let f=field(),n=S.hand.length;
+ let f=field(),hand=handTiles(visibleCards()),n=hand.length;
  app.innerHTML=header()+whyStrip()+`<main>
  <div class="lane upper">${questBox()}<div class="zone">${heading('Area ancaman','eye',danger())}${f.length?row(f):'<div class="empty">Area aman</div>'}</div>${pile(true)}</div>
  <div class="divider"><i></i>◆<i></i></div>
  <div class="lane lower">${dial()}<div class="zone">${heading('Persekutuan','coin',total())}${row(S.team)}</div>${pile(false)}</div></main>
  <footer><div class="grip"><div class="handtop"><div>${icon('cards')} Kartu tangan <b>${n}</b></div><span>${deckTitle(cfg)} &nbsp; · &nbsp; ${S.easy?'Mudah':'Standar'}</span>${S.end?btn('end','Hasil permainan','undobtn'):tutorialActive()?btn('advise',icon('book')+' Alur ronde','coachbtn'):coachButton12()}${hist.length?btn('undo',icon('undo')+'Urungkan','undobtn'):''}</div>
- ${n?row(S.hand,true):'<div class="empty">Tangan kosong</div>'}</div>${S.end?resultPanel():controls()}</footer>`;
+ ${n?row(hand,true):'<div class="empty">Tangan kosong</div>'}</div>${S.end?resultPanel():controls()}</footer>`;
  $$('.rail').forEach(el=>{el.scrollLeft=old[el.id]||0;let a=el.querySelector('.lit');if(a&&a.getBoundingClientRect().left>el.getBoundingClientRect().right-10)el.scrollLeft=a.offsetLeft-el.offsetLeft-16});
  if(S.end)endPage();
  else if(P.mode==='target'&&P.opts.some(o=>o.c&&!$('[data-u="'+o.c.u+'"]'))||P.mode==='list'&&P.opts.length>2)optionsPage();
@@ -215,8 +216,6 @@ function effects(before,oldCards){if(!prefs.motion)return;
  }
 }
 
-// The campaign library is independent of both the deck library and solo saves.
-const journeyPrefix='lotr-solo-v08-camp-';
 let rest=null,editRest=false,restDraft=null;
 const partyNames=ids=>ids.map(i=>C[i]?.name||'Kosong').join(' · ');
 function sourceText(i){
@@ -227,39 +226,12 @@ function sourceText(i){
  ${src.shadow?`<p class="shadowSource">${attr(src.shadow)}</p>`:''}${src.flavor?`<p><em>${attr(src.flavor)}</em></p>`:''}${src.illustrator?`<small>Ilustrasi · ${attr(src.illustrator)}</small>`:''}</div>
  ${src.clarify?`<aside>Bagian yang hilang dari salinan · ${attr(src.clarify)}</aside>`:''}</details>`
 }
-function campaignCopies(){
- let a=[];
- try{for(let i=0;i<localStorage.length;i++){
- let key=localStorage.key(i);if(!key.startsWith(journeyPrefix))continue;
- try{let v=JSON.parse(localStorage.getItem(key));if(v?.cfg?.camp?.id&&key===journeyPrefix+v.cfg.camp.id&&Array.isArray(v.hist))a.push(v)}catch{}
- }}catch{}
- return a.sort((x,y)=>y.time-x.time)
-}
-function save(){
- let active=cfg?.camp?.id,session={cfg,hist,rules:rulesFor(cfg),sound,time:Date.now(),round:S.round,phase:S.phase,win:S.end?.win??null};
- try{
- if(!duoPlaying)localStorage.removeItem('lotr08-active');if(active){
- const bookmark={...session,rangerGift:S.end?.win&&S.paths?.high<40?(cfg.camp.origin||active):undefined,reward:!!(S.end?.win&&(cfg.camp.full?S.sc===4&&cfg.camp.reward:S.sc===2&&(S.team.some(by(131))||S.mendor))),time:Date.now(),round:S.round,phase:S.phase,rest,editor:editRest?restDraft:null,outcome:S.end?.win===true?'won':S.end?'lost':'playing'};
- localStorage.setItem(journeyPrefix+active,JSON.stringify(bookmark));
- localStorage.setItem('lotr09-current-campaign',active)
- }else if(cfg){
-  const older=read8(saveKey);
-  if(!cfg.lesson&&older?.cfg?.lesson&&!read8(practiceKey+'1'))localStorage.setItem(practiceKey+'1',JSON.stringify(older));
-  localStorage.setItem(soloSlot(cfg),JSON.stringify(session));
-  if(!cfg.lesson)localStorage.removeItem('lotr09-current-campaign')
- }
- saved=true
- }catch{saved=false}
-}
 function resumeStory(file){
  if(!file?.cfg)throw Error('Sesi tidak ditemukan.');
  if(file.cfg.camp&&!file.cfg.camp.id)throw Error('Jurnal kampanye tidak lengkap.');
- sound=prefs.sound;rest=null;editRest=false;restDraft=null;
  if(file.rest){
- cfg=file.cfg;markSession(cfg,file);hist=file.hist;it=game(cfg);P=it.next().value;
- P=replayChoices(it,P,hist);
- checkRestoredGame(file);
- rest=file.rest;showRest(false);
+ displaySession(prepareSession(file.cfg,file.hist,file),file);
+ sound=prefs.sound;rest=structuredClone(file.rest);showRest(false);
  if(file.editor&&rest.sc<campaignEnd(rest.camp)){openRestEditor(file.editor);ed.dirty=true}
  save();return
  }
@@ -437,10 +409,10 @@ function play(k){
  if(!P?.opts[k])return;
  resolveWithScenes(()=>{S.fx=[];let r=it.respond(0,k);hist.push(k);P=r.value;save();paint()})
 }
-function start(config,history=[],bookmark=null){forgetScenes();duoPlaying=false;try{localStorage.removeItem('lotr08-active')}catch{}rest=null;editRest=false;restDraft=null;document.body.classList.remove('camping','editing');
- dismissSetup();cfg={...config,explain:true};markSession(cfg,bookmark);hist=history;it=game(cfg);P=it.next().value;
- P=replayChoices(it,P,hist);
- checkRestoredGame(bookmark);
+function start(config,history=[],bookmark=null){
+ displaySession(prepareSession({...config,explain:true},history,bookmark),bookmark);
+ if(bookmark?.hist)sound=prefs.sound;
+ dismissSetup();
  save();paint(!history.length);if(bookmark?.hist&&!S.end)showRecovery12()
 }
 function popup(title,content,cls=''){
@@ -461,8 +433,8 @@ function combo(c){
  if(c.i===53&&heroes().some(by(4)))return 'Legolas bisa memberi 3 kemajuan jika serangannya membunuh musuh dengan pedang ini.';
  if(c.i===71)return 'Setelah ikut misi atau bertahan, pahlawan bisa siap lagi untuk menyerang.';
  if(c.i===13)return 'Sisakan Faramir saat memilih peserta. Gunakan kemampuannya setelah kartu pertemuan terbuka untuk menambah tekad seluruh tim.';
- if(c.i===24&&S.hand.includes(c)){const list=targets(c);if(list?.length)return 'Sneak Attack bisa memanggil '+list.map(x=>x.name).join(', ')+' sampai akhir fase.';}
- if(c.i===72&&S.hand.some(by(24)))return 'Gunakan Sneak Attack untuk memanggil Gandalf dengan 1 bekal dan mengembalikannya pada akhir fase.';
+ if(c.i===24&&inHand12(c)){const list=handPlan12(c)?.targets;if(list?.length)return 'Sneak Attack bisa memanggil '+list.map(x=>x.name).join(', ')+' sampai akhir fase.';}
+ if(c.i===72&&visibleCards().some(by(24)))return 'Gunakan Sneak Attack untuk memanggil Gandalf dengan 1 bekal dan mengembalikannya pada akhir fase.';
  if([0,1].includes(c.i)&&S.team.some(by(0))&&S.team.some(by(1)))return 'Kirim Théodred dan Aragorn bersama. Berikan bekal Théodred kepada Aragorn agar ia bisa siap lagi.';
  if(c.i===20&&S.team.some(by(0)))return 'Aragorn juga akan mendapat ikon Spirit.';
  if(c.i===19)return 'Gunakan kemampuan kartu ini tiap ronde. Pemakainya juga mendapat bonus pertahanan dari For Gondor!';
@@ -484,7 +456,9 @@ function details(c,full=false){
  ${full?'<small>'+c.traits.join(' · ')+'</small>':''}</div>`
 }
 function detailPage(c){
- let k=optionFor(c),hand=S.hand.includes(c),plan=handPlan12(c),actions='';
+ const hand=inHand12(c);
+ if(c.handFace&&!hand)return;
+ let k=optionFor(c),plan=hand?handPlan12(c):null,actions='';
  if(k>=0)actions=btn('o'+k,(P.mode==='window'?(hand?'Mainkan · '+paymentLabel(plan?.q??cardPayment(c)):'Gunakan kemampuan'):'Pilih kartu')+icon('next'),'primary');
  else if(plan?.reason)actions='<p>'+attr(plan.reason)+'</p>';
  if(P?.ab)for(let a of c.a)if(P.ab.includes(a))actions+=btn('o'+optionFor(a),'Gunakan '+a.name,'primary');
@@ -496,7 +470,7 @@ function hover(el,x,y){
  let c=cache.get(+el.dataset.u);if(!c)return;
  $$('.linked').forEach(t=>t.classList.remove('linked'));
  const plan=handPlan12(c);
- let related=plan?.reason||optionFor(c)>=0&&P.mode==='target'?[]:c.i===55?heroes().filter(h=>trait(h,'Dwarf')):c.i===53?heroes().filter(by(4)):c.i===54?heroes().filter(by(3)):c.i===20?heroes().filter(by(0)):c.i===72?S.hand.filter(by(24)):c.i===15?locations():[0,1].includes(c.i)?S.team.filter(k=>[0,1].includes(k.i)&&k!==c):plan?.targets||[];
+ let related=plan?.reason||optionFor(c)>=0&&P.mode==='target'?[]:c.i===55?heroes().filter(h=>trait(h,'Dwarf')):c.i===53?heroes().filter(by(4)):c.i===54?heroes().filter(by(3)):c.i===20?heroes().filter(by(0)):c.i===72?visibleCards().filter(by(24)):c.i===15?locations():[0,1].includes(c.i)?S.team.filter(k=>[0,1].includes(k.i)&&k!==c):plan?.targets||[];
  related.forEach(h=>$('[data-u="'+h.u+'"]')?.classList.add('linked'));
  delay=setTimeout(()=>{
  if(!el.isConnected)return;
@@ -727,7 +701,7 @@ function dismissSetup(){
 function caps(n,label){return `<span class="num">${n}</span> ${label}`}
 function setupNav(){
  let {step,ids}=buildState;
- return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.5.3 UJI</small></div></div>
+ return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.5.4 UJI</small></div></div>
  <div class="trail" aria-label="Tahap persiapan">${['Pahlawan','Skenario','Dek'].map((s,i)=>`<button data-act="step${i}" class="${i===step?'active':i<step?'finished':''}" ${ids.length<3&&i?'disabled':''} ${i===step?'aria-current="step"':''}>${caps(i<step?icon('check'):i+1,s)}</button>`).join('<i></i>')}</div>
  <div class="toptools">${util("v8-home","home8","Menu utama")}${btn("co-home",icon("swap")+"Kooperatif · 2–4 pemain","dbGold coEntry")}${cfg?btn('returnTable',icon('undo')+'Lanjutkan','quiet','Kembali ke permainan yang sedang berlangsung'):btn('trainIntro',icon('book')+'Latihan','quiet','Latihan satu ronde')}${util('setupHelp','info','Cara bermain')}</div></div>`
 }
@@ -1216,55 +1190,4 @@ function dbAction(a){
  if(modal.open)dbDetail(i);
  }
  }catch(e){dbError(e)}
-}
-
-
-
-// Store decisions, never executable state or pre-rendered journal entries.
-function encodeChapter(cfg,hist,rules=rulesFor(cfg)){
- return {...([11,12,13,14,15].includes(rules)?{rules}:{}),heroes:[...heroSet(cfg)],list:[...listFor(cfg)],name:cfg.customName||'Dek rombongan',seed:cfg.seed,attempt:cfg.attempt||1,detail:!!cfg.detail,include:cfg.camp.include!==false,hist:[...hist]}
-}
-function encodeCampaign(file){
- const c=file.cfg.camp,r=file.rest;
- return {format:'lotr-campaign-06',...(typeof c.lorien==='boolean'?{lorien:c.lorien}:{}),...(typeof c.durin==='boolean'?{durin:c.durin}:{}),easy:!!file.cfg.easy,legacy:!!c.legacy,...(c.legacyFrom?{legacyFrom:c.legacyFrom}:{}),...(c.mini?{mini:true,origin:c.origin||c.id}:c.full?{full:true,origin:c.origin||c.id}:{}),...(c.rangerFrom?{ranger:true,rangerFrom:c.rangerFrom}:{}),
- chapters:[...(c.history||[]),encodeChapter(file.cfg,file.hist,file.rules??null)],
- prep:r?{ids:r.ids,list:r.list,name:r.name,include:r.camp.include!==false,editor:file.editor}:null}
-}
-function exportStory(file){return downloadJournal(file)}
-function readCampaign(x){
- const last=S;let conf,between=null,editor=null,choices;
- const check=v=>{if(!v)throw Error('Data kampanye tidak valid atau berbeda versi.')};
- function readDeck(ids,d){
- check(d&&typeof d.name==='string'&&d.name.length<=100);
- deckStatus(ids,d.list);return {list:[...d.list],name:d.name}
- }
- function changeParty(r,d){
- check(Array.isArray(d.heroes)&&d.heroes.length===3);
- for(let j=0;j<3;j++)if(d.heroes[j]!==r.ids[j])chooseMember(r,j,d.heroes[j]);
- Object.assign(r,readDeck(r.base,d));r.camp.include=d.include!==false
- }
- try{
- check(x?.format==='lotr-campaign-06'&&Array.isArray(x.chapters)&&x.chapters.length>=1&&!(x.mini&&x.full)&&x.chapters.length<=campaignLength(x));
- check(!x.origin||jId(x.origin));check(!x.rangerFrom||jId(x.rangerFrom));check(x.legacyFrom==null||jId(x.legacyFrom));
- let id=chronicleId();
- for(const [sc,d] of x.chapters.entries()){
- check([undefined,11,12,13,14,15].includes(d.rules));validateHeroes(d.heroes);check(Number.isInteger(d.seed)&&d.seed>=0&&d.seed<4294967296);
- check(Array.isArray(d.hist)&&d.hist.length<=10000&&Number.isSafeInteger(d.attempt)&&d.attempt>0);
- if(!sc)conf=setupRoster({sc:x.mini?3:0,seed:d.seed,easy:!!x.easy,build:'custom',party:d.heroes,camp:{...freshCamp(d.heroes,id,!x.mini&&!!x.legacy),...(typeof x.lorien==='boolean'?{lorien:x.lorien}:{}),...(typeof x.durin==='boolean'?{durin:x.durin}:{}),...(x.legacyFrom?{legacyFrom:x.legacyFrom}:{}),...(x.mini||x.full?{...(x.mini?{mini:true}:{full:true}),origin:typeof x.origin==='string'?x.origin:id}:{}),rangerFrom:x.ranger&&typeof x.rangerFrom==='string'?x.rangerFrom:undefined},list:readDeck(d.heroes,d).list,customName:d.name});
- else{changeParty(between,d);conf=nextConfig(between,d.seed)}
- Object.assign(conf,{explain:true,detail:!!d.detail,attempt:d.attempt});
- choices=d.hist;markSession(conf,d);
- let sim=game(conf),p=sim.next();
- for(let k of choices){check(Number.isInteger(k)&&!p.done&&p.value.opts[k]);S.fx=[];p=sim.next(k)}
- between=null;
- if(sc+1<x.chapters.length||x.prep){
- check(S.end?.win);between=conclude();between.camp.history=[...(conf.camp.history||[]),encodeChapter(conf,choices)]
- }
- }
- if(x.prep&&between.sc<campaignEnd(between.camp)){
- changeParty(between,{...x.prep,heroes:x.prep.ids});
- if(x.prep.editor){validateHeroes(between.ids);editor=readDeck(between.ids,x.prep.editor)}
- }
- return {cfg:conf,hist:choices,rules:x.chapters.at(-1).rules,rest:between,editor,sound}
- }finally{S=last}
 }

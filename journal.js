@@ -87,62 +87,55 @@ function jSeats(rows,n,prep=false){
  journalCheck(pool132.distinct(seats.flatMap(s=>s.ids).filter(i=>i!==null)),'Pahlawan ganda.');
  return seats
 }
-function jPrep(config,x){
- const n=config.seats.length,camp=coop.summary();
+function jPrep(config,x,state){
+ const n=config.seats.length,camp=coop.summary(state);
  journalCheck(x.sc===config.sc+1&&x.sc<campaignEnd(camp)&&jNum(x.first,n-1));
  const rows=jSeats(x.seats,n,true);
  // Rebuild the transition, including automatic replacements when no spare hero exists.
- lobby={...structuredClone(config),camp,campaign:true,previous:config.seats.map(s=>s.ids.slice()),
+ const group={...structuredClone(config),camp,campaign:true,previous:config.seats.map(s=>s.ids.slice()),
   sc:x.sc,detail:!!x.detail,first:x.first,focus:jNum(x.focus,n-1)?x.focus:0};
- if(camp.mini)lobby.mini=true;
- if(camp.full)lobby.full=true;
- for(const s of lobby.seats){s.auto=false;s.ids=s.ids.map(i=>camp.fallen.includes(i)?null:i)}
- reserveFallback();
+ if(camp.mini)group.mini=true;
+ if(camp.full)group.full=true;
+ for(const s of group.seats){s.auto=false;s.ids=s.ids.map(i=>camp.fallen.includes(i)?null:i)}
+ reserveFallback(group);
  for(const missing of [true,false])for(const [p,s] of rows.entries())for(const [j,i] of s.ids.entries()){
-  const old=lobby.seats[p].ids[j];
+  const old=group.seats[p].ids[j];
   if((old===null)!==missing||old===i)continue;
-  journalCheck(i!==null&&legalHero(p,j,i),'Penggantian pahlawan tidak sesuai dengan jurnal.');
-  lobby.seats[p].ids[j]=i;reserveFallback()
+  journalCheck(i!==null&&legalHero(p,j,i,group),'Penggantian pahlawan tidak sesuai dengan jurnal.');
+  group.seats[p].ids[j]=i;reserveFallback(group)
  }
- for(const [p,s] of rows.entries())journalCheck(String(lobby.seats[p].ids)===String(s.ids));
- lobby.seats=rows;
- return lobby
+ for(const [p,s] of rows.entries())journalCheck(String(group.seats[p].ids)===String(s.ids));
+ group.seats=rows;
+ return group
 }
 function unpackJournal(x){
- const prev={S,P,lobby};
- try{
-  const old=x?.format==='lotr-campaign-06';
-  journalCheck(old||x?.format===journalFormat,'Format jurnal tidak didukung.');
-  if(!old)journalCheck(x.payload&&journalCode(x.payload)===x.check,'Berkas berubah atau rusak. Gunakan salinan yang utuh.');
-  const box=old?{kind:'solo',data:x}:x.payload,d=box.data;
-  let f;
-  if(box.kind==='coop'){
-   const c=d.config,n=c.seats.length,id=chronicleId();
-   journalCheck(jNum(n,4,2)&&jNum(c.first,n-1)&&jNum(c.seed,4294967295)&&typeof c.easy==='boolean'
-    &&jArray(d.hist,k=>jNum(k),30000)&&[undefined,11,12,13,14,15].includes(d.rules));
-   const camp=jCamp(c.camp,c.sc,n,id),seats=jSeats(c.seats,n);
-   journalCheck(!seats.some(s=>s.ids.some(i=>pool132.has(camp.fallen,i))),'Pahlawan gugur ada di meja.');
-   const config={id,seats,first:c.first,sc:c.sc,easy:c.easy,detail:!!c.detail,seed:c.seed,camp};
-   f={config,hist:d.hist,rules:d.rules};
-   markSession(config,f);
-   const it=coop.game(config);
-   P=replayChoices(it,it.next().value,d.hist);
-   if(d.prep)f.prep=jPrep(config,d.prep);
-   if(S.end?.win&&S.sc+1===campaignEnd(camp))f.completed=coop.summary()
-  }else{
-   journalCheck(box.kind==='solo');
-   f=readCampaign(d);
-   const it=game(f.cfg);
-   P=replayChoices(it,it.next().value,f.hist)
-  }
-  if(!old){
-   journalCheck((box.round===undefined||jNum(box.round,10000,1))&&(box.phase===undefined||jNum(box.phase,6))&&[undefined,null,true,false].includes(box.win),'Penanda ronde, fase, atau hasil tidak lengkap.');
-   checkRestoredGame(box)
-  }
-  f.win=S.end?.win??null;f.round=S.round;f.phase=S.phase;
-  checkRestoredGame(f);
-  return {...f,copy:true,time:Date.now()}
- }finally{S=prev.S;P=prev.P;lobby=prev.lobby}
+ const old=x?.format==='lotr-campaign-06';
+ journalCheck(old||x?.format===journalFormat,'Format jurnal tidak didukung.');
+ if(!old)journalCheck(x.payload&&journalCode(x.payload)===x.check,'Berkas berubah atau rusak. Gunakan salinan yang utuh.');
+ const box=old?{kind:'solo',data:x}:x.payload,d=box.data;
+ let f,state;
+ if(box.kind==='coop'){
+  const c=d.config,n=c.seats.length,id=chronicleId();
+  journalCheck(jNum(n,4,2)&&jNum(c.first,n-1)&&jNum(c.seed,4294967295)&&typeof c.easy==='boolean'
+   &&jArray(d.hist,k=>jNum(k),30000)&&[undefined,11,12,13,14,15].includes(d.rules));
+  const camp=jCamp(c.camp,c.sc,n,id),seats=jSeats(c.seats,n);
+  journalCheck(!seats.some(s=>s.ids.some(i=>pool132.has(camp.fallen,i))),'Pahlawan gugur ada di meja.');
+  const config={id,seats,first:c.first,sc:c.sc,easy:c.easy,detail:!!c.detail,seed:c.seed,camp};
+  const replay=prepareSession(config,d.hist,d);
+  state=replay.state;
+  f={config:replay.config,hist:replay.history,rules:d.rules};
+  if(d.prep)f.prep=jPrep(config,d.prep,state);
+  if(state.end?.win&&state.sc+1===campaignEnd(camp))f.completed=coop.summary(state)
+ }else{
+  journalCheck(box.kind==='solo');
+  ({file:f,state}=rebuildCampaign(d))
+ }
+ if(!old){
+  journalCheck((box.round===undefined||jNum(box.round,10000,1))&&(box.phase===undefined||jNum(box.phase,6))&&[undefined,null,true,false].includes(box.win),'Penanda ronde, fase, atau hasil tidak lengkap.');
+  engineCore.verifyPosition(state,box)
+ }
+ engineCore.verifyPosition(state,f);
+ return {...f,win:state.end?.win??null,round:state.round,phase:state.phase,copy:true,time:Date.now()}
 }
 let journalPending=null;
 function confirmJournal(file){
@@ -171,3 +164,51 @@ document.addEventListener('change',async e=>{
   confirmJournal(unpackJournal(JSON.parse(raw)))
  }catch(err){popup('Periksa berkas kampanye','<p>'+attr(err instanceof SyntaxError?'Berkas JSON tidak terbaca.':err.message)+'</p><p>Simpanan yang ada tetap utuh.</p>'+btn('v8-files','Kembali','choice'))}
 })
+
+// Store decisions, never executable state or pre-rendered journal entries.
+function encodeChapter(cfg,hist,rules=rulesFor(cfg)){
+ return {...([11,12,13,14,15].includes(rules)?{rules}:{}),heroes:[...heroSet(cfg)],list:[...listFor(cfg)],name:cfg.customName||'Dek rombongan',seed:cfg.seed,attempt:cfg.attempt||1,detail:!!cfg.detail,include:cfg.camp.include!==false,hist:[...hist]}
+}
+function encodeCampaign(file){
+ const c=file.cfg.camp,r=file.rest;
+ return {format:'lotr-campaign-06',...(typeof c.lorien==='boolean'?{lorien:c.lorien}:{}),...(typeof c.durin==='boolean'?{durin:c.durin}:{}),easy:!!file.cfg.easy,legacy:!!c.legacy,...(c.legacyFrom?{legacyFrom:c.legacyFrom}:{}),...(c.mini?{mini:true,origin:c.origin||c.id}:c.full?{full:true,origin:c.origin||c.id}:{}),...(c.rangerFrom?{ranger:true,rangerFrom:c.rangerFrom}:{}),
+ chapters:[...(c.history||[]),encodeChapter(file.cfg,file.hist,file.rules??null)],
+ prep:r?{ids:r.ids,list:r.list,name:r.name,include:r.camp.include!==false,editor:file.editor}:null}
+}
+function exportStory(file){return downloadJournal(file)}
+function readCampaign(x){return rebuildCampaign(x).file}
+function rebuildCampaign(x){
+ let conf,between=null,editor=null,choices,state;
+ const check=v=>{if(!v)throw Error('Data kampanye tidak valid atau berbeda versi.')};
+ function readDeck(ids,d){
+ check(d&&typeof d.name==='string'&&d.name.length<=100);
+ deckStatus(ids,d.list);return {list:[...d.list],name:d.name}
+ }
+ function changeParty(r,d){
+ check(Array.isArray(d.heroes)&&d.heroes.length===3);
+ for(let j=0;j<3;j++)if(d.heroes[j]!==r.ids[j])chooseMember(r,j,d.heroes[j]);
+ Object.assign(r,readDeck(r.base,d));r.camp.include=d.include!==false
+ }
+ check(x?.format==='lotr-campaign-06'&&Array.isArray(x.chapters)&&x.chapters.length>=1&&!(x.mini&&x.full)&&x.chapters.length<=campaignLength(x));
+ check(!x.origin||jId(x.origin));check(!x.rangerFrom||jId(x.rangerFrom));check(x.legacyFrom==null||jId(x.legacyFrom));
+ let id=chronicleId();
+ for(const [sc,d] of x.chapters.entries()){
+ check([undefined,11,12,13,14,15].includes(d.rules));validateHeroes(d.heroes);check(Number.isInteger(d.seed)&&d.seed>=0&&d.seed<4294967296);
+ check(Array.isArray(d.hist)&&d.hist.length<=10000&&Number.isSafeInteger(d.attempt)&&d.attempt>0);
+ if(!sc)conf=setupRoster({sc:x.mini?3:0,seed:d.seed,easy:!!x.easy,build:'custom',party:d.heroes,camp:{...freshCamp(d.heroes,id,!x.mini&&!!x.legacy),...(typeof x.lorien==='boolean'?{lorien:x.lorien}:{}),...(typeof x.durin==='boolean'?{durin:x.durin}:{}),...(x.legacyFrom?{legacyFrom:x.legacyFrom}:{}),...(x.mini||x.full?{...(x.mini?{mini:true}:{full:true}),origin:typeof x.origin==='string'?x.origin:id}:{}),rangerFrom:x.ranger&&typeof x.rangerFrom==='string'?x.rangerFrom:undefined},list:readDeck(d.heroes,d).list,customName:d.name});
+ else{changeParty(between,d);conf=nextConfig(between,d.seed)}
+ Object.assign(conf,{explain:true,detail:!!d.detail,attempt:d.attempt});
+ choices=d.hist;
+ const replay=prepareSession(conf,choices,d);
+ state=replay.state;conf=replay.config;
+ between=null;
+ if(sc+1<x.chapters.length||x.prep){
+ check(state.end?.win);between=conclude(state);between.camp.history=[...(conf.camp.history||[]),encodeChapter(conf,choices)]
+ }
+ }
+ if(x.prep&&between.sc<campaignEnd(between.camp)){
+ changeParty(between,{...x.prep,heroes:x.prep.ids});
+ if(x.prep.editor){validateHeroes(between.ids);editor=readDeck(between.ids,x.prep.editor)}
+ }
+ return {state,file:{cfg:conf,hist:[...choices],rules:x.chapters.at(-1).rules,rest:between,editor,sound}}
+}

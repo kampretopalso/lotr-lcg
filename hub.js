@@ -5,7 +5,6 @@ save8:'M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1ZM12 6v15M7 3v9l1.5-1.5L10 12V4',
 settings8:'M3 6h10m4 0h4M3 12h3m4 0h11M3 18h9m4 0h5M13 6l2-2 2 2-2 2ZM6 12l2-2 2 2-2 2ZM12 18l2-2 2 2-2 2Z',
 exit8:'M13 4H4v16h9M9 12h13m-5-5 5 5-5 5',
 });
-const read8=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const defaults8={sfx:true,sound:true,volume:45,motion:true,contrast:false,big:false,music:true,ambience:true,depth:true,forecast:true};
 let prefs={...defaults8,...read8('lotr08-options')},saveRows=[],inHub=false;
 // Reprints share an effect ID, but retain their own art and source text.
@@ -61,7 +60,7 @@ function snapshot8(){
  archive8('Salinan ronde '+S.round+' tersimpan. Memuat salinan tidak mengubah salinan asal.')
 }
 function clear8(){forgetScenes();
- inHub=false;resetView();document.body.classList.remove('title8','settingUp','dlobby','dplaying','editing','camping');selecting=true;duoPlaying=false;duoEdit=null;cfg=null;coConfig=null;seenBy=null;S=null;P=null;it=null;rest=null;editRest=false
+ inHub=false;resetView();document.body.classList.remove('title8','settingUp','dlobby','dplaying','editing','camping');selecting=true;duoPlaying=false;duoEdit=null;cfg=null;coConfig=null;seenBy=null;coPrev.clear();coIt=null;coHist=[];S=null;P=null;it=null;hist=[];rest=null;editRest=false;restDraft=null
 }
 function load8(i){
  const file=structuredClone(saveRows[i]);
@@ -78,11 +77,9 @@ function load8(i){
     if(file.rest)file.rest.camp.id=id;
    }
   }
-  clear8();
   if(file.config)duoLoad(file);
   else resumeStory(file)
  }catch(e){
-  main8();
   archive8('Sesi tidak bisa dimuat. '+attr(e.message))
  }
 }
@@ -209,6 +206,6 @@ function main8(){
  <nav>${entries.map(([a,i,t])=>btn('v8-'+a,icon(i)+'<span>'+t+'</span>'+icon('next'),'mainItem8')).join('')}</nav>
  <div class="homeExtras">${btn('v8-train',icon('book')+' Latihan satu ronde','practice8')+btn('v8-gallery',icon('cards')+' Koleksi kartu','practice8')}</div>
  </section>
- <footer><span>Core Set · The Dark of Mirkwood · Dwarves of Durin · Elves of Lórien</span><span>V1.5.3 UJI &nbsp; · &nbsp; 1–4 pemain</span></footer>
+ <footer><span>Core Set · The Dark of Mirkwood · Dwarves of Durin · Elves of Lórien</span><span>V1.5.4 UJI &nbsp; · &nbsp; 1–4 pemain</span></footer>
  </main>`
 }

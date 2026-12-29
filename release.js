@@ -10,34 +10,6 @@ function resultPanel(){
  btn('end','Lihat hasil','primary')+btn('v8-home','Menu utama','secondary')+'</div></section>'
 }
 
-// Keep old v0.8 keys readable. One slot per training table, independent of real games.
-const practiceKey='lotr09-practice-';
-const soloSlot=c=>c.lesson?practiceKey+'1':c.sc===3?'lotr-oath-solo':c.sc===4?'lotr-caves-solo':saveKey;
-const coopSlot=c=>c.lesson8?practiceKey+c.seats.length:duoKey+c.id;
-function practiceFile(f){return !!(f.cfg?.lesson||f.config?.lesson8)}
-function archiveRows(){
- const solo=read8(saveKey),rows=[...duoList(),...campaignCopies()];
- if(solo?.cfg&&!solo.cfg.camp)rows.push(solo);
- const oath=read8('lotr-oath-solo');if(oath?.cfg?.sc===3)rows.push(oath);
- const caves=read8('lotr-caves-solo');if(caves?.cfg?.sc===4)rows.push(caves);
- for(const n of [1,2,3,4]){
-  const f=read8(practiceKey+n);
-  if(!f||!practiceFile(f))continue;
-  // Do not duplicate a legacy lesson that has been resumed in its new slot.
-  const old=rows.findIndex(r=>practiceFile(r)&&(n===1?r.cfg?.lesson:r.config?.id===f.config?.id));
-  if(old!==-1)rows.splice(old,1);
-  rows.push(f)
- }
- try{
-  for(let j=0;j<localStorage.length;j++){
-   const key=localStorage.key(j);
-   if(key?.startsWith('lotr08-copy-')){
-    const f=read8(key);if(f?.cfg||f?.config)rows.push(f)
-   }
-  }
- }catch{}
- return rows.sort((a,b)=>b.time-a.time||Number(!!b.copy)-Number(!!a.copy))
-}
 function archiveGroup(lesson){
  const cards=[];
  saveRows.forEach((file,index)=>{
@@ -68,32 +40,19 @@ function archiveGroup(lesson){
  return '<h3 class="group9">'+(lesson?'Latihan':'Permainan')+'</h3>'+cards.join('')
 }
 
-// Old slots may omit one or more checkpoints. Verify recorded values before writing anything back.
-function checkRestoredGame(file){
- if(!file)return;
- const outcome=S.end?(S.end.win?'won':'lost'):'playing';
- const drift=(file.outcome!=null&&file.outcome!==outcome)||
-  (file.round!=null&&file.round!==S.round)||
-  (file.phase!=null&&file.phase!==S.phase)||
-  ('win' in file&&file.win!==(S.end?.win??null));
- if(drift)throw Error('Ronde, fase, atau hasil tidak cocok dengan riwayat pilihan. Simpanan asli tetap ada.');
- const between=file.prep||file.rest;
- if(between&&(!S.end?.win||between.sc!==S.sc+1)){
-  throw Error('Progres kampanye tidak cocok dengan bab yang dimenangkan.')
+// A restored decision gets an explanation only after the player opens it.
+function displaySession(prepared,bookmark){
+ clear8();
+ S=prepared.state;P=prepared.prompt;
+ if(prepared.config.seats){
+  coConfig=prepared.config;coHist=prepared.history;coIt=prepared.session
+ }else{
+  cfg=prepared.config;hist=prepared.history;it=prepared.session
  }
- if(Array.isArray(file.hist)){
+ if(Array.isArray(bookmark?.hist)){
   resumed12.add(S);
   if(P&&!S.end)resumed12.add(P)
  }
-}
-function replayChoices(iterator,prompt,history){
- if(!Array.isArray(history))throw Error('Riwayat pilihan tidak lengkap.');
- for(const [i,k] of history.entries()){
-  if(!Number.isInteger(k)||!prompt?.opts?.[k])throw Error('Pilihan ke-'+(i+1)+' tidak sesuai. Simpanan asli tetap ada.');
-  if(S.fx)S.fx=[];
-  prompt=iterator.next(k).value
- }
- return prompt
 }
 
 // Scroll long rows instead of shrinking the numbers to fit.
