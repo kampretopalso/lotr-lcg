@@ -15,7 +15,7 @@ export const solo: Hooks<"solo", "play"> = [
     }
   }],
   [[24], function* soloSneakAttack({ enter }, { S, k }) {
-    yield* enter(k, S.hand, true);
+    yield* enter(k, S.hand, "sneak");
   }],
   [[26], function* soloGrimResolve({ tired, untap }) {
     tired().forEach(untap);

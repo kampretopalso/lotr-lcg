@@ -1,8 +1,8 @@
-import { controllerOf } from '../../engine/cards'
-export function* soloQuestEffects({ soloDurin, change, optional, ordered, pick, previewChoice, progress, untap }: SoloAPI, S: GameState, sel: Unit[]): Step {
+import { changeResources, controllerOf } from '../../engine/cards'
+export function* soloQuestEffects({ starters, change, optional, ordered, pick, previewChoice, progress, untap }: SoloAPI, S: GameState, sel: Unit[]): Step {
   let replies = [];
   for (let h of sel) {
-    if(h.i===201) replies.push(soloDurin.elder(h));
+    if(h.i===201) replies.push(starters.durin.elder(h));
     if (h.i === 1) replies.push({
       id: 1, text: "Beri 1 bekal kepada pahlawan peserta misi.", run: function*() {
         let target = yield* previewChoice(pick("Théodred", "Beri 1 bekal kepada pahlawan peserta misi. Aragorn bisa memakainya untuk siap lagi.", sel.filter((x) => x.type === "Hero" && S.team.includes(x)), true), { panel: "gift", card: h });
@@ -27,14 +27,14 @@ export function* legacyTeamQuestEffects({ by, pick, previewChoice, progress2, qu
   for (let h of groups.filter(by(1))) {
     let k = yield* previewChoice(pick(controllerOf(h), h.name, "Berikan 1 bekal kepada satu pahlawan peserta.", questers().filter((x) => x.type === "Hero"), true), { panel: "gift", card: h });
     if (k) {
-      k.r++;
+      changeResources(k,1);
       tell(k.name + " menerima 1 bekal dari Théodred.", 1);
     }
   }
   for (let h of groups) {
     if (h.i === 0 && h.t && h.r && (yield* previewChoice(yn(controllerOf(h), h.name, "Bayar 1 bekal agar Aragorn siap kembali?"), { panel: "fixed", card: h, host: h, cost: 1 }))) {
       h.t = false;
-      h.r--;
+      changeResources(h,-1);
       tell("Aragorn siap dan tetap ikut misi.", 0);
     }
     if (h.i === 58 && S.loc && (yield* yn(controllerOf(h), h.name, "Tambah 1 kemajuan di lokasi aktif?"))) yield* progress2(1, S.loc);

@@ -1,6 +1,6 @@
 # Arsitektur LoTR LCG
 
-**v1.5.4 · Tampilan per pemain, sesi dan jurnal**
+**v1.5.5 · Modul ekspansi dan pengujian bersama**
 
 [Roadmap](ROADMAP-2.0.md) · [Mesin TypeScript](MESIN-1.3.6.md) · [Elves of Lórien](LORIEN-1.5.md)
 
@@ -8,7 +8,7 @@
 
 Pertahankan mesin TypeScript, satu berkas HTML offline, dan cara bermain bergantian di satu perangkat. Ambil dua prinsip dari rancangan Quin. Mesin memutuskan apa yang sah dan apa hasilnya. Tampilan menjelaskan keputusan itu kepada pemain yang sedang memegang perangkat.
 
-Kerjakan satu aturan dari awal sampai akhir sebelum berpindah ke aturan lain. Tiga tahap pertama menyatukan biaya, syarat main, sasaran serta hasil misi dan pertempuran. Tahap keempat memisahkan tampilan kartu tangan dari sesi dan jurnal.
+Kerjakan satu aturan dari awal sampai akhir sebelum berpindah ke aturan lain. Tiga tahap pertama menyatukan biaya, syarat main, sasaran serta hasil misi dan pertempuran. Tahap keempat memisahkan tampilan kartu tangan dari sesi dan jurnal. Tahap kelima menyatukan operasi yang sama pada dek ekspansi.
 
 ## Hasil pengujian
 
@@ -83,6 +83,21 @@ flowchart LR
 
 Batas tahap ini ada pada panel tangan. Papan, animasi dan pendamping masih menggunakan sebagian data internal `S` dan `P`. Layar bergantian mengandalkan perangkat lokal yang dipercaya. Simpanan memuat konfigurasi dan urutan pilihan sehingga permainan dapat diputar ulang.
 
+## Dek ekspansi v1.5.5
+
+[Daftar paket](src/cards/starters.ts) menentukan urutan cetakan aktif, dek bawaan, pemetaan cetakan ulang dan modul aturan. Nomor cetakan di jurnal tetap sama. Setiap kartu baru harus memiliki pemetaan yang tepat agar aksi, syarat, dan sasaran mengikuti paketnya. Membaca katalog tidak mengaktifkan efek. Respons saat sekutu masuk diperiksa lintas paket karena karakter dari Core Set juga dapat memenuhi syarat.
+
+| Operasi | Perilaku yang dipertahankan | Contoh uji |
+|---|---|---|
+| [Perubahan bekal](src/engine/cards.ts) | Pratinjau tetap murni. Perubahan aktual memeriksa saldo sebelum menulis. | Bifur dapat menerima bekal dari pemain lain. Tanpa sumber sah atau setelah dipakai ronde itu, aksinya tidak tersedia. |
+| Masuk permainan | Solo dan kooperatif membedakan kartu yang dimainkan, dimasukkan lewat efek, dipinjam lewat Sneak Attack atau kembali dari buangan. | Nori merespons Dwarf yang dimainkan. Brok yang masuk melalui respons melewati pemicu tersebut. |
+| Menyiapkan dan menyembuhkan | Kartu menentukan syarat, biaya dan jumlah. Pemulihan memeriksa respons Elrond sekali, termasuk bila sumbernya berasal dari paket lain. | Magic Ring menyembuhkan satu luka, Elrond dapat menyembuhkan satu lagi. Cram membutuhkan pahlawan lelah. |
+| [Keluar dari permainan](src/cards/core/departures.ts) | Catat pengendali sebelum memulihkan pemilik dan membersihkan status. Urutan pelepasan perlengkapan dan respons tetap mengikuti mode permainan. | Defender of the Naith merespons sekutu Silvan yang pergi. Horn of Gondor hanya memberi bekal saat karakter hancur. |
+
+**Kompatibilitas.** Jurnal menyimpan indeks keputusan. Versi aturan 16 memperbaiki dua pilihan tambahan saat Brok masuk melalui respons solo. Versi 15 dan sebelumnya mempertahankan urutan yang lama ketika memutar ulang bab tersebut. [Uji efek tanpa layar](tests/starter-effects.cjs) memutar ulang kasus yang sama dari acakan 10 dan memeriksa kedua urutan.
+
+[Uji bersama dek](tests/starter-suite.cjs) membandingkan susunan dengan inventaris, statistik, stok, dek otomatis dan awal ronde. [Rekaman kemenangan](tests/durin-wins.cjs) memeriksa pemulihan di tengah permainan dan saat efek tertentu aktif. Pada rekaman E01 Dwarves, indeks 4, 14 dan 28 menguji penambang, transfer bekal dan Cram. Pada E01 Elves, indeks 45, 217 dan 223 menguji pembatalan The Tree People serta pengembalian dan masuknya kembali empat sekutu dari Host of Galadhrim.
+
 ## Urutan implementasi
 
 | Tahap | Lingkup satu perubahan | Bukti selesai |
@@ -91,7 +106,8 @@ Batas tahap ini ada pada panel tangan. Papan, animasi dan pendamping masih mengg
 | 2. Memainkan kartu · selesai | Satukan pemeriksaan bidang, keunikan, batas sekutu dan sasaran yang berulang pada `do_use` dan `use2`. Pertahankan pilihan pemilik, pengendali serta pemain pembayar. | Kartu yang sama dalam keadaan yang setara menghasilkan pilihan dan pembayaran yang sama. Rekan tidak membayar tanpa izin efek. |
 | 3. Pratinjau dan petunjuk · selesai | Pindahkan perhitungan misi, serangan dan pertahanan yang masih ada di tampilan satu per satu. Gunakan hasil yang sama untuk papan dan saran. | Hasil sesuai pratinjau jika tidak ada efek baru. Bayangan tertutup tetap ditandai sebagai ketidakpastian. |
 | 4. Sesi dan jurnal · selesai | Alihkan satu panel terlebih dahulu ke tampilan per kursi, mulai dari detail kartu tangan. Pisahkan pemuatan sesi dari penyimpanan browser. | Saat perangkat berpindah, tidak ada tangan sebelumnya. Simpan dan muat sebelum serta sesudah pilihan mengembalikan keputusan yang sama. |
-| 5. Paket berikutnya | Tambahkan Defenders of Gondor lalu Riders of Rohan per kelompok mekanisme. Pakai kembali operasi bekal dan keluar dari permainan bila syaratnya sama. | Setiap kelompok punya contoh sah dan terlarang, pemeriksaan solo dan 2–4 pemain, serta rekaman yang dapat diulang. |
+| 5. Modul bersama · selesai | Satukan pemuatan dek, operasi bekal, masuk, siap, pulih dan keluar. | Uji berpasangan pada 1–4 pemain serta pemulihan saat efek aktif. |
+| Paket berikutnya | Tambahkan Defenders of Gondor lalu Riders of Rohan per kelompok mekanisme. Pakai kembali operasi bekal dan keluar dari permainan bila syaratnya sama. | Setiap kelompok punya contoh sah dan terlarang, pemeriksaan solo dan 2–4 pemain, serta rekaman yang dapat diulang. |
 
 Evaluasi setiap tahap sebelum melanjutkan. Bila satu perubahan memerlukan penulisan ulang seluruh meja, kecilkan lingkupnya. Pengujian kemenangan Elves yang tersisa bisa dilanjutkan setelah tahap biaya stabil.
 
@@ -120,6 +136,9 @@ node tests/payments.cjs
 node tests/play.cjs
 node tests/outcomes.cjs
 node tests/sessions.cjs
+node tests/starter-effects.cjs
+node tests/durin.cjs
+node tests/lorien.cjs
 node tests/durin-wins.cjs
 ```
 

@@ -4,6 +4,14 @@ Permainan kartu berbahasa Indonesia untuk 1–4 pemain di satu perangkat. Tersed
 
 [Panduan jurnal dan audit v1.3](JURNAL-1.3.md) · [Hasil uji kooperatif bab V](UJI-BAB-V.md) · [Roadmap hingga v2.0](ROADMAP-2.0.md)
 
+## v1.5.5 · Interaksi antar-dek
+
+Di [game offline](dist/LOTR-Dark-of-Mirkwood.html), pilih **Dwarves of Durin** dan **Elves of Lórien** di koleksi. Untuk bermain bersama, pilih dek Dwarves untuk pemain 1, buka tab pemain 2, lalu pilih dek Elves. Kedua dek berisi 50 kartu dan masing-masing memiliki tiga pahlawan awal.
+
+**Brok Ironfist** bisa masuk melalui respons setelah pahlawan Dwarf gugur. Di permainan solo baru, respons ini tidak lagi memicu Nori atau Legacy of Durin. Jika kamu memainkan Brok dari tangan dengan cara biasa, kedua respons itu tetap tersedia selama syaratnya terpenuhi.
+
+Simpanan lama mempertahankan aturan sampai skenario berakhir. Bab baru dan percobaan ulang memakai aturan terbaru. Gunakan v1.5.5 untuk membuka jurnal yang sudah mencatat aturan baru. Defenders of Gondor dan Riders of Rohan masih dapat dilihat di katalog sebagai pratinjau.
+
 ## v1.5.4 · Pergantian pemain dan pemulihan sesi
 
 1. Di [game offline](dist/LOTR-Dark-of-Mirkwood.html), ketuk kartu tangan untuk melihat detailnya. Dua salinan dengan nama yang sama tetap bisa dipilih secara terpisah.

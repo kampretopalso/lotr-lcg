@@ -92,7 +92,8 @@ const v150 = '2456b5cba89c89589a83b8df1b1a4b91f80537ac';
 const v151 = '2795fe1419b83b82c5c20ee1c010987c7ab427f5';
 const v152 = '27cd1bfb06852f29057e4b8f98641a8972ed8583';
 const v153 = 'cdd3c0e707e9bb93c6b660bdd38b3b841591e626';
-const inputs=checkJournals?[base,'0ae1c8a874fa9e09cfe241ea7e2cc1dc3a49c8d3','2903264364f453df6fd64ae75347254ff5200dd6','2d31d494494677ac082288fff96458ba1a14d6fa',v134,v135,v136,v140,v150,v151,v152,v153]:[null];
+const v154 = '0106d5bd216d9135d93890f50c0431a688d2b121';
+const inputs=checkJournals?[base,'0ae1c8a874fa9e09cfe241ea7e2cc1dc3a49c8d3','2903264364f453df6fd64ae75347254ff5200dd6','2d31d494494677ac082288fff96458ba1a14d6fa',v134,v135,v136,v140,v150,v151,v152,v153,v154]:[null];
 for (const sha of inputs) {
   const historical=sha && script(fromGit(sha,bundle));
   result.games=[];
@@ -109,11 +110,10 @@ for (const sha of inputs) {
     continue;
   }
   const expected=JSON.parse(fs.readFileSync(fixture,'utf8'));
-  // Standard games started on v1.3.4 or later use rules 15. Older exports
-  // must keep their original rules. Compare all decisions to the same fixture.
-  if ([v134,v135,v136,v140,v150,v151,v152,v153].includes(sha) || (!sha && !reference)) {
-    for (const game of expected.games) if (game.rules===14) game.rules=15;
-  }
+  // Fresh games use 16. Every historical transfer retains its writer's rules.
+  const rules = !sha && !reference ? 16 :
+    [v134,v135,v136,v140,v150,v151,v152,v153,v154].includes(sha) ? 15 : 14;
+  for (const game of expected.games) if (game.rules===14) game.rules=rules;
   assert.deepEqual(result,expected);
   if (sha) console.log(sha.slice(0,7), 'journal transfers passed:',result.games.length);
 }

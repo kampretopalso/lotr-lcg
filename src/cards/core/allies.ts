@@ -16,9 +16,9 @@ export const solo: Hooks<"solo", "enter"> = [
     let orcs = enemies().filter((x) => trait(x, "Orc"));
     if (orcs.length && (yield* yes(c.name, "Berikan 1 luka kepada tiap musuh Orc?"))) yield* caused(17, splash(orcs, 1, requiredAt(C, 17).name));
   }],
-  [[28], function* soloEreborHammersmith({ take, yes }, { S, c, from, temp }) {
+  [[28], function* soloEreborHammersmith({ take, yes }, { S, c, mode }) {
     let k;
-    if (from === S.hand && !temp) {
+    if (mode === "play") {
       k = S.bin.findLast((x) => x.type === "Attachment");
       if (k && (yield* yes(c.name, "Ambil kembali " + k.name + " dari tumpukan buangan."))) S.hand.push(take(S.bin, k));
     }

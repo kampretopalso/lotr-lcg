@@ -1,3 +1,4 @@
+import { changeResources } from '../../engine/cards'
 import { requiredAt } from '../../engine/table'
 import { asAttachment } from "../../engine/effects"
 import { M } from "./ids"
@@ -98,12 +99,12 @@ export function pathRules({ state, C, allows, by, card, clean, darkChapter, effe
   function* use(p: Seat, a: Unit): Step<boolean | void> {
     const h = owned(p).find(x => x.a.includes(a)), i = a.i, t = a.name, s = seat(p);
     if (!h || !actions(p).includes(a)) return false;
-    if (i === M.guilt) { h.r -= 2; yield* detach(a); return }
+    if (i === M.guilt) { changeResources(h,-2); yield* detach(a); return }
     const list = i === M.lore ? heroes().filter(x => x.d) : i === M.lead ? heroes().filter(x => x.t) : i === M.spirit ? locations().filter(l => !stageProtected(l)) : tacticsTargets(p);
     const k = yield* pick(p, t, a.effect_summary + (i === M.tactics && life(h) === 1 ? ' Perhatian, ' + h.name + ' akan gugur.' : ''), list, true);
     if (!k) return false;
     state().paths.used.push(i); log(t + ' · Aksi sekali per kampanye dicatat di jurnal.', i);
-    if (i === M.lead) { h.r--; k.t = false; log(k.name + ' siap kembali.', i) }
+    if (i === M.lead) { changeResources(h,-1); k.t = false; log(k.name + ' siap kembali.', i) }
     if (i === M.spirit) { h.t = true; yield* progress(3, k) }
     if (i === M.tactics) { yield* hit(h, 1, t); yield* hit(k, 3, t) }
     if (i === M.lore) {
@@ -138,7 +139,7 @@ export function pathRules({ state, C, allows, by, card, clean, darkChapter, effe
     if (c.i === M.shiny) {
       for (const p of players()) {
         if (yield* yes(p, c.name, 'Setiap pahlawanmu mendapat 1 bekal. Ancamanmu naik dari ' + seat(p).threat + ' menjadi ' + (seat(p).threat + 5) + '.', 'Ambil bekal dan +5 ancaman')) {
-          for (const h of owned(p)) h.r++;
+          for (const h of owned(p)) changeResources(h,1);
           raise(p, 5, c.name)
         }
       }

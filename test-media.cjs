@@ -22,9 +22,9 @@ const document={body:node(),documentElement:node(),querySelector:node,addEventLi
 const run=new Function('assert','document','window','localStorage','bank',js+`
  assert.equal(new Set(painted).size,317);
  init(setupRoster({party:trios[6],sc:0,seed:3,build:'preset',easy:true}));
- for (const i of Object.keys(oathReprints).map(Number)){
+ for (const i of Object.keys(reprints).map(Number)){
    const c=card(i);
-   assert.equal(c.i,oathReprints[i]);
+   assert.equal(c.i,reprints[i]);
    assert.equal(artIndex(c),i);
    assert.equal(artIndex(publicFace(c)),i);
    assert(inspect(c,'').includes('artNo'+i+' '));

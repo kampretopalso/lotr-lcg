@@ -120,15 +120,16 @@ type SoloAPI = typeof soloAPI
 type TeamAPI = typeof teamAPI
 type SharedAPI = typeof sharedAPI
 type MirkwoodAPI = typeof mirkwoodAPI
+type EntryMode = 'play' | 'effect' | 'sneak' | 'return'
 type HookContext = {
-  enter: { c: Unit; from: Unit[]; temp: boolean }
+  enter: { c: Unit; mode: EntryMode }
   play: { c: Unit; k: Unit; n: number; i: number }
   action: { c: Unit; h: Unit }
   reveal: { c: Unit; i: number; flags: { keep: boolean; surge: boolean } }
   shadow: { s: Unit; e: Unit; defs: Unit[]; un: boolean }
 }
 type TeamContext = {
-  enter: { c: Unit; p: Seat; mode: string; t: string }
+  enter: HookContext['enter'] & { p: Seat; t: string }
   play: HookContext['play'] & { p: Seat; j: Seat; h: Unit; s: Participant; t: string }
   action: HookContext['action'] & { p: Seat; i: number; s: Participant; t: string }
   reveal: HookContext['reveal'] & { t: string; first: Seat; ps: Seat[] }

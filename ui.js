@@ -84,7 +84,7 @@ function explainStats(c){
  return lines.length?`<div class="whyStats"><div class="cap">Mengapa angkanya berubah?</div>${lines.map(t=>'<p>'+t+'</p>').join('')}</div>`:''
 }
 function header(){
- return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.5.4 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
+ return `<header><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO · V1.5.5 UJI</small></div></div><nav>${phases.map((n,i)=>`<button data-act="guide" class="step ${S.phase===i?'now':S.phase>i?'past':''}"><i>${icon(phaseIcons[i])}</i>${n}</button>`).join('')}</nav><div class="utils">${(cfg.camp?util('jr-book','book','Jurnal kampanye'):'')+util('sound',sound?'sound':'mute','Suara')+sceneButton()+util('guide','book','Panduan bermain')+util('log','log','Riwayat permainan')+util('menu','menu','Menu permainan')}</div></header>`
 }
 function stats(c){
  let stat=(i,v,t)=>stat9(c,i,v,t),v='';
@@ -396,7 +396,7 @@ function journalAction(a){
 }
 function beginCampaign(legacy=false,legacyFrom=null){
  let b=buildState,ids=[...b.ids],id=chronicleId();
- start(setupRoster({party:ids,build:b.style,...(b.style==='custom'?{list:[...currentDeck()],customName:b.custom.name}:{}),sc:b.sc===6?3:0,easy:b.easy,detail:b.detail,seed:seed(),camp:{...freshCamp(ids,id,legacy),durin:ownsDurin||ids.some(i=>i>=D.dain&&i<E.celeborn),lorien:ownsElves||ids.some(i=>i>=E.celeborn),legacyFrom,...(b.sc===6?{mini:true,origin:id}:{full:true,origin:id}),rangerFrom:rangerGift()},attempt:1}))
+ start(setupRoster({party:ids,build:b.style,...(b.style==='custom'?{list:[...currentDeck()],customName:b.custom.name}:{}),sc:b.sc===6?3:0,easy:b.easy,detail:b.detail,seed:seed(),camp:{...freshCamp(ids,id,legacy),...campaignPacks(ids),legacyFrom,...(b.sc===6?{mini:true,origin:id}:{full:true,origin:id}),rangerFrom:rangerGift()},attempt:1}))
 }
 function beginJourney(){
  let files=campaignCopies(),unlocked=files.find(f=>(f.reward||!f.cfg.camp.full&&f.rest?.camp.reward)&&!files.some(y=>y.cfg.camp.legacyFrom===(f.cfg.camp.origin||f.cfg.camp.id)));
@@ -664,7 +664,11 @@ function toggleElves(){
  try{localStorage.setItem('lotr-mec104',ownsElves?'on':'off')}catch{}
 }
 const elvesToggle=a=>btn(a,(ownsElves?'✓ ':'＋ ')+'Elves of Lórien','quiet','Paket yang dimiliki · tampilkan atau sembunyikan MEC104');
-const inCollection=i=>i>=E.celeborn?ownsElves:i<D.dain||ownsDurin;
+const inCollection=i=>starterPool.available(i,{durin:ownsDurin,lorien:ownsElves});
+function campaignPacks(ids){
+ const packs=new Set(ids.map(packOf));
+ return {durin:ownsDurin||packs.has('durin'),lorien:ownsElves||packs.has('lorien')}
+}
 const elvesRoles={221:'Sekutu Silvan yang masuk mendapat +1 tekad, serangan dan pertahanan ronde ini.',222:'Sekutu baru ikut misi tanpa lelah. Galadriel sendiri tidak ikut misi atau bertempur.',223:'Ranged. Serang ke area ancaman bila belum terlibat dengan musuh ronde ini.',251:'Bayar sekutu semua bidang dan tambah 1 pemulihan luka.'};
 const durinToggle=a=>btn(a,(ownsDurin?'✓ ':'＋ ')+'Dwarves of Durin','quiet','Paket yang dimiliki · tampilkan atau sembunyikan MEC103');
 const heroRole=i=>elvesRoles[i]||durinRoles[i]||roles[i]||C[i].traits.join(' · ');
@@ -701,7 +705,7 @@ function dismissSetup(){
 function caps(n,label){return `<span class="num">${n}</span> ${label}`}
 function setupNav(){
  let {step,ids}=buildState;
- return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.5.4 UJI</small></div></div>
+ return `<div class="setupbar"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>SOLO &nbsp; • &nbsp; V1.5.5 UJI</small></div></div>
  <div class="trail" aria-label="Tahap persiapan">${['Pahlawan','Skenario','Dek'].map((s,i)=>`<button data-act="step${i}" class="${i===step?'active':i<step?'finished':''}" ${ids.length<3&&i?'disabled':''} ${i===step?'aria-current="step"':''}>${caps(i<step?icon('check'):i+1,s)}</button>`).join('<i></i>')}</div>
  <div class="toptools">${util("v8-home","home8","Menu utama")}${btn("co-home",icon("swap")+"Kooperatif · 2–4 pemain","dbGold coEntry")}${cfg?btn('returnTable',icon('undo')+'Lanjutkan','quiet','Kembali ke permainan yang sedang berlangsung'):btn('trainIntro',icon('book')+'Latihan','quiet','Latihan satu ronde')}${util('setupHelp','info','Cara bermain')}</div></div>`
 }
@@ -773,7 +777,7 @@ function deckNotes(ids,list){
 }
 function currentDeck(){let b=buildState;return b.style==='custom'?b.custom.list:buildDeck(b.ids,setupScenario(b.sc),b.style)}
 function deckPage(){
- let {ids,sc,easy,style,detail}=buildState,groups=groupIds(ids),mono=groups.length===1&&!ids.some(i=>i>=D.dain),p=presetFor(ids),list=currentDeck(),base=style==='preset'||mono;
+ let {ids,sc,easy,style,detail}=buildState,groups=groupIds(ids),mono=groups.length===1&&!ids.some(packOf),p=presetFor(ids),list=currentDeck(),base=style==='preset'||mono;
  if(p>=6 && style==='preset')style='auto';
  let kinds=['Ally','Attachment','Event'].map(type=>[types[type],list.filter(i=>C[i].type===type).length]);
  let total=list.length,manual=style==='custom',status=deckStatus(ids,list);

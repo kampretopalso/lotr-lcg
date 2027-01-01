@@ -1,3 +1,4 @@
+import { changeResources } from '../../engine/cards'
 export const solo: Hooks<"solo", "action"> = [
   [[6, 33], function* soloEowyn({ ask, fx, modify, note, opt, pick, take }, { S, c, h }) {
     let stat = c.i === 6 ? "w" : yield* ask(c.name, "Bonus hingga akhir fase.", [opt("+1 tekad", "w"), opt("+1 pertahanan", "f")]);
@@ -97,7 +98,7 @@ export const team: Hooks<"team", "action"> = [
   [[10], function* teamGlorfindel({ recover, pick, previewChoice }, { S, c, p, t }) {
     let k;
     k = yield* previewChoice(pick(p, t, "Sembuhkan 1 luka dengan 1 bekal.", S.team.filter((x) => x.d)), { panel: "fixed", card: c, host: c, cost: 1 });
-    c.r--;
+    changeResources(c,-1);
     c.used = true;
     yield* recover(k, 1);
   }],
@@ -117,7 +118,7 @@ export const team: Hooks<"team", "action"> = [
   }],
   [[19], function* teamStewardofGondor({ tell }, { c, h }) {
     c.t = true;
-    h.r += 2;
+    changeResources(h,2);
     tell(h.name + " · Bekal " + (h.r - 2) + " → " + h.r, 19);
   }],
   [[27], function* teamDaughteroftheNimrodel({ ask, choose, recover, heroes, pick }, { c, p, t }) {

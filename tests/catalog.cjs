@@ -29,7 +29,7 @@ run(script,function(){
     assert.equal(entry.quantity,C[i].copies);
     assert(['MEC101','MEC102','MEC103','MEC104'].includes(entry.product));
   }
-  for(const [i,base] of Object.entries(oathReprints)){
+  for(const [i,base] of Object.entries(reprints)){
     assert.equal(catalog.byRuntime.get(Number(i)).version,catalog.byRuntime.get(base).version);
   }
   const reprint=byId('MEC104-019');
@@ -87,6 +87,10 @@ const demo = `for(const printId of ['MEC114-006']){
 }`;
 run(script.replace(/const\s+pool132\s*=/,demo+'\n$&'),function(){
   assert.deepEqual(heroIds.slice(-1),[252]);
+  assert.equal(packOf(252),undefined);
+  assert.equal(soloStarters.forCard(252),undefined);
+  assert.equal(starterPool.available(252,{lorien:false}),true);
+  assert.equal(starterPool.available(253,{lorien:true}),false);
   validateHeroes([0,1,190]);
   assert.throws(()=>validateHeroes([0,190,252]));
   assert(jHero(190)&&jHero(252));

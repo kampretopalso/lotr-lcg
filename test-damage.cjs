@@ -151,7 +151,7 @@ for(const n of [1,2,3,4]){
  run(co?tr.combat2():combat(),q=>{
   if((co?S.wolf:S.attacking)===rider&&!entered){
    entered=true;
-   run(co?tr.enter2(0,g,'sneak'):enter(g,[],true),v=>find14(v,92));assert(S.ed.includes(rider))
+   run(co?tr.enter2(0,g,'sneak'):enter(g,[],'sneak'),v=>find14(v,92));assert(S.ed.includes(rider))
   }
   if(q.title==='Pilih musuh')return q.opts.length-1;
   return inspect14(q)

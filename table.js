@@ -43,7 +43,7 @@ function reserveFallback(group=lobby){
  if(!previous)return;
  camp.personal??=seats.map(()=>0);
  const occupied=seats.flatMap(s=>s.ids);
- if(heroIds.some(i=>(i>=E.celeborn?camp.lorien:i<D.dain||camp.durin)&&!pool132.has([...occupied,...previous.flat(),...camp.fallen],i)))return;
+ if(heroIds.some(i=>starterPool.available(i,camp)&&!pool132.has([...occupied,...previous.flat(),...camp.fallen],i)))return;
  seats.forEach((s,p)=>s.ids.forEach((v,j)=>{
  if(v!=null)return;
  let id=previous[p][j];s.ids[j]=id;camp.fallen=camp.fallen.filter(k=>k!==id);camp.personal[p]++;
@@ -59,7 +59,7 @@ function penalty2(){
 }
 function legalHero(p,j,i,group=lobby){
  let {previous,seats,camp}=group;
- if((previous && (i>=E.celeborn?!camp.lorien:i>=D.dain && !camp.durin))||!pool132.isHero(i)||pool132.has(seats.flatMap(s=>s.ids),i)||pool132.has(camp?.fallen||[],i))return false;
+ if((previous && !starterPool.available(i,camp))||!pool132.isHero(i)||pool132.has(seats.flatMap(s=>s.ids),i)||pool132.has(camp?.fallen||[],i))return false;
  if(previous){
  let old=previous[p][j];if(i===old)return true;
  if(!camp.fallen.includes(old)&&seats.some(s=>s.ids.includes(null)))return false;
@@ -90,7 +90,7 @@ function renderLobby(){
  const count=b.seats.length,slotCount=archiveRows().length;
  const names=['Dua','Tiga','Empat'];
  const seatTabs=b.seats.map((s,p)=>`<button class="seatTab d${p}" data-act="co-focus-${p}" aria-pressed="${p===b.focus}"><b>${icon(seatIcons[p])} Pemain ${p+1} ${b.first===p?icon('flag'):''}</b><span>${s.ids.map(i=>C[i]?.name||'Ganti hero').join(' · ')}</span><small>${s.ids.includes(null)?'Ganti hero gugur':!deckStatus(s.ids,s.list).ready?'Periksa dek':s.list.length+' kartu · '+(squadThreat(s.ids)+penalty2()+(b.camp?.personal?.[p]||0))+' ancaman'}</small></button>`).join('');
- app.innerHTML=`<div class="setupbar duoNav"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>KOOPERATIF · V1.5.4 UJI</small></div></div>
+ app.innerHTML=`<div class="setupbar duoNav"><div class="brand">${icon('tree')}<div>The Lord of the Rings<small>KOOPERATIF · V1.5.5 UJI</small></div></div>
  <div class="miniTools">${util('v8-home','home8','Menu utama')+dBtn('solo',icon('undo')+'Solo')+dBtn('archive',icon('book')+'Simpanan'+(slotCount?' · '+slotCount:''))+btn('v8-train',icon('flag')+'Latihan','quiet')+dBtn('help',icon('info')+'Cara bermain')}</div></div>
  <div class="dSetup">${setupHeading(prep?'Siapkan bab '+(chapterNo(b,b.sc)) :names[count-2]+' pemain, satu misi',prep?'Ganti hero gugur lebih dulu. Tiap pemain boleh menukar satu hero lain. Setiap pergantian menambah 1 ancaman awal untuk semua pemain.':'Pilih jumlah pemain, lalu tekan nama pemain untuk mengatur tiga hero dan deknya.')}
  ${prep?restoredBetween12():'<div class="playersBar">'+seg('co-size-',['2 pemain','3 pemain','4 pemain'],count-2)+durinToggle('co-ownership')+elvesToggle('co-elfpack')+'</div>'}
@@ -113,7 +113,7 @@ function renderLobby(){
 }
 function chooseHero2(p,j){
  let i=lobby.seats[p].ids[j];
- popup('Pemain '+(p+1)+' · '+(i!=null?'Ganti '+C[i].name:'Pilih pengganti'),`<p>Setiap hero hanya boleh dipakai satu pemain. ${lobby.previous?'Selesaikan penggantian hero gugur terlebih dahulu.':'Pilih hero rekan untuk bertukar. Dek otomatis kedua pemain akan menyesuaikan.'}</p><div class="coHeroes">${heroIds.filter(k=>lobby.previous?(k>=E.celeborn?lobby.camp.lorien:k<D.dain||lobby.camp.durin):inCollection(k)).map(k=>{const c=C[k];return `<button data-act="co-pick-${p}-${j}-${k}" class="${c.sphere}" ${legalHero(p,j,k)||bench(p,j,k)?'':'disabled'}>${badge(k)}<span><b>${c.name}</b><small>${c.sphere} · ${c.threat_cost} ancaman</small><small>${pool132.has(lobby.camp?.fallen||[],k)?'Gugur':lobby.seats.some(s=>s.ids.includes(k))?(bench(p,j,k)?'Tukar dengan P':'Dipakai P')+(1+lobby.seats.findIndex(s=>s.ids.includes(k))):heroRole(k)}</small></span></button>`}).join('')}</div>`,'coWide')
+ popup('Pemain '+(p+1)+' · '+(i!=null?'Ganti '+C[i].name:'Pilih pengganti'),`<p>Setiap hero hanya boleh dipakai satu pemain. ${lobby.previous?'Selesaikan penggantian hero gugur terlebih dahulu.':'Pilih hero rekan untuk bertukar. Dek otomatis kedua pemain akan menyesuaikan.'}</p><div class="coHeroes">${heroIds.filter(k=>lobby.previous?starterPool.available(k,lobby.camp):inCollection(k)).map(k=>{const c=C[k];return `<button data-act="co-pick-${p}-${j}-${k}" class="${c.sphere}" ${legalHero(p,j,k)||bench(p,j,k)?'':'disabled'}>${badge(k)}<span><b>${c.name}</b><small>${c.sphere} · ${c.threat_cost} ancaman</small><small>${pool132.has(lobby.camp?.fallen||[],k)?'Gugur':lobby.seats.some(s=>s.ids.includes(k))?(bench(p,j,k)?'Tukar dengan P':'Dipakai P')+(1+lobby.seats.findIndex(s=>s.ids.includes(k))):heroRole(k)}</small></span></button>`}).join('')}</div>`,'coWide')
 }
 function duoLoad(file){
  if(!file||!Array.isArray(file.hist))throw Error('Simpanan tidak lengkap.');
@@ -135,7 +135,7 @@ function row2(a,empty='',hand=false){
  return `<div class="dRail ${hand?'dHand':''}">${a.length?a.map(c=>face2(c,hand)).join(''):`<small>${empty}</small>`}</div>`
 }
 function coHeader(p){
- return `<div class="coHeader"><div class="brand">${icon('tree')}<div>Ronde ${S.round}<small>KOOPERATIF · 1.5.4 UJI</small></div></div><div class="coSteps">${phases.map((t,i)=>`<span class="${!S.setting&&i===S.phase?'on':''}">${icon(phaseIcons[i])}${t}</span>`).join('')}</div>
+ return `<div class="coHeader"><div class="brand">${icon('tree')}<div>Ronde ${S.round}<small>KOOPERATIF · 1.5.5 UJI</small></div></div><div class="coSteps">${phases.map((t,i)=>`<span class="${!S.setting&&i===S.phase?'on':''}">${icon(phaseIcons[i])}${t}</span>`).join('')}</div>
  <div class="miniTools">${sceneButton()+util('co-log','log','Riwayat dan efek')+util('co-help','info','Cara bermain')+util('co-lock','eye','Tutup tangan')+util('co-menu','menu','Menu kooperatif')}</div></div>`
 }
 function lockDuo(){
@@ -332,7 +332,7 @@ function duoAction(a){
  if(op==='start'&&b.campaign&&!b.mini&&!b.camp&&b.gift)return popup('Bantuan Mendor', '<p>Gunakan hadiah kampanye sebelumnya sekarang? Setiap pemain dapat menyertakan satu Mendor’s Support sejak bab pertama. Jika dilewati, hadiah tetap tersedia.</p>'+dBtn('legacy-1','Sertakan bantuan','primary')+dBtn('legacy-0','Mulai tanpa bantuan','choice')+dBtn('close','Kembali'));
  const gift=op==='legacy'&&p===1?b.gift:undefined;
  const id=b.id||chronicleId();
- let camp=b.campaign?{...(b.camp||{durin:ownsDurin||b.seats.some(s=>s.ids.some(i=>i>=D.dain&&i<E.celeborn)),lorien:ownsElves||b.seats.some(s=>s.ids.some(i=>i>=E.celeborn)),log:[],fallen:[],items:[],support:!!gift,legacyFrom:gift,...(b.mini?{mini:true,origin:id}:{full:true,origin:id}),rangerFrom:rangerGift()}),penalty:penalty2()}:null;
+ let camp=b.campaign?{...(b.camp||{...campaignPacks(b.seats.flatMap(s=>s.ids)),log:[],fallen:[],items:[],support:!!gift,legacyFrom:gift,...(b.mini?{mini:true,origin:id}:{full:true,origin:id}),rangerFrom:rangerGift()}),penalty:penalty2()}:null;
  return startDuo({seats:structuredClone(b.seats),first:b.first,sc:b.sc,detail:b.detail,easy:b.easy,seed:seed(),camp,id})
  }
  renderLobby()

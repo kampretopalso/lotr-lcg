@@ -1,5 +1,26 @@
 import { requiredAt } from '../../engine/table'
-import { controllerOf } from '../../engine/cards'
+import { changeResources, controllerOf } from '../../engine/cards'
+
+// Detachments, elimination, and response windows stay with the calling rules.
+// Restore control only after identifying the player who suffered the loss.
+export type Departure = 'dead' | 'discard' | 'return' | 'hand' | 'shuffle'
+export function moveDepartingCharacter({clean,pull,shuffle}:MirkwoodAPI, state:GameState, c:Unit, how:Departure) {
+  const controller = state.players ? requiredAt(state.players,controllerOf(c)) : state
+  pull(state.team,c)
+  clean(c)
+  if (state.players) {
+    if (c.owner == null) delete c.ctrl
+    else c.ctrl = c.owner
+  }
+  if (c.type === 'Hero') { controller.dead.push(c); return }
+  if (c.i === 131) return // Mendor is set aside.
+  if (state.players && c.owner == null) { state.ed.push(c); return }
+  const owner = state.players ? requiredAt(state.players,c.owner!) : state
+  if (how === 'hand' || how === 'return') owner.hand.push(c)
+  else if (how === 'shuffle') { owner.deck.push(c); shuffle(owner.deck) }
+  else owner.bin.push(c)
+}
+
 export function* soloLeaveEffects({ applyEffect, attach, by, canEnter, card, change, draw, enter, fx, has, heroes, optional, ordered, pay, payable, pick, previewChoice, printedGear, pull, response, timing13, trait, yes }: SoloAPI, S: GameState, c: Unit, troll: boolean, dead: boolean, hero: boolean): Step {
   if (troll && S.sc === 1 && S.campaign && !S.scar) {
     S.scar = true;
@@ -52,7 +73,7 @@ export function* teamLeaveEffects({ attach2, by, canPay, card, draw2, enter2, he
       label: a.name + " · " + h.name,
       text: "Tambahkan 1 bekal kepada " + h.name + "?",
       run: function*() {
-        h.r++;
+        changeResources(h,1);
         tell(h.name + " mendapat 1 bekal.", 56);
       }
     });
@@ -80,7 +101,7 @@ export function* teamLeaveEffects({ attach2, by, canPay, card, draw2, enter2, he
   }
   if (dead) {
     for (let h of heroes()) for (let a of h.a.filter(by(56))) if (yield* yn(controllerOf(h), a.name, "Tambahkan 1 bekal kepada " + h.name + "?")) {
-      h.r++;
+      changeResources(h,1);
       tell(h.name + " mendapat 1 bekal.", 56);
     }
   }
@@ -120,7 +141,7 @@ export function* soloSurviveDamage({ applyEffect, change, note, roundEvent12, ye
 }
 export function* teamSurviveDamage({ roundEvent12, tell, yn }: TeamAPI, c: Unit, n: number): Step {
   if (c.i === 2 && (yield* yn(controllerOf(c), "Glóin", "Tambahkan " + n + " bekal karena luka yang diterima?"))) {
-    c.r += n;
+    changeResources(c,n);
     roundEvent12("response", c, n);
     tell("Glóin mendapat " + n + " bekal.", 2);
   }

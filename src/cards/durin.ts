@@ -1,5 +1,6 @@
 // MEC103 follows MEC102 in saved lists. Reprints retain their own print ID
 // and stock, but resolve via the corresponding Revised Core effect.
+import type { StarterOps } from './starters'
 export const D = {
   dain:190, ori:191, bifur:192, bombur:193, dori:194, keeper:196, miner:197, prospector:198,
   gloin:200, elder:201, cram:203, herbs:204, king:205, legacy:206, belt:207, map:208,
@@ -45,39 +46,26 @@ const descriptions = [
   'Pasang pada karakter Dwarf. Maksimal 1 per karakter. Respons — Setelah satu kartu dibuang dari dekmu, lelahkan pipa untuk meletakkan kartu itu di bawah dekmu.',
   'Pasang pada pahlawan. Maksimal 1 per pahlawan dan 1 per dek. Aksi — Lelahkan cincin dan naikkan ancamanmu 1 untuk menyembuhkan 1 luka pahlawan itu, memberinya 1 bekal, atau menyiapkannya.'
 ]
-export function durinPrints(product: import('../engine').Product): Print[] {
-  if (product.cards.length !== descriptions.length) throw Error('MEC103 tidak lengkap')
-  return product.cards.map((c,j) => {
-    if (Number(c.number) !== j+1) throw Error('Urutan MEC103 keliru')
-    return { engagement_cost:0, hit_points:0, ...c, id:c.printId, copies:c.quantity,
-      category:c.type === 'Hero' ? 'hero' : 'player', traits:(c.traits||'').split('.').map(s=>s.trim()).filter(Boolean),
-      effect_summary:descriptions[j]!, source:{...c,number:c.printId} }
-  })
-}
+export const durinStarter = {
+  key:'durin', code:'MEC103', heroes:[D.dain,D.ori,D.bifur], list:durinList,
+  descriptions, reprints:{195:28,199:72,202:30}
+} as const
 
-type DurinOps = Pick<ScenarioOps,'pick'|'yes'|'seat'|'log'|'raise'|'progress'> & {
-  ask: SeatDecide
-  draw(p:Seat,n:number):void
-  heal(h:Unit,n:number):Step
-  detach(a:Unit):Step
-  enter(p:Seat,c:Unit,from:Unit[]):Step
-  responses(title:string,tasks:TeamTask[]):Step
-}
+type DurinOps = StarterOps & Pick<ScenarioOps,'progress'>
+
 export function durinRules(api:typeof mirkwoodAPI, ops:DurinOps) {
   const {state,heroes,ready,trait,by,canEnter,shuffle,take,modify,cue} = api
-  const {seat,log,pick,yes,draw,raise,enter,responses} = ops
+  const {seat,log,pick,yes,draw,raise,enter,responses,wake,gold} = ops
   const own = (h:Unit,p:Seat) => (h.ctrl ?? 0) === p
   const dwarf = (h:Unit) => trait(h,'Dwarf')
   const five = (p:Seat) => state().team.filter(h=>own(h,p) && dwarf(h)).length >= 5
   const mine = (p:Seat) => heroes().filter(h=>own(h,p))
   const gear = (p:Seat,i:number) => state().team.filter(h=>own(h,p)).flatMap(h=>h.a.filter(a=>a.i===i && !a.t))
-  const gold = (h:Unit,n:number) => { h.r+=n; log(h.name+' · '+(n>0?'+':'')+n+' bekal.',h.i) }
-  const wake = (h:Unit) => {h.t=false; log(h.name+' siap kembali.',h.i)}
   const options = (p:Seat,c:Unit,desc:string,labels:string[]) => ops.ask(p,c.name,desc,labels.map((label,value)=>({label,v:value,c:null,sub:undefined})))
   const idleAllies = (p:Seat) => ready().filter(h=>own(h,p) && h.type==='Ally')
   const stage = () => state().stage.filter(c=>c.type==='Location' && !api.stageProtected(c))
   const lore = (p:Seat) => mine(p).filter(h=>api.match(h,'Lore') && h.r>0)
-  function targets(c:Unit) {
+  function targets(_p:Seat,c:Unit) {
     const hs=heroes(), i=c.i
     if(i===D.herbs) return hs.filter(h=>api.match(h,'Lore'))
     if(i===D.pipe) return state().team.filter(h=>dwarf(h) && !api.has(h,i))
@@ -221,7 +209,7 @@ export function durinRules(api:typeof mirkwoodAPI, ops:DurinOps) {
       case D.cram: yield* ops.detach(c);wake(h);break
       case D.herbs: {
         const target=yield* pick(p,t,'Sembuhkan semua luka.',S.team.filter(x=>x.d))
-        h.t=true;yield* ops.detach(c);yield* ops.heal(target,target.d);break
+        h.t=true;yield* ops.detach(c);yield* ops.recover(target,target.d);break
       }
       case D.king: {
         c.t=true
@@ -256,7 +244,7 @@ export function durinRules(api:typeof mirkwoodAPI, ops:DurinOps) {
         c.t=true;raise(p,1,t)
         if(s.out) return
         if(mode===labels[0]) gold(h,1)
-        else if(mode==='Pulihkan 1 luka') yield* ops.heal(h,1)
+        else if(mode==='Pulihkan 1 luka') yield* ops.recover(h,1)
         else wake(h)
       }
     }

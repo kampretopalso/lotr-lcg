@@ -1,13 +1,13 @@
 const assert = require('node:assert/strict')
 const data = {...require('../cards.json'), oath:require('../expansions/oath.json'),
   caves:require('../expansions/caves.json'), paths:require('../expansions/paths.json')}
-const {C, soloCards, teamCards, engineCore, pool132, oathReprints} =
+const {C, soloCards, teamCards, engineCore, pool132, reprints} =
   new Function('data', require('../scripts/engine-source.cjs') +
-    '\nreturn {C,soloCards,teamCards,engineCore,pool132,oathReprints}')(data)
+    '\nreturn {C,soloCards,teamCards,engineCore,pool132,reprints}')(data)
 
 // A printed translation can flag missing coverage, but never drives gameplay.
 for (const [i,c] of C.entries()) {
-  const id = oathReprints[i] ?? i
+  const id = reprints[i] ?? i
   for (const hooks of [soloCards, teamCards]) {
     if (c.shadow_summary) assert(hooks.shadow.has(id), c.name)
     if (/Saat dibuka/i.test(c.effect_summary) && !['Quest','Hero','Event'].includes(c.type))
@@ -23,7 +23,7 @@ for (const [key, count] of Object.entries({enter:6,play:26,reveal:26,action:23,s
   // Wandering Took can only change hands between players.
   const team = key === 'action' ? [...ids,57].sort((a,b)=>a-b) : ids
   assert.deepEqual(teamCards[key].ids,team,key)
-  for (const id of team) assert(C[id] && !(id in oathReprints), key + ' #' + id)
+  for (const id of team) assert(C[id] && !(id in reprints), key + ' #' + id)
 }
 const {cardHooks,changeControl,playerOrder} = engineCore
 const resolve = function* (_,context) { yield context }

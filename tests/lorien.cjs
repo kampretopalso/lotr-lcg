@@ -1,63 +1,7 @@
-const fs = require('node:fs');
-const assert = require('node:assert/strict');
-const script = fs.readFileSync('dist/LOTR-Dark-of-Mirkwood.html','utf8').split('<script>')[1].split('</script>')[0];
-const noop=()=>{};
-const node=()=>({style:{setProperty:noop},classList:{remove:noop,add:noop,toggle:noop},
-  querySelector:()=>null,querySelectorAll:()=>[],setAttribute:noop,addEventListener:noop,
-  showModal:noop,close:noop});
-const inventory=require('../expansions/inventory.json').MEC104.cards
-function run(src,tests) {
-  const doc={body:node(),documentElement:node(),querySelector:node,addEventListener:noop};
-  new Function('inventory','assert','document','window','localStorage',src+'\n;('+tests.toString()+')()')(
-    inventory,assert,doc,{scrollTo:noop,addEventListener:noop},{getItem:()=>null});
-}
-
-run(script,function(){
-  const ids=trios[7], list=deckList(7), presets=setupRoster({party:ids,build:'preset',sc:0,easy:false,seed:17})
-  assert.deepEqual(ids,[221,222,223])
-  assert.equal(deckTitle(setupRoster({party:ids,sc:0,seed:1})),'Elves of Lórien')
-  assert.deepEqual(buildDeck(ids),list)
-  assert.equal(setupTips(ids,list,false).length,2)
-  assert.deepEqual([...ids,...list],inventory.flatMap((c,i)=>Array(c.starter).fill(i+221)))
-  assert.deepEqual(['Ally','Attachment','Event'].map(type=>list.filter(i=>C[i].type===type).length),[27,10,13])
-  for(let i=221;i<=251;i++){
-    const x=library132.byRuntime.get(i)
-    assert.equal(x.printId,'MEC104-'+String(i-220).padStart(3,'0'))
-    assert.equal(x.text,C[i].source.text)
-    assert.equal(x.quantity,C[i].copies)
-    assert(C[i].effect_summary&&C[i].effect_summary!==x.text)
-  }
+require('./starter-suite.cjs')({
+  code:'MEC104',deck:7,first:221,counts:[27,10,13],combinations:580
+},function({ids,runStep,fresh,play,ally,put}){
   for(const [a,b] of [[227,72],[229,29],[239,64]])assert.throws(()=>deckStatus(ids,[a,a,b,b]),/Maksimal/)
-  for(const a of heroIds)for(const b of heroIds)for(const c of heroIds)if(a<b&&b<c&&c>=221){
-    for(const style of ['auto','allies']){
-      const deck=buildDeck([a,b,c],0,style)
-      assert(deckStatus([a,b,c],deck).ready)
-      assert.equal(deck.length,50)
-    }
-  }
-  function runStep(gen,choose=()=>0){
-    let r=gen.next(),count=0
-    while(!r.done){
-      const k=choose(r.value)
-      assert(r.value.opts[k],r.value.title+' · '+k)
-      assert(++count<80)
-      r=gen.next(k)
-    }
-    return r.value
-  }
-  const fresh=()=>{
-    markSession(presets);init(presets);S.phase=1;S.setting=false;S.hand=[];S.bin=[]
-    for(const h of heroes())h.r=6
-    return heroes()
-  }
-  const play=(i,choose)=>{
-    const c=card(i);S.hand.push(c)
-    assert.equal(reason(c),'',c.name)
-    runStep(use(c),choose)
-    return c
-  }
-  const ally=i=>{const c=card(i);S.team.push(c);return c}
-  const put=(i,h)=>{const a=card(i);assert(targets(a).includes(h));runStep(attach(h,a));return a}
   let [lord,lady,archer]=fresh()
   assert(!able(lady))
   const threat0=S.threat
@@ -185,39 +129,4 @@ run(script,function(){
     runStep(use2(0,voices));assert(attackBlock(enemy,1));assert(!attackBlock(enemy,0))
     console.log(n+'P · Sentinel, Ranged, Galadriel, Celeborn, Feigned Voices')
   }
-  // Only public decisions, never rewrite a hand, card, board or draw order.
-  // Reopen each game immediately before and after the first card play.
-  let reopened=0, plays=0
-  for(const easy of [true,false]) for(const n of [1,2,3,4]) for(const sc of [0,1,2,3,4]){
-    const cfg=n===1?{...presets,sc,easy}:{
-      sc,easy,first:0,seed:17,seats:[ids,trios[0],trios[1],trios[2]].slice(0,n).map(t=>newDuoSeat(t,sc))
-    }
-    const session=openSession(cfg),history=[]
-    const view=g=>g.viewFor(g.viewFor(null).active)
-    function restore(){
-      const g=openSession(JSON.parse(JSON.stringify(cfg)))
-      for(const [p,k] of history)g.respond(p,k)
-      assert.deepEqual(view(g),view(session));reopened++
-    }
-    let played=false
-    for(let i=0;i<240;i++){
-      const current=view(session)
-      assert.equal(session.viewFor(null).hand.length,0)
-      if(current.end || current.round>1)break
-      const {title,options}=current.decision
-      let k=0
-      const choice=options.findIndex(o=>current.hand.some(c=>c.i>=221 && c.name===o.label))
-      const selecting=!played && current.active===0 && title==='Persiapan' && choice>=0
-      if(selecting){restore();k=choice;played=true;plays++}
-      else if(title!=='Persiapan'){
-        const pass=options.findIndex(o=>/^(Lewati|Lanjutkan|Kirim ke misi|Selesai|Tanpa pembela|Konfirmasi)/.test(o.label))
-        if(pass>=0)k=pass
-      }
-      history.push([current.active,k]);session.respond(current.active,k)
-      if(selecting)restore()
-    }
-    assert(view(session).round>=2 || view(session).end,'Ronde macet · '+n+'P · '+sc)
-    restore()
-  }
-  console.log('40 Elves starts ·',plays,'plays ·',reopened,'restores');assert.equal(plays,40)
 })

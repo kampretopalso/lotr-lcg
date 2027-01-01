@@ -1,11 +1,10 @@
 'use strict';
-const { controllerOf, ownerOf, requiredAt } = engineCore;
+const { controllerOf, changeResources, requiredAt } = engineCore;
 const cardModules = engineCore.cardRules;
 const { D, E, O, B, M, soloCards, teamCards, oathRules, caveRules, pathRules, initPaths, pathResolution } = cardModules;
 const C = data.cards, scenarios = Object.keys(data.meta.encounter_decks);
 C.push({ name: 'Orc Guard', type: 'Enemy', traits: ['Orc'], attack: 1, defense: 1, hit_points: 1, threat: 0, engagement_cost: 0, effect_summary: 'Penjaga dari atas dek pemain.' });
 // Keep every original array index, including the synthetic Orc Guard at 138.
-const oathReprints = { 150: 83, 152: 79, 154: 94, 195: 28, 199: 72, 202: 30, 227:72, 229:29, 239:64 };
 if (data.oath) {
   C.push(...data.oath); scenarios.push('The Oath');
   data.meta.encounter_decks['The Oath'] = { sets: ['The Oath', 'The Goblins'], copies_normal: 33 }
@@ -22,10 +21,9 @@ if (data.paths) {
 }
 // Keep the executable array separate from the full print catalogue. Never
 // append preview-only cards here: numeric IDs are part of old saves.
-const durinPack = data.catalog?.find(p => p.code === 'MEC103');
-if (durinPack && C.length === D.dain) C.push(...cardModules.durinPrints(durinPack));
-const lorienPack = data.catalog?.find(p => p.code === 'MEC104');
-if (lorienPack && C.length === E.celeborn) C.push(...cardModules.lorienPrints(lorienPack));
+const starterPool = cardModules.loadStarters(C, data.catalog);
+const { packOf } = starterPool;
+const reprints = { 150: 83, 152: 79, 154: 94, ...starterPool.reprints };
 const pool132 = engineCore.activePool(C);
 const heroIds = pool132.heroes;
 const chapterNo = (camp: Campaign, sc: number) => sc - (camp?.mini ? 3 : 0) + 1;
@@ -107,7 +105,7 @@ function oathDens() {
 const oathCannotCancel = (i: number, shadow = false) => !engineCore.canCancel(i, shadow && effects15(), S.loc?.i);
 // The Goblins encounter set is shared by both adventures. Pre-fix cave
 // saves replay their original encounter sequence until a retry.
-function sharedGoblins() { return S?.sc === 3 || S?.sc === 4 && !oldCaves.has(S.cfg) }
+function sharedGoblins() { return S?.sc === 3 || S?.sc === 4 && (rulesFor(S.cfg) ?? 0) >= 12 }
 function statContext(target?: Unit, defenders?: Unit[]) {
   return {
     stage: S?.stage || [], fight: S?.fight || [], team: S?.team || [], caveStage: caveStage(), goblins: sharedGoblins(),
@@ -123,18 +121,15 @@ const decks = ['Leadership', 'Tactics', 'Spirit', 'Lore', 'Leadership & Spirit',
   { 72: 3, 31: 3, 29: 3, 27: 3, 28: 3, 30: 3, 43: 3, 42: 3, 38: 3, 39: 3, 46: 3, 48: 3, 49: 3, 32: 2, 33: 3, 56: 3, 53: 3 }],
   phases = engineCore.phases,
   types: Record<string, string> = { Hero: 'Pahlawan', Ally: 'Sekutu', Attachment: 'Perlengkapan', Enemy: 'Musuh', Location: 'Lokasi', Event: 'Peristiwa', Quest: 'Misi', Treachery: 'Muslihat', Objective: 'Objektif', 'Objective-Ally': 'Sekutu' };
-if (pool132.isHero(D.dain)) {
-  decks.push('Dwarves of Durin');
-  trios.push([D.dain, D.ori, D.bifur])
-}
-if (pool132.isHero(E.celeborn)) {
-  decks.push('Elves of Lórien');
-  trios.push([E.celeborn, E.galadriel, E.haldir])
+const firstStarter = decks.length;
+for (const pack of starterPool.active) {
+  decks.push(pack.name);
+  trios.push([...pack.heroes])
 }
 function deckList(d: number) {
-  if (d === 7 && trios[7]) return [...cardModules.lorienList];
-  if (d === 6 && trios[6]) return [...cardModules.durinList];
-  return C.flatMap((c, i) => Array(d < 4 ? i === 72 ? 2 : i < D.dain && c.category === 'player' && c.sphere === decks[d] ? 3 : 0 : requiredAt(plans, d - 4)[i] || 0).fill(i))
+  const starter = starterPool.active[d-firstStarter];
+  if (starter) return [...starter.list];
+  return C.flatMap((c, i) => Array(d < 4 ? i === 72 ? 2 : !packOf(i) && c.category === 'player' && c.sphere === decks[d] ? 3 : 0 : requiredAt(plans, d - 4)[i] || 0).fill(i))
 }
 // Hero IDs index active printings. The game stores the exact deck before shuffling.
 const groupIds = (ids: number[]) => [...new Set(ids.map(i => decks.indexOf(requiredAt(C, i).sphere!)))].sort((a, b) => a - b);
@@ -172,7 +167,7 @@ function deckTitle(cfg: Config) {
 function verifyDeck(ids: number[], list: number[]) {
   validateHeroes(ids);
   let groups = groupIds(ids), allowed = groups.map(x => decks[x]), counts: Record<string, number> = {};
-  if (groups.length === 1 && !ids.some(i=>i>=D.dain)) {
+  if (groups.length === 1 && !ids.some(packOf)) {
     let base = deckList(groups[0]!);
     if (String([...list].sort()) !== String(base.sort())) throw Error('Susunan dek pemula tidak sesuai.');
   } else if (list.length !== 50) throw Error('Dek campuran harus memuat 50 kartu.');
@@ -186,7 +181,8 @@ function verifyDeck(ids: number[], list: number[]) {
 function buildDeck(ids: number[], sc = 0, style = 'auto') {
   validateHeroes(ids);
   let groups = groupIds(ids), preset = presetFor(ids);
-  const usesDurin=ids.some(i=>i>=D.dain&&i<E.celeborn), usesElves=ids.some(i=>i>=E.celeborn);
+  const packs = new Set(ids.map(packOf));
+  const usesDurin=packs.has('durin'), usesElves=packs.has('lorien');
   if (groups.length === 1) {
     const base=deckList(groups[0]!);
     if (!usesDurin&&!usesElves) return base;
@@ -242,7 +238,8 @@ function buildDeck(ids: number[], sc = 0, style = 'auto') {
     let g = groups[j]!, quota = quotas[j]!, supply = mix[j]!;
     let pool = [];
     for (const i of availableCards) {
-      if (i >= E.celeborn ? !usesElves || i in oathReprints : i >= D.dain && (!usesDurin || i in oathReprints || i===D.gloin && ids.includes(2))) continue;
+      const pack = packOf(i);
+      if (pack && (!packs.has(pack) || i in reprints || i===D.gloin && ids.includes(2))) continue;
       let c = requiredAt(C, i); if (c.sphere !== decks[g] || i === 50 || i === 18 && !hasDwarf || i === 47 && !ids.includes(4)) continue;
       let value = (priority[i] ?? 0) - Math.max(0, (c.cost === 'X' ? 2 : c.cost ?? 0) - supply) * 1.6;
       for (let k = 0; k < Math.min(3,c.copies??0); k++)pool.push({ id: i, type: c.type, value: value + (i === 54 && k === 0 && ids.includes(3) ? 6 : 0) - k * 1.45 - (k === 2 && c.unique ? 3 : 0) });
@@ -275,20 +272,22 @@ function setupRoster(config: Omit<Config, "seats" | "first" | "d"> & { d?: numbe
 let S: GameState;
 // Old saves contain option indices, not card IDs. Keep their choice layout
 // for the current scenario only. New chapters and retries use the new rules.
-const effectSessions = new WeakSet(), effects15 = () => effectSessions.has(S?.cfg);
-const priorSessions = new WeakSet(), oldCaves = new WeakSet(), currentTiming = new WeakSet(), batchTiming = new WeakSet();
-// The public v1.3 build uses replay schema 14. Schema 13 was the earlier preview.
-const batchRules = () => batchTiming.has(S.cfg);
-function rulesFor(config: Config) {
-  if (effectSessions.has(config)) return 15;
-  if (batchTiming.has(config)) return 14;
-  if (currentTiming.has(config)) return 13;
-  if (priorSessions.has(config)) return undefined;
-  return config.sc === 4 && !oldCaves.has(config) ? 12 : 11
+// 16 distinguishes playing an ally from putting one into play from hand.
+// A missing version in a saved file predates version 11. Unmarked simulations
+// and tutorials retain their original Core / Caves timings.
+const latestRules = 16;
+const sessionVersions = new WeakMap<Config,number>();
+function supportedRules(r:unknown): r is number {
+  return typeof r === 'number' && Number.isInteger(r) && r >= 11 && r <= latestRules
 }
+function rulesFor(config: Config) {
+  return (sessionVersions.get(config) ?? (config?.sc === 4 ? 12 : 11)) || undefined
+}
+const effects15 = () => (rulesFor(S?.cfg) ?? 0) >= 15;
+const batchRules = () => (rulesFor(S.cfg) ?? 0) >= 14;
 // Only schedule effects present at the triggering instant. Each resolves fully
 // (including nested prompts) before the next player can pick another effect.
-const timing13 = () => currentTiming.has(S.cfg);
+const timing13 = () => (rulesFor(S.cfg) ?? 0) >= 13;
 function* forced13(title: string, pending: Mandatory[], decide: Decide, log: Log): Step {
   yield* engineCore.forced(pending, function*(active) {
     if (active.every(t => t.label === requiredAt(active, 0).label)) return requiredAt(active, 0);
@@ -302,17 +301,15 @@ function* forced13(title: string, pending: Mandatory[], decide: Decide, log: Log
 function combatEnd13(decide: Decide, log: Log, snipe: (e: Unit) => Step, revealCard: () => Step): Step { return cardModules.combatEnd13(sharedAPI, S, decide, log, snipe, revealCard) }
 function roundEnd13(decide: Decide, log: Log, raise: Raise, hit: Hit): Step { return cardModules.roundEnd13(sharedAPI, S, decide, log, raise, hit) }
 function soloSniper13(e: Unit): Step { return cardModules.soloSniper13(soloAPI, S, e) }
-function priorRules() { return priorSessions.has(S.cfg) }
+function priorRules() { return rulesFor(S.cfg) === undefined }
 function markSession(config: Config, file?: { rules?: number }) {
-  const fresh = !file && !config.lesson && !config.lesson8;
-  if (fresh || file?.rules === 15) effectSessions.add(config); else effectSessions.delete(config);
-  if (effectSessions.has(config) || file?.rules === 14) batchTiming.add(config); else batchTiming.delete(config);
-  if (batchTiming.has(config) || file?.rules === 13) currentTiming.add(config);
-  else currentTiming.delete(config);
-  if (config.sc === 4 && file && ![12, 13, 14, 15].includes(file.rules!)) oldCaves.add(config);
-  else oldCaves.delete(config);
-  if (file && ![11, 12, 13, 14, 15].includes(file.rules!)) priorSessions.add(config);
-  else priorSessions.delete(config)
+  if (!file) {
+    if (config.lesson || config.lesson8) sessionVersions.delete(config);
+    else sessionVersions.set(config,latestRules);
+    return
+  }
+  if (file.rules != null && !supportedRules(file.rules)) throw Error('Versi aturan tidak didukung.');
+  sessionVersions.set(config,file.rules === 12 && config.sc !== 4 ? 11 : file.rules ?? 0)
 }
 // A renderer can subscribe for the duration of one user decision. Never store
 // transient effects in S, or consume any of the seeded card shuffle sequence.
@@ -422,13 +419,13 @@ function* chooseAmount(c: Unit, n: number): Step {
 }
 function* recover(c:Unit,n:number):Step {
   if(!c.d || n<=0)return
-  if(S.players) {teamAPI.heal2(c,n);yield* teamAPI.teamElves.healed(c)}
+  if(S.players) {teamAPI.heal2(c,n);yield* teamAPI.starters.lorien.healed(c)}
   else {heal(c,n);yield* soloElves.healed(c)}
 }
 function supportShadow(e: Unit, s: Unit | undefined): Step { return cardModules.supportShadow(soloAPI, e, s) }
 function rand() { return engineCore.random(S) }
 function shuffle<T>(items: T[]) { return engineCore.shuffle(S, items) }
-function card(i: number) { return engineCore.makeCard(S, C, oathReprints, i) as Unit }
+function card(i: number) { return engineCore.makeCard(S, C, reprints, i) as Unit }
 // A required move must never insert undefined into another zone.
 // pull() is also used for membership checks and toggling selections.
 function take(items: Unit[], item: Unit | undefined): Unit {
@@ -482,7 +479,7 @@ function fx(kind: string, c: Unit | null, n?: number, target?: Unit) {
 }
 function finish(win: boolean, msg: string) { traceChanges(); S.end = { win, msg }; note(msg); throw S.end }
 function threat(n: number, why?: string) { const old = S.threat; S.threat = Math.max(0, S.threat + n); roundEvent12('threat', {}, S.threat - old, why); if (n) { note('Ancaman ' + (n > 0 ? '+' : '') + n + ' → ' + S.threat); fx('threat', null, n) } if (S.threat >= 50) finish(false, 'Ancaman mencapai 50.') }
-function change(c: Unit, n: number) { c.r += n; fx('gold', c, n) }
+function change(c: Unit, n: number) { changeResources(c,n); fx('gold', c, n) }
 function untap(c: Unit) { c.t = false; fx('ready', c) }
 function heal(c: Unit, n: number) { let k = Math.min(n, c.d); if (k) { c.d -= k; roundEvent12('heal', c, k); traceChanges(); if (c.i === 3) explain('Gimli', 'Berkelanjutan', ['Serangan ' + (atk(c) + k) + ' → ' + atk(c) + ' setelah ' + k + ' luka pulih.'], requiredAt(C, 3).effect_summary, 3); fx('heal', c, k); note(c.name + ' pulih ' + k + ' nyawa.') } }
 function draw(n: number) {
@@ -610,8 +607,8 @@ function* pay(...v: Parameters<typeof do_pay>): Step { const [c, k] = v; return 
 function cardPayment(c:Unit,p:Seat|null=null,chosen?:number|'X',free=false) {
   const solo=p===null
   const printed=c.cost??0
-  const durin=solo?soloDurin:teamAPI.teamDurin
-  const elves=solo?soloElves:teamAPI.teamElves
+  const durin=solo?soloDurin:teamAPI.starters.durin
+  const elves=solo?soloElves:teamAPI.starters.lorien
   const offer=!free && chosen===undefined ? durin.guardOffer(p??0,c) : null
   const discounted=!free && elves.discounted(c)
   const cost=free?0:chosen??offer?.reduced??(c.i===D.cache?1:
@@ -640,13 +637,13 @@ function paymentLabel(q:ReturnType<typeof cardPayment>) {
 function* settlePlay(c:Unit,p:Seat|null,chosen:number|undefined,free:boolean):Step<number> {
   const q=cardPayment(c,p,chosen,free)
   if(!q.enough || q.cost==='X')throw Error('Pembayaran belum tersedia.')
-  const durin=p===null?soloDurin:teamAPI.teamDurin
+  const durin=p===null?soloDurin:teamAPI.starters.durin
   const n=q.offer ? yield* durin.payGuard(p??0,c,q.offer,q.available) : q.cost
   if(!free){
     if(p===null)yield* pay(c,n)
     else yield* teamAPI.pay2(p,c,n)
   }
-  if(q.discounted)(p===null?soloElves:teamAPI.teamElves).consumeDiscount(c)
+  if(q.discounted)(p===null?soloElves:teamAPI.starters.lorien).consumeDiscount(c)
   return n
 }
 const questReveals = (players: number) => S.q === 124 ? 0 : players + Number(S.q === 123 || S.q === B.chasm);
@@ -696,7 +693,7 @@ function* do_attach(c: Unit, a: Unit): Step {
   c.a.push(attachmentForm(a)); note(c.name + ' mendapat ' + a.name + '.'); fx('ready', c);
   if (c.a.filter(restricted).length > 2) yield* detach(yield* previewChoice(pick('Batas perlengkapan', 'Pilih satu kartu Restricted untuk dilepas. Maksimal dua per karakter.', c.a.filter(restricted)), { panel: 'drop', host: c, card: a }))
 }
-function* leave(c: Unit, how = 'dead', batch = false): Step {
+function* leave(c: Unit, how: import('./src/cards').Departure = 'dead', batch = false): Step {
   if (!S.team.includes(c)) return;
   let hero = c.type === 'Hero', dead = how === 'dead', troll = dead && S.trollHit === c;
   if (dead) roundEvent12('lost', c, 1);
@@ -704,11 +701,8 @@ function* leave(c: Unit, how = 'dead', batch = false): Step {
   if (!batch && c.i === 131 && S.sc < 2) finish(false, 'Mendor meninggalkan permainan.');
   if (dead && !batch) for (const a of gear().filter(by(137))) applyEffect(137, () => threat(1, a.name));
   while (c.a.length) { let a = c.a.pop()!; clean(a); if (objective(a)) S.stage.push(a); else if ([79, B.torch, B.eyes, M.guilt].includes(a.i)) S.ed.push(a); else if (!permanent(a)) S.bin.push(a) }
-  pull(S.team, c); clean(c);
-  if (hero) { S.dead.push(c); if (!batch && !heroes().length) finish(false, 'Tidak ada pahlawan yang tersisa.') }
-  else if (c.i !== 131) {
-    if (how === 'return') S.hand.push(c); else if (how === 'shuffle') { S.deck.push(c); shuffle(S.deck) } else S.bin.push(c)
-  }
+  cardModules.moveDepartingCharacter(mirkwoodAPI,S,c,how);
+  if (hero && !batch && !heroes().length) finish(false, 'Tidak ada pahlawan yang tersisa.');
   if (batch) return;
   yield* soloElves.left(0,c);
   yield* cardModules.soloLeaveEffects(soloAPI, S, c, troll, dead, hero);
@@ -794,7 +788,7 @@ function* simultaneous14(list: Unit[], n: number, source: string, ops: DamageOps
   ops.log(source + ' · ' + n + ' luka serentak pada ' + targets.length + ' sasaran.');
   const assignments = new Map<Unit,number>();
   for(const h of targets) {
-    const x=yield* (S.players ? teamAPI.teamDurin : soloDurin).redirect(h,n);
+    const x=yield* (S.players ? teamAPI.starters.durin : soloDurin).redirect(h,n);
     assignments.set(x,(assignments.get(x)||0)+n)
   }
   for (const [c,amount] of assignments) {
@@ -811,7 +805,7 @@ function* simultaneous14(list: Unit[], n: number, source: string, ops: DamageOps
   for (const c of defeated) yield* ops.remove(c);
   if (fallen.some(by(131)) && S.sc < 2) ops.end(false, 'Mendor meninggalkan permainan.');
   ops.eliminate();
-  for(const {p,c} of losses) yield* (S.players?teamAPI.teamElves:soloElves).left(p,c);
+  for(const {p,c} of losses) yield* (S.players?teamAPI.starters.lorien:soloElves).left(p,c);
   for (const p of ops.order()) {
     const total = scars[p]! * losses.filter(x => x.p === p).length;
     if (total) ops.raise(p, total, 'Scarred')
@@ -929,11 +923,13 @@ function gandalfTargets() {
   return batchRules() && rider?.i === 92 && !targets.includes(rider) && !S.ed.includes(rider) ? [...targets, rider] : targets
 }
 function* enter(...v: Parameters<typeof do_enter>): Step { const [c] = v; return yield* caused(c.i, do_enter(...v), 'Masuk', undefined) }
-function* do_enter(c: Unit, from: Unit[], temp = false): Step {
+function* do_enter(c: Unit, from: Unit[], mode: EntryMode = 'effect'): Step {
+  // Before v1.5.5 a solo Brok response also offered Nori and Legacy of Durin.
+  if (mode === 'effect' && from === S.hand && (rulesFor(S.cfg) ?? 0) < 16) mode = 'play';
+  const temp = mode === 'sneak';
   pull(from, c); S.team.push(c); c.temp = temp; note(c.name + ' bergabung' + (temp ? ' sampai akhir fase' : '') + '.'); fx('play', c);
-  yield* soloCards.enter.run(c.i, soloAPI, { S, c, from, temp });
-  yield* soloDurin.joined(0,c,from===S.hand && !temp);
-  yield* soloElves.joined(0,c,from===S.hand && !temp)
+  yield* soloCards.enter.run(c.i, soloAPI, { S, c, mode });
+  yield* soloStarters.joined(0,c,mode==='play')
 }
 const ranged = (k: Unit) => [4, 16, 44, 131,E.haldir,E.greenwood,E.orophin,E.archer,E.rumil].includes(k.i), able = (c: Unit) => !c.t && allows(c, 'attack'),
   canPlayAlly = () => ![125, 126].includes(S.q) || !S.allyPlayed,
@@ -982,21 +978,21 @@ function* do_use(c: Unit,free=false): Step {
   const {k,amount}=selected
   const n=yield* settlePlay(c,null,amount,free)
   note(c.name + ' dimainkan · ' + n + ' bekal.');
-  if (c.type === 'Ally') { S.allyPlayed = true; yield* enter(c, S.hand); return }
+  if (c.type === 'Ally') { S.allyPlayed = true; yield* enter(c, S.hand, 'play'); return }
   pull(S.hand, c); fx('play', c);
   if (c.type === 'Attachment') { yield* attach(k!, c); return }
-  if(i>=E.celeborn)yield* soloElves.event(0,c,k??undefined);
-  else if (i>=D.dain) yield* soloDurin.event(0,c,k??undefined);
+  const pack=soloStarters.forCard(i);
+  if(pack) yield* pack.event(0,c,k??undefined);
   else if ((yield* soloCards.play.run(c.i, soloAPI, { S, c, k: k!, n, i })) === 'handled') return;
   S.bin.push(c)
 }
-function abilities() { return cardModules.abilities(soloAPI, S).concat(soloDurin.abilities(0),soloElves.abilities(0)) }
+function abilities() { return cardModules.abilities(soloAPI, S).concat(soloStarters.abilities(0)) }
 function* ability(...v: Parameters<typeof do_ability>): Step<unknown> { const [c] = v; return yield* caused(c.i, do_ability(...v), 'Aksi', undefined) }
 function* do_ability(c: Unit): Step<unknown> {
   let h = S.team.find(k => k.a.includes(c)) || c;
   if (c.i < O.raid && ![6, 33, 115, 116, 117].includes(c.i)) { note('Kemampuan · ' + c.name); fx('ready', h) }
-  if(c.i>=E.celeborn)return yield* soloElves.action(0,c,h);
-  if(c.i>=D.dain) return yield* soloDurin.action(0,c,h);
+  const pack=soloStarters.forCard(c.i);
+  if(pack)return yield* pack.action(0,c,h);
   return yield* soloCards.action.run(c.i, soloAPI, { S, c, h })
 }
 function* windowActions(title: string, desc: string | (() => string), next: string, force = false, valid = () => true, forecast: (() => Preview) | null = null): Step {
@@ -1034,7 +1030,7 @@ function* do_quest(): Step {
   for(const h of sel) yield* soloElves.commit(h);
   note('Peserta misi · ' + (sel.map(c => c.name).join(', ') || 'tidak ada'));
   yield* cardModules.soloQuestEffects(soloAPI, S, sel);
-  if (S.cfg.detail || abilities().some(c => c.i>=D.dain || [9, 29].includes(c.i)) || S.hand.some(c=>c.i>=D.dain && !reason(c))) yield* windowActions('Sebelum membuka kartu', 'Gunakan aksi yang tersedia sebelum kartu pertemuan dibuka.', 'Buka pertemuan');
+  if (S.cfg.detail || abilities().some(c => packOf(c.i) || [9, 29].includes(c.i)) || S.hand.some(c=>packOf(c.i) && !reason(c))) yield* windowActions('Sebelum membuka kartu', 'Gunakan aksi yang tersedia sebelum kartu pertemuan dibuka.', 'Buka pertemuan');
   let n = questReveals(1);
   for (let i = 0; i < n; i++)yield* reveal();
   yield* windowActions('Hasil misi', () => {
@@ -1168,7 +1164,7 @@ function* soloDelayed14(e: Unit): Step {
 function* combat(): Step {
   for (let e of [...S.fight].sort(orderEnemy)) yield* supportShadow(e, deal(e));
   let riders = [];
-  if (blockable().length || S.cfg.detail || soloElves.abilities(0).length || S.hand.some(c=>c.i>=E.celeborn&&!reason(c))) yield* windowActions('Awal pertempuran', 'Gunakan aksi sebelum musuh menyerang.', 'Siap bertahan');
+  if (blockable().length || S.cfg.detail || soloElves.abilities(0).length || S.hand.some(c=>packOf(c.i)==='lorien'&&!reason(c))) yield* windowActions('Awal pertempuran', 'Gunakan aksi sebelum musuh menyerang.', 'Siap bertahan');
   while (blockable().length || (!batchRules() && S.wolves.length)) {
     let a = blockable(), wolf = !batchRules() && !!S.wolves.length;
     let e = wolf ? S.wolves.shift()! : a.length === 1 ? a[0]! : yield* pick('Urutan serangan', 'Pilih musuh yang menyerang lebih dulu.', a);
@@ -1219,7 +1215,7 @@ function* do_refresh(): Step {
     const tired=h.t; h.t = false; if(tired)yield* soloElves.refresh(h)
   }
   gear().forEach(a => a.t = false); applyEffect('Pemulihan', () => threat(1, 'Pemulihan'), 'Fase', 'Ancaman pemain naik 1 tiap ronde.'); if (S.loc?.i === 103) applyEffect(103, () => threat(1, requiredAt(C, 103).name));
-  if (S.cfg.detail || S.hand.some(c => (c.i === 24 || c.i>=E.celeborn) && !reason(c)) || abilities().some(c => c.i>=E.celeborn || [19, 35, 9, 11, 29, 31, 27, 10].includes(c.i))) yield* windowActions('Akhir ronde', 'Kartu kembali siap. Kamu masih bisa memakai aksi.', 'Ronde berikut');
+  if (S.cfg.detail || S.hand.some(c => (c.i === 24 || packOf(c.i)==='lorien') && !reason(c)) || abilities().some(c => packOf(c.i)==='lorien' || [19, 35, 9, 11, 29, 31, 27, 10].includes(c.i))) yield* windowActions('Akhir ronde', 'Kartu kembali siap. Kamu masih bisa memakai aksi.', 'Ronde berikut');
   if (effects15()) {
     pushCause('Akhir ronde', 'Durasi', 'Bonus fase dan ronde berakhir sebelum efek penutup.');
     expireBonuses('phase'); expireBonuses('round'); popCause()
@@ -1244,7 +1240,7 @@ function init(cfg: Config) {
   let { d, sc, easy, camp, seed } = cfg;
   S = initializeState({ cfg, seed, uid: 0, d, sc, easy, round: 1, phase: 0, team: [], dead: [], stage: [], fight: [], hand: [], log: [], fx: [], enc: [], bin: [], ed: [], victory: [], iron: [], wolves: [], q: requiredAt([118, 122, 125, O.raid, B.dark], sc), bonus: 0, progress: 0, setting: true, campaign: !!camp });
   S.team = heroSet(cfg).map(card); S.threat = sum(S.team, h => h.threat_cost ?? 0) + (camp?.penalty || 0);
-  if (easy) S.team.forEach(c => c.r++);
+  if (easy) S.team.forEach(c => changeResources(c,1));
   S.deck = listFor(cfg).map(card);
   if (camp && !camp.mini && camp.include !== false && (sc || camp.support)) S.deck.push(card(132));
   shuffle(S.deck); draw(6);
@@ -1329,18 +1325,15 @@ function* vilya(p:Seat,x:Unit,blocked:string,play:()=>Step<unknown>,put:()=>Step
   }
   s.deck.push(x)
 }
-const soloElves = cardModules.lorienRules(mirkwoodAPI,{
+const soloStarters = cardModules.starterRules(mirkwoodAPI,starterPool,{
   players:()=>[0],seat:()=>S,log:note,pick:soloScenarioPick,yes:(_,...args)=>yes(...args),ask:(_,t,d,a)=>ask(t,d,a),
-  draw:(_,n)=>draw(n),raise:(_,n,t)=>threat(n,t),hit:damage,splash,heal,detach,responses:ordered,
-  enter:(_,c,from)=>enter(c,from),leave:(h,back)=>leave(h,back?'return':'discard',back),
+  draw:(_,n)=>draw(n),raise:(_,n,t)=>threat(n,t),hit:damage,splash,heal,recover,detach,progress,responses:ordered,
+  enter:(_,c,from,played)=>enter(c,from,played?'play':'effect'),leave:(h,back)=>leave(h,back?'return':'discard',back),
   returned:(_,c)=>cardModules.soloLeaveEffects(soloAPI,S,c,false,false,false),
   attack,free:(_p,x)=>vilya(0,x,x.type==='Ally'?(canEnter(x)?'':'unik'):reason(x,true),
     ()=>use(x,true),()=>enter(x,[x]),()=>yes('Vilya',x.name+' · Masukkan tanpa biaya? Jika dilewati, kartu masuk ke bawah dek.'))
 });
-const soloDurin = cardModules.durinRules(mirkwoodAPI, {
-  seat: () => S, log:note, pick:soloScenarioPick, yes:(_, ...args)=>yes(...args), ask:(_,t,d,a)=>ask(t,d,a),
-  draw:(_,n)=>draw(n), raise:(_,n,t)=>threat(n,t), enter:(_,x,from)=>enter(x,from), heal:recover, detach, progress, responses:ordered
-});
+const {durin:soloDurin,lorien:soloElves} = soloStarters;
 const soloPaths = data.paths && pathRules(mirkwoodAPI, {
   players: () => [0], seat: () => S, log: note, pick: soloScenarioPick, yes: (_, ...args) => yes(...args),
   choice: (_, title, desc, a, b) => ask(title, desc, [opt(a, true), opt(b, false)]), make: i => card(i), attach, detach, hit: damage, heal, progress, draw: (_, n) => draw(n), reveal, raise: (_, n, t) => threat(n, t)
@@ -1360,7 +1353,7 @@ const soloOath = data.oath && oathRules(mirkwoodAPI, {
   enter: (_, x, bin) => enter(x, bin), draw: (_, n) => draw(n), raise: (_, n, title) => threat(n, title), reveal
 });
 const soloAPI = Object.freeze({
-  soloDurin, soloElves, recover, canPlayAlly, phaseRestriction,
+  starters:soloStarters, recover, canPlayAlly, phaseRestriction,
   C, able, allies, allows, applyEffect, ask, attach, attachmentForm,
   attack, batchRules, blockable, board, by, canEnter, card, caused,
   caveTorchActions, change, check, chooseAmount, cue, damage, deal, deckTitle,
@@ -1501,7 +1494,7 @@ function conclude(state = S) {
   if (state.paths) { if (!darkChapter(camp, sc)) camp.paths = structuredClone(state.paths); chapter.paths = structuredClone(camp.paths!) }
   camp.log = [...camp.log, chapter];
   let ids = base.map(i => dead.includes(i) ? null : i), fallback = [];
-  for (let j = 0; j < 3; j++)if (ids[j] === null && sc + 1 < campaignEnd(camp) && !heroIds.some(i => (i>=E.celeborn ? camp.lorien : i<D.dain || camp.durin!==false) && !pool132.has([...camp.fallen, ...ids, ...base], i))) {
+  for (let j = 0; j < 3; j++)if (ids[j] === null && sc + 1 < campaignEnd(camp) && !heroIds.some(i => starterPool.available(i,camp,true) && !pool132.has([...camp.fallen, ...ids, ...base], i))) {
     let id = requiredAt(base, j); ids[j] = id; camp.fallen = camp.fallen.filter(i => i !== id); fallback.push(id)
   }
   return { camp, ids, fallback, sc: sc + 1, base: [...base], list: [...listFor(cfg)], name: cfg.customName || 'Dek rombongan', easy: cfg.easy, detail: !!cfg.detail }
@@ -1510,7 +1503,7 @@ function eligible(r: ReturnType<typeof conclude>, j: number) {
   const hero = requiredAt(r.base, j), dead = r.camp.fallen.includes(hero);
   const swapped = r.ids.some((h, k) => k !== j && !r.camp.fallen.includes(requiredAt(r.base, k)) && h !== r.base[k]);
   if (!dead && (swapped || r.fallback.includes(hero))) return [];
-  return heroIds.filter(i => (i>=E.celeborn ? r.camp.lorien : i<D.dain || r.camp.durin!==false) && !pool132.has(r.camp.fallen, i) && !pool132.has(r.ids, i) && (!pool132.has(r.base, i) || i === hero))
+  return heroIds.filter(i => starterPool.available(i,r.camp,true) && !pool132.has(r.camp.fallen, i) && !pool132.has(r.ids, i) && (!pool132.has(r.base, i) || i === hero))
 }
 function chooseMember(r: ReturnType<typeof conclude>, j: number, i: number) {
   if (!eligible(r, j).includes(i)) throw Error('Pahlawan ini tidak tersedia untuk posisi tersebut.');
@@ -1645,11 +1638,11 @@ const { coop, teamAPI } = (() => {
     let first = null;
     if (q.canChoose) {
       let h = yield* previewChoice(ask<Unit | 'manual' | null>(p, 'Bayar ' + n + ' bekal', c.name + ' · Pilih sumber atau gunakan pembayaran otomatis.', [choose('Bayar otomatis', null), ...options(pool), choose('Atur tiap bekal', 'manual')]), { panel: 'pay', card: c, pool, cost: n, payer: p });
-      if (h === 'manual') { while (n-- > 0) { let a = engineCore.manualPayment(pool,n+1).available.map(r=>r.h), x = a.length === 1 ? a[0]! : yield* previewChoice(pick(p, 'Pilih sumber bekal', c.name + ' · Sisa ' + (n + 1) + ' bekal.', a), { panel: 'manual', card: c, pool, remaining: n + 1 }); x.r-- } return }
+      if (h === 'manual') { while (n-- > 0) { let a = engineCore.manualPayment(pool,n+1).available.map(r=>r.h), x = a.length === 1 ? a[0]! : yield* previewChoice(pick(p, 'Pilih sumber bekal', c.name + ' · Sisa ' + (n + 1) + ' bekal.', a), { panel: 'manual', card: c, pool, remaining: n + 1 }); changeResources(x,-1) } return }
       first = h;
     }
     const {plan}=engineCore.allocation(q,first)
-    pool.forEach((h, i) => h.r -= plan[i]!)
+    pool.forEach((h, i) => changeResources(h,-plan[i]!))
   }
   function* response2(i: number, msg: string, allowed = order()): Step<boolean> {
     for (let p of allowed) {
@@ -1659,19 +1652,15 @@ const { coop, teamAPI } = (() => {
       }
     } return false
   }
-  function* leave2(c: Unit, why = 'dead', troll = false, batch = false): Step {
+  function* leave2(c: Unit, why: import('./src/cards').Departure = 'dead', troll = false, batch = false): Step {
     if (!S.team.includes(c)) return;
     let p = controllerOf(c), s = seat(p), hero = c.type === 'Hero', dead = why === 'dead', scar = mine(p, gear()).filter(by(137)).length;
     if (dead) roundEvent12('lost', c, 1);
     tell(c.name + (dead ? ' gugur.' : ' meninggalkan permainan.'));
     if (!batch && c.i === 131 && S.sc < 2) win(false, 'Mendor meninggalkan permainan.');
-    for (let a of c.a.splice(0)) drop(a); pull(S.team, c); clean(c); if (c.owner == null) delete c.ctrl; else c.ctrl = c.owner;
-    if (hero) { s.dead.push(c); if (!batch && !ownH(p).length && S.prison?.ctrl !== p) eliminate(p) }
-    else if (c.i !== 131) {
-      if (why === 'hand') seat(ownerOf(c)).hand.push(c);
-      else if (why === 'shuffle') { let d = seat(ownerOf(c)).deck; d.push(c); shuffle(d) }
-      else toss(c)
-    }
+    for (let a of c.a.splice(0)) drop(a);
+    cardModules.moveDepartingCharacter(mirkwoodAPI,S,c,why);
+    if (hero && !batch && !ownH(p).length && S.prison?.ctrl !== p) eliminate(p);
     if (batch) return;
     yield* teamElves.left(p,c);
     yield* cardModules.teamLeaveEffects(teamAPI, S, c, troll, dead, hero, scar, p, s);
@@ -1785,12 +1774,11 @@ const { coop, teamAPI } = (() => {
     if (treach && !keep) S.ed.push(c);
     if (surge) { tell(t + ' · Surge membuka kartu tambahan.', i); yield* reveal2() } refill()
   }
-  function* enter2(p: Seat, c: Unit, mode = 'effect'): Step {
+  function* enter2(p: Seat, c: Unit, mode:EntryMode = 'effect'): Step {
     c.ctrl = p; c.temp = mode === 'sneak'; S.team.push(c); tell(c.name + ' bergabung dengan ' + label(p) + '.', c.i);
     let t = c.name;
     yield* teamCards.enter.run(c.i, teamAPI, { S, c, p, mode, t });
-    yield* teamDurin.joined(p,c,mode==='play');
-    yield* teamElves.joined(p,c,mode==='play')
+    yield* teamStarters.joined(p,c,mode==='play')
   }
   const fighters = (p: Seat, e: Unit) => mine(p).filter(h => !blocked(h) && (cavePillar(e) ? p === S.first : S.stage.includes(e) ? h.i === 8 : e.ctrl === p || ranged(h))),
     legalTargets = (p: Seat) => enemies().filter(e => fighters(p, e).length), allBins = () => order().flatMap(j => seat(j).bin);
@@ -1807,16 +1795,16 @@ const { coop, teamAPI } = (() => {
     pull(s.hand, c); cue('play', c); tell(label(p) + ' memainkan ' + t + ' · ' + n + ' bekal.', i);
     if (c.type === 'Ally') { S.allyPlayed = true; yield* enter2(p, c, 'play'); return }
     if (c.type === 'Attachment') { yield* attach2(k!, c); return }
-    if (i>=E.celeborn) yield* teamElves.event(p,c,k??undefined);
-    else if (i>=D.dain) yield* teamDurin.event(p,c,k??undefined);
+    const pack=teamStarters.forCard(i);
+    if(pack) yield* pack.event(p,c,k??undefined);
     else if ((yield* teamCards.play.run(c.i, teamAPI, { S, c, k: k!, p, j: j!, h: h!, n, i, s, t })) === 'handled') return;
     toss(c)
   }
-  function abilities2(p: Seat) { return cardModules.abilities(teamAPI, S, p).concat(teamDurin.abilities(p),teamElves.abilities(p)) }
+  function abilities2(p: Seat) { return cardModules.abilities(teamAPI, S, p).concat(teamStarters.abilities(p)) }
   function* ability2(p: Seat, c: Unit): Step<unknown> {
     let i = c.i, s = seat(p), h = S.team.find(x => x.a.includes(c)) || c, t = c.name;
-    if(c.i>=E.celeborn)return yield* teamElves.action(p,c,h);
-    if(c.i>=D.dain) return yield* teamDurin.action(p,c,h);
+    const pack=teamStarters.forCard(i);
+    if(pack)return yield* pack.action(p,c,h);
     const outcome = yield* teamCards.action.run(c.i, teamAPI, { S, c, p, i, h, s, t });
     if (c.i >= O.raid) return outcome;
     if (outcome === false) return false;
@@ -1904,7 +1892,7 @@ const { coop, teamAPI } = (() => {
       if (timing13()) { yield* questResponses13(groups); continue }
       yield* cardModules.legacyTeamQuestEffects(teamAPI, S, groups);
     }
-    if (S.cfg.detail || order().some(p=>teamElves.abilities(p).length || teamDurin.abilities(p).length || seat(p).hand.some(c=>c.i>=D.dain && !reason2(p,c)))) yield* actions('Sebelum membuka pertemuan', 'Kalian dapat memakai aksi misi.');
+    if (S.cfg.detail || order().some(p=>teamStarters.abilities(p).length || seat(p).hand.some(c=>packOf(c.i) && !reason2(p,c)))) yield* actions('Sebelum membuka pertemuan', 'Kalian dapat memakai aksi misi.');
     let n = questReveals(order().length);
     tell('Buka ' + n + ' kartu pertemuan untuk ' + order().length + ' pemain.', S.q); while (n--) yield* reveal2();
     yield* actions('Hasil misi', () => {
@@ -2110,7 +2098,7 @@ const { coop, teamAPI } = (() => {
     for (let h of [...S.team]) if (h.t) {
       let n = count(h, 79) * 2;
       if (n && (h.r < n || !(yield* previewChoice(yn(controllerOf(h), 'Caught in a Web', 'Bayar ' + n + ' bekal ' + h.name + ' agar siap kembali?', 'Bayar'), { panel: 'fixed', card: printedGear(79), host: h, cost: n })))) continue;
-      h.r -= n; h.t = false; yield* teamElves.refresh(h)
+      changeResources(h,-n); h.t = false; yield* teamElves.refresh(h)
     }
     gear().forEach(a => a.t = false);
     for (const p of order()) {
@@ -2119,7 +2107,7 @@ const { coop, teamAPI } = (() => {
     }
     if (timing13()) for (const p of order()) if (seat(p).threat >= 50) eliminate(p)
     changeFirst(next(S.first)); tell(label(S.first) + ' menjadi pemain pertama.');
-    if (S.cfg.detail || order().some(p=>teamElves.abilities(p).length || seat(p).hand.some(c=>c.i>=E.celeborn && !reason2(p,c)))) yield* actions('Pemulihan', 'Gunakan aksi sebelum ronde selesai.');
+    if (S.cfg.detail || order().some(p=>teamElves.abilities(p).length || seat(p).hand.some(c=>packOf(c.i)==='lorien' && !reason2(p,c)))) yield* actions('Pemulihan', 'Gunakan aksi sebelum ronde selesai.');
     if (!priorRules()) yield* expirePhase2();
     if (effects15()) expireBonuses('round');
     for (let h of [...S.team]) {
@@ -2134,18 +2122,15 @@ const { coop, teamAPI } = (() => {
     checkpoint12(null); S.round++; beginRound12(0)
   }
   function opening(config: Config): Step { return cardModules.opening(teamAPI, S, config) }
-  const teamElves=cardModules.lorienRules(mirkwoodAPI,{
+  const teamStarters=cardModules.starterRules(mirkwoodAPI,starterPool,{
     players:order,seat,log:tell,pick,yes:yn,ask,draw:draw2,raise:threat2,hit:(c,n,t)=>hurt2(c,n,false,t),
-    splash:splash2,heal:heal2,detach:detach2,responses:priority13,attack:attack2,
+    splash:splash2,heal:heal2,recover,detach:detach2,progress:progress2,responses:priority13,attack:attack2,
     enter:(p,c,from,played)=>enter2(p,take(from,c),played?'play':'effect'),leave:(h,back)=>leave2(h,back?'hand':'discard',false,back),
     returned:(p,c)=>cardModules.teamLeaveEffects(teamAPI,S,c,false,false,false,0,p,seat(p)),
     free:(p,x)=>vilya(p,x,x.type==='Ally'?(canEnter(x)?'':'unik'):reason2(p,x,true,true),
       ()=>use2(p,x,true),()=>enter2(p,x),()=>yn(p,'Vilya',x.name+' · Masukkan tanpa biaya? Jika dilewati, kartu masuk ke bawah dek.'))
   });
-  const teamDurin = cardModules.durinRules(mirkwoodAPI, {
-    seat, log:tell, pick, yes:yn, ask, draw:draw2, raise:threat2, heal:recover, detach:detach2, progress:progress2,
-    enter:(p,x,from)=>enter2(p,take(from,x),'effect'), responses:priority13
-  });
+  const {durin:teamDurin,lorien:teamElves}=teamStarters;
   const teamPaths = data.paths && pathRules(mirkwoodAPI, {
     players: order, seat, log: tell, pick, yes: yn, choice: (p, title, desc, a, b) => ask(p, title, desc, [choose(a, true), choose(b, false)]), make: piece, attach: attach2, detach: detach2, hit: (c, n, t) => hurt2(c, n, false, t),
     heal: heal2, progress: progress2, draw: draw2, reveal: reveal2, raise: threat2
@@ -2164,7 +2149,7 @@ const { coop, teamAPI } = (() => {
     enter: (p, x, bin) => enter2(p, take(bin, x), 'effect'), draw: draw2, raise: threat2, reveal: reveal2
   });
   const teamAPI = Object.freeze({
-  teamDurin, teamElves, recover, canPlayAlly, phaseRestriction, fighters,
+  starters:teamStarters, recover, canPlayAlly, phaseRestriction, fighters,
     C, actions, advance, allBins, allies, allows, ask, attach2,
     attachmentForm, attack2, attackBlock, batchRules, by, canPay, card, caveTorchActions,
     choose, cue, deal2, defend, detach2, draw2, effects15, enemies,
@@ -2184,7 +2169,7 @@ const { coop, teamAPI } = (() => {
       init: init2, transition: phase2, opening, order, live,
       resources: function*() {
         for (let p of order()) teamDurin.resource(p);
-        for (let p of order()) for (let h of ownH(p)) h.r += 1 + count(h, 134);
+        for (let p of order()) for (let h of ownH(p)) changeResources(h,1 + count(h, 134));
         for (let p of order()) draw2(p, 1)
       },
       plan: p => actions('Persiapan', 'Mainkan kartu berpendar atau gunakan kemampuan. Bekal tersisa dibawa ke ronde berikutnya.', 'Selesai persiapan', p, true),

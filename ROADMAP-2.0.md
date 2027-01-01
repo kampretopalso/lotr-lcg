@@ -39,7 +39,7 @@ Ikuti [rancangan arsitektur](ARSITEKTUR.md) secara bertahap. Setiap perubahan me
 | **1.5.2** · selesai | [Syarat main dan sasaran](src/cards/play.ts) dipakai bersama oleh solo, kooperatif dan detail kartu. | Uji keunikan, batas sekutu dan perbedaan pemilik, pengendali serta pembayar. |
 | **1.5.3** · selesai | [Perhitungan misi, serangan dan pertahanan](src/engine/outcomes.ts) dipakai bersama oleh mesin, papan, pratinjau dan pendamping. | Tanpa efek baru, angka hasil sama dengan pratinjau. Bayangan tersembunyi tetap rahasia. |
 | **1.5.4** · selesai | [Tampilan kartu tangan per kursi](src/engine/seat-view.ts), [pemulihan sesi](src/engine/checkpoint.ts) dan [penyimpanan browser](storage.js) terpisah. | Saat pemain berganti, tangan ditutup. Pemulihan sebelum dan sesudah keputusan mengembalikan pilihan yang tepat. |
-| **1.5.5** | Rapikan modul ekspansi dan pengujian bersama sebelum mengaktifkan paket berikutnya. | Efek yang sama memakai operasi bersama. Tiap kelompok efek memiliki contoh sah dan terlarang serta rekaman permainan. |
+| **1.5.5** · selesai | [Pendaftaran paket dan operasi bersama](src/cards/starters.ts) untuk Dwarves dan Elves. [Uji efek](tests/starter-effects.cjs) mencakup 1–4 pemain. | Efek yang sama memakai operasi bersama. Tiap kelompok efek memiliki contoh sah dan terlarang serta rekaman permainan. |
 
 **Hasil v1.5.1** · [Uji pembayaran](tests/payments.cjs) lulus pada 1–4 pemain. Seluruh 35 pemeriksaan lulus, termasuk pemutaran ulang 40 kemenangan Dwarves dan 19 kemenangan Elves. Uji terpisah memindahkan 63 jurnal dari sembilan revisi hingga v1.5.0. Detail Naith Guide diperiksa di Chrome offline pada lebar 390 dan 1.280 piksel.
 
@@ -49,7 +49,9 @@ Ikuti [rancangan arsitektur](ARSITEKTUR.md) secara bertahap. Setiap perubahan me
 
 **Hasil v1.5.4** · [Uji sesi](tests/sessions.cjs) dan [jurnal](test-journal.cjs) memeriksa 1–4 pemain. Sebanyak 84 jurnal dari 12 revisi hingga v1.5.3 berhasil dimuat dan dilanjutkan hingga menang. Chrome offline menampilkan kembali kartu dan keputusan yang sama pada lebar 390 dan 1.280 piksel. Pemeriksaan simpanan rusak mempertahankan permainan aktif. Seluruh 37 pemeriksaan lulus. Audit terhadap v1.5.3 memberikan hasil yang sama pada 16 kemenangan dan 4.993 keputusan.
 
-Berikutnya v1.5.5 merapikan modul dan pengujian yang dipakai bersama oleh ekspansi. Pengujian kemenangan Elves yang tersisa tetap menjadi pekerjaan terpisah. Defenders of Gondor dan Riders of Rohan tetap menjadi target konten v1.5.
+**Hasil v1.5.5** · Seluruh 38 pemeriksaan lulus. [Uji bersama](tests/starter-suite.cjs) memeriksa 920 trio hero, 80 pembukaan dan 240 pemulihan. Sebanyak 59 rekaman kemenangan lama memuat 18.199 keputusan dan diperiksa pada 63 titik pemulihan. Uji lintas versi memulihkan 91 jurnal dari 13 revisi hingga v1.5.4. Chrome offline memeriksa filter koleksi solo serta kampanye campuran Dwarves dan Elves untuk 2–4 pemain pada lebar 390 dan 1.280 piksel.
+
+**Berikutnya** · Aktifkan Defenders of Gondor terlebih dahulu, lalu Riders of Rohan. Mulai dari daftar cetakan, dek bawaan dan contoh efek sah serta terlarang. Uji bekal Gondor dan pemicu saat sekutu Rohan keluar dari permainan memakai operasi yang sudah tersedia. Kedua paket masih berupa pratinjau. Pengujian kemenangan Elves yang tersisa tetap menjadi pekerjaan terpisah.
 
 ## Rilis dan target konten
 

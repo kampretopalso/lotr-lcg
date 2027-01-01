@@ -128,7 +128,7 @@ function finishCaves(n,{seed,seq,legacy,seq12,seq13},standard=false){
   if(!stages.has(S.q)){
    stages.add(S.q);
    const saved=read8(slot);
-   assert.equal(saved.rules,15);
+   assert.equal(saved.rules,16);
    const snap=JSON.stringify([S,P,coHist]);
    const copy=portable(saved);assert.deepEqual(copy.config.camp.log,coConfig.camp.log);
    if(standard){

@@ -1,4 +1,5 @@
 // MEC104 · append-only indices for the offline runner and existing journals.
+import type { StarterOps } from './starters'
 export const E = {
   celeborn:221, galadriel:222, haldir:223, naith:224, minstrel:225, handmaiden:226,
   greenwood:228, runner:230, guide:231, orophin:232, refugee:233, tracker:234,
@@ -45,32 +46,22 @@ const descriptions = [
   'Pasang pada Elrond. Ia mendapat ikon Spirit. Aksi — Lelahkan Elrond dan Vilya. Buka kartu teratas dekmu. Kamu boleh langsung memainkan atau memasukkannya tanpa biaya jika bisa. Jika tidak, letakkan di bawah dek.',
   'Bekal Elrond dapat membayar sekutu dari semua bidang. Respons — Setelah efek kartu lain menyembuhkan karakter, sembuhkan 1 luka lagi pada karakter itu.'
 ]
-export function lorienPrints(product: import('../engine').Product): Print[] {
-  if(product.cards.length!==descriptions.length) throw Error('MEC104 tidak lengkap')
-  return product.cards.map((c,j)=>{
-    if(Number(c.number)!==j+1) throw Error('Urutan MEC104 keliru')
-    return {engagement_cost:0,hit_points:0,...c,id:c.printId,copies:c.quantity,
-      category:c.type==='Hero'?'hero':'player', traits:(c.traits||'').split('.').map(s=>s.trim()).filter(Boolean),
-      effect_summary:descriptions[j]!,source:{...c,number:c.printId}}
-  })
-}
+export const lorienStarter = {
+  key:'lorien', code:'MEC104', heroes:[E.celeborn,E.galadriel,E.haldir], list:lorienList,
+  descriptions, reprints:{227:72,229:29,239:64}
+} as const
 
-type LorienOps = Pick<ScenarioOps,'pick'|'yes'|'seat'|'log'|'raise'|'hit'|'players'> & {
-  ask:SeatDecide
-  draw(p:Seat,n:number):void
+type LorienOps = StarterOps & Pick<ScenarioOps,'hit'|'players'> & {
   heal(h:Unit,n:number):void
-  detach(a:Unit):Step
-  enter(p:Seat,c:Unit,from:Unit[],played:boolean):Step
   leave(h:Unit,back:boolean):Step
   returned(p:Seat,c:Unit):Step
   attack(e:Unit,list:Unit[],bonus?:number):Step
   splash(a:Unit[],n:number,source:string):Step
   free(p:Seat,c:Unit):Step
-  responses(title:string,tasks:TeamTask[]):Step
 }
 export function lorienRules(api:typeof mirkwoodAPI,ops:LorienOps) {
   const {state,heroes,trait,canEnter,take,shuffle,modify,ranged,wp,allows}=api
-  const {pick,seat,yes,draw,log,raise,responses}=ops
+  const {pick,seat,yes,draw,log,raise,responses,wake}=ops
   const owner=(h:Unit)=>h.ctrl??0
   const mine=(p:Seat)=>state().team.filter(h=>owner(h)===p)
   const silvan=(h:Unit)=>trait(h,'Silvan')
@@ -84,7 +75,6 @@ export function lorienRules(api:typeof mirkwoodAPI,ops:LorienOps) {
     if(ps.length===1) return ps[0]!
     return (yield* ops.ask(p,c.name,'Pilih pemain.',ps.map(v=>({v,label:'Pemain '+(v+1)+' · ancaman '+seat(v).threat,c:null,sub:undefined}))))??p
   }
-  function wake(h:Unit){h.t=false;log(h.name+' siap kembali.',h.i)}
   function targets(p:Seat,c:Unit){
     const hs=heroes()
     switch(c.i){
@@ -177,7 +167,7 @@ export function lorienRules(api:typeof mirkwoodAPI,ops:LorienOps) {
     if(!silvan(h))return
     for(const tracker of state().team.filter(x=>x.i===E.tracker)){
       if(h.d&&(yield* yes(owner(tracker),tracker.name,'Sembuhkan 1 luka pada '+h.name+' yang baru siap?'))){
-        ops.heal(h,1);yield* healed(h)
+        yield* ops.recover(h,1)
       }
     }
   }
@@ -228,7 +218,7 @@ export function lorienRules(api:typeof mirkwoodAPI,ops:LorienOps) {
         break
       }
       case E.lorien:c.t=true;S.discountPhase=phase();log('Sekutu Silvan berikutnya fase ini lebih murah 1 bekal, minimum 1.',c.i);break
-      case E.lembas:yield* ops.detach(c);wake(h);if(h.d){ops.heal(h,3);yield* healed(h)}break
+      case E.lembas:yield* ops.detach(c);wake(h);yield* ops.recover(h,3);break
       case E.vilya:{
         c.t=h.t=true
         const x=s.deck.shift()!

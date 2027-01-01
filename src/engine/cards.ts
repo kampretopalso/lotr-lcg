@@ -40,6 +40,13 @@ export function makeCard(
     r: 0, d: 0, p: 0, a: [], t: false, b: {}, sh: [] }
 }
 
+// Payment previews stay pure. Only a resolved effect may change the pool.
+export function changeResources(hero: Card, delta: number): void {
+  const next = hero.r + delta
+  if (!Number.isSafeInteger(next) || next < 0) throw Error('Perubahan bekal tidak sah · ' + hero.name)
+  hero.r = next
+}
+
 export function forSeat(card: Card, seat: Seat): Card {
   return Object.assign(card, { owner: seat, ctrl: seat })
 }

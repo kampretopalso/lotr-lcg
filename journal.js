@@ -117,7 +117,7 @@ function unpackJournal(x){
  if(box.kind==='coop'){
   const c=d.config,n=c.seats.length,id=chronicleId();
   journalCheck(jNum(n,4,2)&&jNum(c.first,n-1)&&jNum(c.seed,4294967295)&&typeof c.easy==='boolean'
-   &&jArray(d.hist,k=>jNum(k),30000)&&[undefined,11,12,13,14,15].includes(d.rules));
+   &&jArray(d.hist,k=>jNum(k),30000)&&(d.rules===undefined||supportedRules(d.rules)));
   const camp=jCamp(c.camp,c.sc,n,id),seats=jSeats(c.seats,n);
   journalCheck(!seats.some(s=>s.ids.some(i=>pool132.has(camp.fallen,i))),'Pahlawan gugur ada di meja.');
   const config={id,seats,first:c.first,sc:c.sc,easy:c.easy,detail:!!c.detail,seed:c.seed,camp};
@@ -167,7 +167,7 @@ document.addEventListener('change',async e=>{
 
 // Store decisions, never executable state or pre-rendered journal entries.
 function encodeChapter(cfg,hist,rules=rulesFor(cfg)){
- return {...([11,12,13,14,15].includes(rules)?{rules}:{}),heroes:[...heroSet(cfg)],list:[...listFor(cfg)],name:cfg.customName||'Dek rombongan',seed:cfg.seed,attempt:cfg.attempt||1,detail:!!cfg.detail,include:cfg.camp.include!==false,hist:[...hist]}
+ return {...(supportedRules(rules)?{rules}:{}),heroes:[...heroSet(cfg)],list:[...listFor(cfg)],name:cfg.customName||'Dek rombongan',seed:cfg.seed,attempt:cfg.attempt||1,detail:!!cfg.detail,include:cfg.camp.include!==false,hist:[...hist]}
 }
 function encodeCampaign(file){
  const c=file.cfg.camp,r=file.rest;
@@ -193,7 +193,7 @@ function rebuildCampaign(x){
  check(!x.origin||jId(x.origin));check(!x.rangerFrom||jId(x.rangerFrom));check(x.legacyFrom==null||jId(x.legacyFrom));
  let id=chronicleId();
  for(const [sc,d] of x.chapters.entries()){
- check([undefined,11,12,13,14,15].includes(d.rules));validateHeroes(d.heroes);check(Number.isInteger(d.seed)&&d.seed>=0&&d.seed<4294967296);
+ check(d.rules===undefined||supportedRules(d.rules));validateHeroes(d.heroes);check(Number.isInteger(d.seed)&&d.seed>=0&&d.seed<4294967296);
  check(Array.isArray(d.hist)&&d.hist.length<=10000&&Number.isSafeInteger(d.attempt)&&d.attempt>0);
  if(!sc)conf=setupRoster({sc:x.mini?3:0,seed:d.seed,easy:!!x.easy,build:'custom',party:d.heroes,camp:{...freshCamp(d.heroes,id,!x.mini&&!!x.legacy),...(typeof x.lorien==='boolean'?{lorien:x.lorien}:{}),...(typeof x.durin==='boolean'?{durin:x.durin}:{}),...(x.legacyFrom?{legacyFrom:x.legacyFrom}:{}),...(x.mini||x.full?{...(x.mini?{mini:true}:{full:true}),origin:typeof x.origin==='string'?x.origin:id}:{}),rangerFrom:x.ranger&&typeof x.rangerFrom==='string'?x.rangerFrom:undefined},list:readDeck(d.heroes,d).list,customName:d.name});
  else{changeParty(between,d);conf=nextConfig(between,d.seed)}

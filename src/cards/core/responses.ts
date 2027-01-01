@@ -1,5 +1,5 @@
 import { requiredAt } from '../../engine/table'
-import { controllerOf } from '../../engine/cards'
+import { changeResources, controllerOf } from '../../engine/cards'
 export function* responsesSolo14({ C, by, canEnter, change, draw, enter, fx, has, heroes, optional, ordered, pay, payable, pull, roundEvent12, trait }: SoloAPI, S: GameState, losses: Loss[], gloin: Unit | undefined, n: number): Step {
   const replies = [];
   if (gloin) replies.push(optional(2, "Tambahkan " + n + " bekal setelah menerima luka.", function*() {
@@ -32,7 +32,7 @@ export function* responsesTeam14({ C, by, canPay, draw2, enter2, has, heroes, la
   const queue = [];
   if (gloin) queue.push({
     id: 2, p: controllerOf(gloin), text: "Tambahkan " + n + " bekal setelah menerima luka?", run: function*() {
-      gloin.r += n;
+      changeResources(gloin,n);
       roundEvent12("response", gloin, n);
       tell("Glóin mendapat " + n + " bekal.", 2);
     }
@@ -40,7 +40,7 @@ export function* responsesTeam14({ C, by, canPay, draw2, enter2, has, heroes, la
   for (const { c } of losses) for (const h of heroes()) if (has(h, 56)) {
     queue.push({
       id: 56, p: controllerOf(h), label: requiredAt(C, 56).name + " · " + c.name, text: "Tambahkan 1 bekal kepada " + h.name + "?", run: function*() {
-        h.r++;
+        changeResources(h,1);
       }
     });
   }
@@ -84,16 +84,16 @@ export function* teamValor14({ attach2, has, order, ownH, pick, previewChoice, p
     if (h) yield* attach2(h, takeValor());
   }
 }
-export function* questResponses13({ teamDurin, pick, previewChoice, priority13, progress2, questers, tell }: TeamAPI, S: GameState, groups: Unit[]): Step {
+export function* questResponses13({ starters, pick, previewChoice, priority13, progress2, questers, tell }: TeamAPI, S: GameState, groups: Unit[]): Step {
   const queue = [];
   for (const h of groups) {
-    if(h.i===201) queue.push(teamDurin.elder(h));
+    if(h.i===201) queue.push(starters.durin.elder(h));
     const p = controllerOf(h), id = h.i;
     if (id === 1) queue.push({
       id, p, target: true, text: "Beri 1 bekal kepada pahlawan peserta misi.", run: function*() {
         const k = yield* previewChoice(pick(p, h.name, "Berikan 1 bekal kepada satu pahlawan peserta.", questers().filter((x) => x.type === "Hero"), true), { panel: "gift", card: h });
         if (!k) return false;
-        k.r++;
+        changeResources(k,1);
         tell(k.name + " menerima 1 bekal dari Théodred.", 1);
       }
     });
@@ -105,7 +105,7 @@ export function* questResponses13({ teamDurin, pick, previewChoice, priority13, 
       preview: { panel: "fixed", card: h, host: h, cost: 1 },
       run: function*() {
         h.t = false;
-        h.r--;
+        changeResources(h,-1);
         tell("Aragorn siap dan tetap ikut misi.", 0);
       }
     });

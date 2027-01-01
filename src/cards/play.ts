@@ -8,9 +8,8 @@ type Quote = ReturnType<typeof cardPayment>
 // null means this play doesn't ask for a target. [] means it needs one
 // but there is no legal choice. Keep seat and card order stable for journals.
 export function playTargets(api:PlayAPI, S:GameState, c:Unit, p:Seat):Unit[]|null {
-  const team='seat' in api
-  if(c.i>=E.celeborn)return (team?api.teamElves:api.soloElves).targets(p,c)
-  if(c.i>=D.dain)return (team?api.teamDurin:api.soloDurin).targets(c)
+  const pack=api.starters.forCard(c.i)
+  if(pack)return pack.targets(p,c)
   return coreTargets(api,S,c,p)
 }
 
@@ -72,8 +71,7 @@ export function playPlan(api:PlayAPI,S:GameState,q:Quote,planning:boolean) {
     if(wait)return wait
     if(i===37 && S.loc?.i===86)return 'Enchanted Stream menutup tarikan kartu.'
     if(!q.free && !q.eligible.length)return 'Tidak ada pahlawan dengan ikon bekal '+c.sphere+'.'
-    const rule=i>=E.celeborn?(team?api.teamElves:api.soloElves):
-      i>=D.dain?(team?api.teamDurin:api.soloDurin):null
+    const rule=api.starters.forCard(i)
     const restriction=rule?.reason(p,c)
     if(restriction)return restriction
     if(q.noTarget)return missingTarget(i)
